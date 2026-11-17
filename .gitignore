@@ -118,3 +118,9 @@ revision/upload/rti_ssyk4.dta
 revision/mona/TRIP_*.md
 data/raw/wfhmap/*.xlsx
 data/raw/wfhmap/*.html
+
+# MONA exports: never published in this public repo from 17 Nov 2026 (ML).
+# Folders already tracked stay; new export folders are ignored.
+revision/output/round*/
+# Submission bundle (response letter, cover letter, EM files): private, never in this public repo.
+revision/submitted_*/
