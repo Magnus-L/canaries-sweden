@@ -38,6 +38,7 @@ revision/
 | `local/l05_posting_estimators.py` | the posting difference-in-differences by Poisson with the zero cells | Section 3; OA II.4 |
 | `local/l06_seasonality_variant.py` | occupation-group-by-calendar-month effects | Section 3; OA II.14 |
 | `local/l04_public_yreg_check.py` | the top-quartile gap by published age band, change since 2022 | Section 3; OA III.5 |
+| `local/l67_zens_crosswalk.py` | second round (EL67898R1): the 32 occupation groups of Zens et al. (2020) mapped to SSYK 2012 three-digit, for the monetary-sensitivity control; scores applied when the authors' numbers arrive | `output/zens_crosswalk/` |
 | `local/l09_firm_within_did.py` (and `--variants`) | the within-employer posting design and its event study; eligibility before the hike; the entry-level differential | Section 3; OA V |
 | `local/l09b_firm_heterogeneity.py` | the same design by industry, employer age and size | OA V |
 | `local/l07_figures_rebuild.py` | Figure 1; the posting event study of OA V | Section 3; OA V |

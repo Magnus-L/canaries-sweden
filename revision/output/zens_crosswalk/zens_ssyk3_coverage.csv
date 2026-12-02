@@ -1,0 +1,149 @@
+ssyk3,emp_2018,top_group,top_share,n_groups,mapped
+011,1116,,,,False
+021,828,,,,False
+031,5849,,,,False
+111,3028,Management,1.0,1.0,True
+112,21894,Management,1.0,1.0,True
+121,18302,Management,1.0,1.0,True
+122,8875,Management,1.0,1.0,True
+123,10864,Management,0.7033512895579804,3.0,True
+124,4418,Management,0.7341386870199218,3.0,True
+125,32315,Management,0.9051013406662156,3.0,True
+129,24002,Management,0.9515732393032652,2.0,True
+131,11522,Management,0.839007601748997,2.0,True
+132,11454,Management,0.4535797389569877,3.0,True
+133,6334,Management,1.0,1.0,True
+134,11584,Management,1.0,1.0,True
+135,4025,Management,1.0,1.0,True
+136,18401,Management,0.5565601470764694,2.0,True
+137,17013,Management,1.0,1.0,True
+138,758,Agriculture & fishery,0.7589169593847703,2.0,True
+141,10869,Management,1.0,1.0,True
+142,4771,Management,1.0,1.0,True
+149,1240,Management,0.9634653969061243,2.0,True
+151,12632,Management,1.0,1.0,True
+152,5114,Management,1.0,1.0,True
+153,9832,Management,1.0,1.0,True
+154,612,Professional speciality,1.0,1.0,True
+159,17310,Management,1.0,1.0,True
+161,5588,Management,1.0,1.0,True
+171,1512,Management,1.0,1.0,True
+172,7807,Management,1.0,1.0,True
+173,10567,Sales force,0.948958103466805,2.0,True
+174,1500,Management,1.0,1.0,True
+179,7243,Management,1.0,1.0,True
+211,6413,Science professional,1.0,1.0,True
+212,2282,Science professional,0.6860003120265741,2.0,True
+213,7044,Medical professional,0.38816128456758775,6.0,True
+214,97886,Tech professional,0.9878468850100827,2.0,True
+216,12049,Tech professional,0.6518270356920051,3.0,True
+217,15391,Art professional,0.9777340419755715,2.0,True
+218,8710,Tech professional,0.30851921940529065,7.0,True
+221,41314,Medical professional,1.0,1.0,True
+222,84060,Medical professional,1.0,1.0,True
+223,22043,Medical professional,0.8584346374359118,2.0,True
+224,9165,Social science professional,1.0,1.0,True
+225,2536,Medical professional,1.0,1.0,True
+226,6390,Medical professional,1.0,1.0,True
+227,20449,Medical professional,0.9573398403007626,2.0,True
+228,10697,Medical professional,0.9623109559279286,2.0,True
+231,36446,Education professional,1.0,1.0,True
+232,10159,Education professional,1.0,1.0,True
+233,30313,Education professional,1.0,1.0,True
+234,192557,Education professional,1.0,1.0,True
+235,36816,Education professional,0.7797355199133726,2.0,True
+241,51028,Finance management related,0.812876205573252,4.0,True
+242,113927,Management related,0.8628114689276221,3.0,True
+243,39167,Sales force,0.6292955339228253,3.0,True
+251,129310,Science professional,0.7848666156399302,2.0,True
+261,22687,Professional speciality,1.0,1.0,True
+262,10924,Education professional,0.8478263906802654,2.0,True
+264,14762,Professional speciality,0.7134179860449786,4.0,True
+265,9926,Art professional,0.5729501694434407,6.0,True
+266,46363,Professional speciality,0.6191414181984384,3.0,True
+267,3742,Professional speciality,0.7886709502905603,2.0,True
+311,107701,Tech support,0.42179472106417265,11.0,True
+312,25192,Construction trades,0.6303658355238736,2.0,True
+315,5342,Tech support,0.8072852201437939,2.0,True
+321,27132,Health tech support,0.735375510838203,5.0,True
+323,117,Healthcare support,0.4987478391847993,4.0,True
+324,2767,Healthcare support,0.6661747901065076,2.0,True
+325,3831,Healthcare support,0.5026398317573691,2.0,True
+331,57890,Administrative support,0.42981124606891585,5.0,True
+332,137701,Sales force,0.8829468479367237,6.0,True
+333,32167,Sales force,0.4202871819332182,5.0,True
+334,17615,Administrative support,0.7550895709549844,4.0,True
+335,44014,Finance management related,0.505083312381893,11.0,True
+336,16319,Protective services,0.8615965184763275,2.0,True
+341,21218,Professional speciality,1.0,1.0,True
+342,27120,Professional speciality,0.4558867981614872,5.0,True
+343,7108,Art professional,0.6784106238146429,4.0,True
+344,6334,Education professional,0.5877740985418983,2.0,True
+345,4031,Food preparation services,1.0,1.0,True
+351,46896,Science professional,0.902734371016932,2.0,True
+352,4345,Construction trades,0.787723575723001,4.0,True
+411,171933,Administrative support,0.9605558426539649,3.0,True
+421,2356,Management,0.41087819634051964,5.0,True
+422,65140,Administrative support,0.8940607905612316,3.0,True
+432,101964,Administrative support,1.0,1.0,True
+441,3320,Administrative support,1.0,1.0,True
+442,17093,Administrative support,1.0,1.0,True
+443,962,Administrative support,0.6015989697920764,11.0,True
+511,8788,Personal care services,0.7438815580331942,3.0,True
+512,41586,Food preparation services,1.0,1.0,True
+513,26253,Food preparation services,1.0,1.0,True
+514,10671,Hairdresser services,0.8382443180697411,4.0,True
+515,45554,Building maintenance,0.8531767972709836,3.0,True
+516,3975,Child care services,0.47686549388903104,6.0,True
+522,226348,Sales force,0.803914763471859,6.0,True
+523,13400,Sales force,0.8829791596834511,2.0,True
+524,8637,Sales force,1.0,1.0,True
+531,126840,Administrative support,0.7379738116824716,3.0,True
+532,183057,Healthcare support,0.8343945458009149,3.0,True
+533,76698,Healthcare support,0.969297115539129,2.0,True
+534,162599,Healthcare support,0.840687620236799,4.0,True
+535,10509,Healthcare support,0.5026398317573691,2.0,True
+541,38724,Protective services,0.7129238135879975,7.0,True
+611,18381,Building maintenance,0.7776031162958308,3.0,True
+612,8465,Agriculture & fishery,0.4542391604504901,3.0,True
+613,3687,Agriculture & fishery,1.0,1.0,True
+621,3644,Agriculture & fishery,0.5739168438645249,3.0,True
+622,604,Agriculture & fishery,1.0,1.0,True
+711,108604,Construction trades,0.4456993821017492,4.0,True
+712,37942,Construction trades,0.6424799960328412,2.0,True
+713,26289,Building maintenance,0.48061083861451315,3.0,True
+721,27022,Machine operator,0.6025840429004131,4.0,True
+722,52175,Precision production,0.7938361876312311,4.0,True
+723,62314,Mechanics & repairers,0.9475616425980424,2.0,True
+731,4113,Mechanics & repairers,0.37934823959331315,5.0,True
+732,7702,Administrative support,0.6163308865882715,2.0,True
+741,43793,Construction trades,0.7393070516354812,2.0,True
+742,10671,Mechanics & repairers,0.8744370939257485,2.0,True
+752,11200,Construction trades,0.8385946180219488,3.0,True
+753,2379,Precision production,0.42134509547623505,4.0,True
+761,8486,Precision production,0.7283424529820535,3.0,True
+811,8542,Extractive,0.4922546001539705,5.0,True
+812,17573,Machine operator,1.0,1.0,True
+813,5279,Machine operator,0.9337573282959145,2.0,True
+814,14204,Machine operator,0.8854117561333186,2.0,True
+815,5437,Machine operator,0.5397670685176953,3.0,True
+816,15901,Machine operator,0.8731912327492461,2.0,True
+817,16805,Machine operator,1.0,1.0,True
+818,7781,Machine operator,0.8521349878355363,4.0,True
+819,19543,Precision production,0.9420679297254402,4.0,True
+821,61877,Machine operator,0.993589841717964,3.0,True
+831,5618,Transportation,1.0,1.0,True
+832,18825,Transportation,0.950836549675009,2.0,True
+833,81346,Transportation,1.0,1.0,True
+834,37492,Transportation,0.927737709617481,4.0,True
+835,1398,Transportation,1.0,1.0,True
+911,78570,Housekeeping & cleaning,0.5050216098543401,5.0,True
+912,7109,Building maintenance,0.7767035029447025,3.0,True
+921,3144,Building maintenance,0.635287317826424,2.0,True
+931,7375,Transportation,1.0,1.0,True
+932,11291,Transportation,0.7482357845834373,2.0,True
+933,10034,Transportation,0.5987246208520058,2.0,True
+941,79034,Food preparation services,1.0,1.0,True
+952,190,Food preparation services,0.5603857269991767,2.0,True
+961,9000,Transportation,1.0,1.0,True
+962,39718,Mechanics & repairers,0.416462075280339,5.0,True
