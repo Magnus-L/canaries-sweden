@@ -20,8 +20,19 @@ THE SCORE, FIXED BEFORE ANY ESTIMATE IS SEEN
             unemployment rate, so their sum is the rise in the rate after two
             years. Higher = unemployment in the occupation rises more after a
             tightening = more rate-sensitive.
-  robustness zens_sign_cum8 (sign restrictions, same horizon) and
-            zens_chol_max (the peak response, any horizon).
+  robustness zens_chol_cum12 (the same over three years, h = 0 to 12: the
+            source reports adjustment lasting three years or more, so a
+            longer horizon is the informative variation), zens_sign_cum8
+            (sign restrictions, two years; ranks the groups almost
+            identically) and zens_chol_max (the peak response).
+  WHAT THE SUM IS. The file holds responses of the CHANGE in the
+            unemployment rate, so the sum to horizon h is the response of
+            the rate's LEVEL at h, not unemployment accumulated over time.
+            The sum of posterior medians is an index built from medians,
+            not the posterior median of the cumulated response. Whether the
+            responses are in percentage points or in standard deviations of
+            each group's own series is a question put to the authors (2 Dec
+            2026); until answered, the score is read as a ranking.
 A Swedish occupation takes the weighted mean of the groups it corresponds to
 (weights from l67_zens_crosswalk.py). The three military codes have no US
 counterpart and get no score.
@@ -43,7 +54,6 @@ import importlib.util
 import re
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
@@ -54,6 +64,8 @@ UPLOAD = PROJECT / "revision" / "upload" / "zens_ssyk3.dta"
 FILES = {"chol": "fig5-occupation-level-mp-exposure-chol.csv",
          "sign": "fig6-occupation-level-mp-exposure-sign.csv"}
 HORIZON = 8                      # two years, in quarters
+HORIZON_LONG = 12                # three years: the source reports adjustment
+                                 # lasting three years or more
 
 spec = importlib.util.spec_from_file_location("l67", HERE / "l67_zens_crosswalk.py")
 l67 = importlib.util.module_from_spec(spec)
@@ -96,8 +108,10 @@ def main() -> None:
     names = {n: name for n, name, _ in l67.ZENS_GROUPS}
     chol, sign = read("chol"), read("sign")
     cum = [f"h={k}" for k in range(HORIZON + 1)]
+    cum_long = [f"h={k}" for k in range(HORIZON_LONG + 1)]
     g = pd.DataFrame({"zens_name": pd.Series(names),
                       "zens_chol_cum8": chol[cum].sum(axis=1),
+                      "zens_chol_cum12": chol[cum_long].sum(axis=1),
                       "zens_sign_cum8": sign[cum].sum(axis=1),
                       "zens_chol_max": chol.max(axis=1)})
     g.index.name = "zens_group"
@@ -106,7 +120,7 @@ def main() -> None:
     if not (l67.OUT / "zens_ssyk3_shares.csv").exists():
         l67.build()
     s = None
-    for col in ("zens_chol_cum8", "zens_sign_cum8", "zens_chol_max"):
+    for col in ("zens_chol_cum8", "zens_chol_cum12", "zens_sign_cum8", "zens_chol_max"):
         x = l67.apply_scores(g[col].to_dict()).rename(columns={"sensitivity": col})
         s = x if s is None else s.merge(x, on="ssyk3")
     s["ssyk3"] = s["ssyk3"].astype(str).str.zfill(3)
@@ -127,7 +141,11 @@ def main() -> None:
     L += ["", f"Rank correlation across the 32 groups, Cholesky against sign restrictions: "
           f"{g['zens_chol_cum8'].rank().corr(g['zens_sign_cum8'].rank()):.2f}",
           f"Cholesky cumulative against Cholesky peak: "
-          f"{g['zens_chol_cum8'].rank().corr(g['zens_chol_max'].rank()):.2f}"]
+          f"{g['zens_chol_cum8'].rank().corr(g['zens_chol_max'].rank()):.2f}",
+          f"Two-year against three-year cumulative (Cholesky): "
+          f"{g['zens_chol_cum8'].rank().corr(g['zens_chol_cum12'].rank()):.2f}; "
+          f"against the additional response in year three: "
+          f"{g['zens_chol_cum8'].rank().corr((g['zens_chol_cum12'] - g['zens_chol_cum8']).rank()):.2f}"]
     m = s.merge(cov[["ssyk3", "emp_2018"]], on="ssyk3", how="left")
     L += ["", "Largest Swedish occupations (2018 employment) and their score:"]
     for r in m.sort_values("emp_2018", ascending=False).head(12).itertuples():

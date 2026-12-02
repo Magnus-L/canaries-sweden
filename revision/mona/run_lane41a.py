@@ -13,7 +13,9 @@ Submit this file to BatchClient.
        Y  the employer score rebuilt from all 2019 workers aged 22-69,
           same employers and floor; two fits (22-25, 26-30)       ~30 min
        M  monetary-policy sensitivity (Zens et al. 2020) beside AI
-          exposure in Equation (2): four fits                     ~60 min
+          exposure in Equation (2): continuous in period steps, with
+          a free monthly path, jointly with industry-by-age-by-month
+          effects, top quartile, and at 26-30: six fits       ~90-120 min
        X  the sex specification with the same monetary terms       ~30 min
    (L also writes entrants_yearly.csv: the young at employers that
     first appear after 2019; no fit)
@@ -22,13 +24,13 @@ Reads only September's caches (L_counts_2019-2025, L_counts_sex_2019-2025,
 82's cascade and baseline) and input\zens_ssyk3.dta (uploaded for this
 run; without it parts M and X fail and everything else still runs).
 No SQL unless L_counts_sex_2019/_2020 are gone.
-Output to output_110a. Uses R (eight fits). Runs beside lanes 41b and 41c.
+Output to output_110a. Uses R (ten fits). Runs beside lanes 41b and 41c.
 Tested locally in revision/local/test_110_second_round.py.
 EXPORT: output_110a/110_summary.txt, levels_quarterly.csv,
 levels_periods.csv, gate_pooled.csv, young_exposure.csv,
 young_coverage.csv, young_transition.csv, entrants_yearly.csv,
 monetary.csv, monetary_sex.csv, monetary_crosstab.csv,
-110_cache_inventory.txt.
+110_cache_inventory.txt. (vcov_s110_*.csv also land there; second tier.)
 """
 import os
 import sys
@@ -45,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lane  # noqa: E402
 
 STAGES = [
-    ("110_second_round.py", "output_110a/110_summary.txt", 150),
+    ("110_second_round.py", "output_110a/110_summary.txt", 210),
 ]
 
 if __name__ == "__main__":

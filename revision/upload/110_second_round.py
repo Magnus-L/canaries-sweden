@@ -52,8 +52,10 @@ counts at 22-25 and 31-69 (lane 39c, script 107), the female path to
      by the authors, mapped to SSYK three-digit on the Mac
      (zens_ssyk3.dta in the input folder) and averaged over each
      employer's 2019 incumbents exactly as the exposure score is. Entered
-     in Equation (2) for every period beside exposure: top quartile
-     (22-25, 26-30), continuous, and the sign-restriction variant.
+     beside exposure in Equation (2), in order of importance: the
+     continuous score in period steps; the same with a free monthly
+     path; both controls together (industry-by-age-by-month effects with
+     and without the score); the top-quartile indicator; 26-30.
   X  The sex specification with the same monetary terms on all three
      term sets.
   E  WHERE THE YOUNG WORK (a co-author's question; no fit). Yearly
@@ -163,12 +165,13 @@ WINDOW_PUBLISHED = (-0.042, 0.019)          # Table A14, for the summary only
 # by revision/local/l69_zens_scores.py from numbers the authors shared with us
 # and uploaded to the project's input folder. The hash is checked before use.
 ZENS_FILE = "zens_ssyk3.dta"
-ZENS_SHA256 = "e9246445f8f911a4405c8f6ac337bb4464d46be44b1454db73d0a3960a942187"
+ZENS_SHA256 = "fd496620499c2740aa79b63f7d20c7c18f97a78aee562b3cece35f3345d06d94"
 ZENS_MAIN, ZENS_ALT = "zens_chol_cum8", "zens_sign_cum8"
 PERIOD_TERMS = ("rb", "interim", "post")
 POST, INTERIM, RB = ("post_x_high_x_young", "interim_x_high_x_young",
                      "rb_x_high_x_young")
 
+S80 = None              # script 80, kept for the industry key (part M)
 NOTES: list = []
 FAILURES: list = []
 DONE_PARTS: list = []
@@ -229,6 +232,8 @@ def load_modules():
                            f"{POST_FROM} and {REF_QUARTER}")
     if list(j47.INCUMBENT_BANDS) != OLDER:
         raise RuntimeError(f"47j's incumbent bands are {j47.INCUMBENT_BANDS}")
+    global S80
+    S80 = s80
     return s82, s61, s67, s78, l47, l70, j47
 
 
@@ -781,7 +786,7 @@ def monetary_score(built: dict, s82) -> tuple:
     # decimal with the order of summation, and a quartile cut must not fall
     # between two such values.
     g["m"], g["m_alt"] = (g["a"] / g["n_m"]).round(10), (g["b"] / g["n_m"]).round(10)
-    e = expo[["employer_id", "fq", "mix", "n"]].merge(
+    e = expo[["employer_id", "fq", "mix", "n", "n_nov"]].merge(
         g[["employer_id", "m", "m_alt", "n_m"]], on="employer_id", how="inner")
     e = e.merge(tot, on="employer_id", how="left")
     w = e["n"].to_numpy(float)
@@ -793,7 +798,10 @@ def monetary_score(built: dict, s82) -> tuple:
     e["mz"] = (e["m"] - mu) / sd
     top = e["fq"] == 4
     facts = {"n_scored": len(e), "n_exposure": len(expo),
-             "coverage": float((e["n_m"] / e["n_inc"].clip(lower=1)).median()),
+             # of ALL the employer's November 2019 incumbents, coded or not
+             "coverage": float((e["n_m"] / e["n_nov"].clip(lower=1)).median()),
+             # ties in the score can push more than a quarter above the cut
+             "share_top_m": float(e.loc[e["mhigh"] == 1, "n"].sum() / e["n"].sum()),
              "spearman": float(e["mix"].rank().corr(e["m"].rank())),
              "pearson_weighted": float(np.cov(e["mix"], e["m"], aweights=w)[0, 1]
                                        / np.sqrt(np.cov(e["mix"], e["mix"], aweights=w)[0, 1]
@@ -847,6 +855,126 @@ def eq2_with_monetary(counts21, ms, band, mcol, tag, s61, s78, j47) -> list:
     return rows
 
 
+def eq2_monthly_monetary(counts21, ms, band, s61, s78, j47) -> list:
+    """
+    Equation (2) for AI exposure, with the monetary score entered FLEXIBLY:
+    the continuous score x Young x one indicator per month (January 2021
+    omitted). ECONOMIC POINT: monetary transmission is gradual, and the
+    Riksbank went on raising its rate until September 2023, so three period
+    steps are a restrictive shape for it. Here the monetary score may take
+    any path over the 54 months; what is left for AI exposure is what that
+    path cannot absorb. The monetary score is a nuisance control in this
+    fit, so it enters continuously and without its own seasonal terms
+    (the monthly slopes span them).
+
+    The monetary contrast reported is the mean monthly slope over the later
+    period minus the mean over the interim period, the analogue of tau.
+    """
+    skel = s61.build_skeleton(counts21, band, j47)
+    b = skel.merge(ms[["employer_id", "fq", "mz"]], on="employer_id", how="inner")
+    del skel
+    gc.collect()
+    if b.empty:
+        raise RuntimeError(f"no monetary score on the panel at {band}")
+    b["high"] = (b["fq"] == 4).astype(int)
+    n = int(b["employer_id"].nunique())
+    b, t1 = s78.eq2_terms(b)
+    ym = b["year_month"].astype(str)
+    months = sorted(ym.unique())
+    my = (b["mz"] * b["young"]).astype("float32")
+    t2 = []
+    for m_ in months[1:]:
+        col = f"mm_{m_.replace('-', '_')}_x_mz_x_young"
+        b[col] = np.where(ym == m_, my, np.float32(0.0)).astype("float32")
+        t2.append(col)
+    g, v = fit(b, f"monetary_monthly_{band.replace('-', '_')}", t1 + t2, j47.FES)
+    del b
+    gc.collect()
+    if g is None:
+        return []
+    rows = []
+    for name, w in M_QUANT:
+        c, s = lincomb(g, v, {f"{k}_x_high_x_young": wk for k, wk in w.items()})
+        rows.append({"young_band": band, "monetary_measure": "mz_monthly",
+                     "indicator": "AI exposure", "quantity": name, "coef": c, "se": s,
+                     "t": tstat(c, s), "n_obs": n_obs_of(g), "n_firms": n})
+    col = lambda m_: f"mm_{m_.replace('-', '_')}_x_mz_x_young"           # noqa: E731
+    later = [m_ for m_ in months[1:] if m_ >= POST_FROM]
+    interim = [m_ for m_ in months[1:] if mc.CHATGPT_YM <= m_ < POST_FROM]
+    tight = [m_ for m_ in months[1:] if mc.RIKSBANK_YM <= m_ < mc.CHATGPT_YM]
+    for name, pos, neg in (("tau", later, interim), ("later_vs_reference", later, []),
+                           ("interim", interim, []), ("rb", tight, [])):
+        w = {col(m_): 1.0 / len(pos) for m_ in pos}
+        for m_ in neg:
+            w[col(m_)] = w.get(col(m_), 0.0) - 1.0 / len(neg)
+        c, s = lincomb(g, v, w)
+        rows.append({"young_band": band, "monetary_measure": "mz_monthly",
+                     "indicator": "monetary sensitivity", "quantity": name, "coef": c,
+                     "se": s, "t": tstat(c, s), "n_obs": n_obs_of(g), "n_firms": n})
+    return rows
+
+
+def eq2_industry_monetary(counts21, ms, band, s61, s78, j47) -> list:
+    """
+    The two controls TOGETHER: three-digit industry by age band by month
+    effects (script 80's specification, which the paper already reports)
+    with and without the continuous monetary terms, on the same employers.
+    ECONOMIC POINT: each control alone leaving the estimate in place does
+    not show that both together do; and the monetary score may largely be
+    industry. Holding the industry effects fixed, the movement from the
+    first fit to the second is what the monetary score adds.
+
+    Reads the industry key from the cache ONLY; it is not rebuilt here.
+    """
+    key_file = CACHE / "I_industry_key.parquet"
+    key = mc.read_cache(key_file, require=["employer_id", "ind3", "source"])
+    if key is None:
+        raise RuntimeError("I_industry_key.parquet is not on the share; the joint "
+                           "industry specification is skipped (no SQL in this run)")
+    s73 = _mod("73_industry_and_credit.py", "s73")
+    kmap = dict(zip(s73.norm_id(key["employer_id"]), key["ind3"].astype(str)))
+    skel = s61.build_skeleton(counts21, band, j47)
+    b = skel.merge(ms[["employer_id", "fq", "mz"]], on="employer_id", how="inner")
+    del skel
+    gc.collect()
+    emp_u = b["employer_id"].drop_duplicates()
+    code = s73.norm_id(emp_u).map(kmap)
+    lut = pd.Series(pd.factorize(code)[0], index=emp_u.to_numpy())
+    b["ind_code"] = b["employer_id"].map(lut).astype("int64")
+    n_all = int(len(emp_u))
+    b = b[b["ind_code"] >= 0].copy()
+    if b.empty:
+        raise RuntimeError("no employer on the panel carries an industry code")
+    n = int(b["employer_id"].nunique())
+    NOTES.append(f"M/industry {band}: {n:,} of {n_all:,} employers carry a three-digit "
+                 f"industry code and form the sample of both fits; "
+                 f"{int(b['ind_code'].nunique()):,} industries")
+    b["high"] = (b["fq"] == 4).astype(int)
+    ic = b["ind_code"].to_numpy(dtype="int64")
+    ac = pd.factorize(b["age_group"], sort=False)[0].astype("int64")
+    tc = pd.factorize(b["year_month"], sort=False)[0].astype("int64")
+    b["fe_ind_age_t"] = (ic * (int(ac.max()) + 1) + ac) * (int(tc.max()) + 1) + tc
+    # month-by-age is nested in industry-by-age-by-month and is dropped, as
+    # scripts 73, 78, 79 and 80 drop it: the same model with one effect fewer
+    fes = tuple(f for f in j47.FES if f != "fe_t_age") + ("fe_ind_age_t",)
+    b, t1 = s78.eq2_terms(b)
+    b, t2 = s78.eq2_terms(b, high_col="mz", suffix="_m")
+    rows, tag = [], band.replace("-", "_")
+    for label, terms in (("industry_fe", t1), ("industry_fe_mz", t1 + t2)):
+        g, v = fit(b, f"monetary_{label}_{tag}", terms, fes)
+        if g is None:
+            continue
+        for who, sfx in (("AI exposure", ""), ("monetary sensitivity", "_m")):
+            if sfx and label == "industry_fe":
+                continue
+            for name, w in M_QUANT:
+                c, s = lincomb(g, v, {f"{k}_x_high{sfx}_x_young": wk for k, wk in w.items()})
+                rows.append({"young_band": band, "monetary_measure": label, "indicator": who,
+                             "quantity": name, "coef": c, "se": s, "t": tstat(c, s),
+                             "n_obs": n_obs_of(g), "n_firms": n})
+    return rows
+
+
 def part_m(counts21, built, gate_rows, s61, s78, s82, j47) -> tuple:
     print("\n  M. MONETARY-POLICY SENSITIVITY BESIDE AI EXPOSURE:")
     ms, facts = monetary_score(built, s82)
@@ -872,25 +1000,36 @@ def part_m(counts21, built, gate_rows, s61, s78, s82, j47) -> tuple:
         except BaseException as ex:
             print(f"    baseline FAILED: {type(ex).__name__}: {ex}")
             FAILURES.append("M/baseline")
-    for band, mcol in ((BAND, "mhigh"), ("26-30", "mhigh"), (BAND, "mz"), (BAND, "mhigh_alt")):
+    # In order of importance, so that a lane cut short has the main one:
+    # the continuous score in period steps (primary), the same with a free
+    # monthly path, both controls together, then the top-quartile indicator.
+    jobs = [("mz", lambda: eq2_with_monetary(counts21, ms, BAND, "mz", "monetary_mz_22_25",
+                                             s61, s78, j47)),
+            ("mz_monthly", lambda: eq2_monthly_monetary(counts21, ms, BAND, s61, s78, j47)),
+            ("industry", lambda: eq2_industry_monetary(counts21, ms, BAND, s61, s78, j47)),
+            ("mhigh", lambda: eq2_with_monetary(counts21, ms, BAND, "mhigh",
+                                                "monetary_mhigh_22_25", s61, s78, j47)),
+            ("mz 26-30", lambda: eq2_with_monetary(counts21, ms, "26-30", "mz",
+                                                   "monetary_mz_26_30", s61, s78, j47))]
+    for label, job in jobs:
         try:
-            rows += eq2_with_monetary(counts21, ms, band, mcol,
-                                      f"monetary_{mcol}_{band.replace('-', '_')}",
-                                      s61, s78, j47)
+            rows += job()
         except BaseException as ex:
-            print(f"    {band}/{mcol} FAILED: {type(ex).__name__}: {ex}")
+            print(f"    {label} FAILED: {type(ex).__name__}: {ex}")
             traceback.print_exc()
-            FAILURES.append(f"M/{band}/{mcol}")
+            FAILURES.append(f"M/{label}: {str(ex)[:120]}")
         pd.DataFrame(rows).to_csv(OUT / "monetary.csv", index=False)
     return rows, facts, ms
 
 
 def part_x(sexc21, ms, s67, s78, j47) -> list:
     """The sex specification with monetary sensitivity beside exposure:
-    every period and calendar term on the three term sets, twice."""
+    every period and calendar term on the three term sets, twice. The
+    monetary score enters continuously (standardised), as in the primary
+    pooled fit."""
     print("\n  X. THE FEMALE DIFFERENTIAL WITH MONETARY SENSITIVITY IN:")
     skel = s67.build_skeleton_sex(sexc21, BAND, j47, "n_emp")
-    b = skel.merge(ms[["employer_id", "fq", "mhigh"]], on="employer_id", how="inner")
+    b = skel.merge(ms[["employer_id", "fq", "mz"]], on="employer_id", how="inner")
     del skel
     gc.collect()
     if b.empty:
@@ -903,13 +1042,13 @@ def part_x(sexc21, ms, s67, s78, j47) -> list:
     post_any = ym >= mc.CHATGPT_YM
     periods = {"rb": (ym >= mc.RIKSBANK_YM), "interim": post_any & (ym < POST_FROM),
                "post": ym >= POST_FROM, "q1": q == 1, "q2": q == 2, "q3": q == 3}
-    my, mf = b["mhigh"] * b["young"], b["mhigh"] * b["female"]
+    my, mf = b["mz"] * b["young"], b["mz"] * b["female"]
     t2 = []
     for k, ind in periods.items():
         ind = ind.astype(int)
         for name, x in ((f"{k}_x_high_m_x_young", my), (f"{k}_x_high_m_x_female", mf),
                         (f"{k}_x_high_m_x_young_x_female", my * b["female"])):
-            b[name] = (ind * x).astype("int8")
+            b[name] = (ind * x).astype("float32")      # the score is continuous
             t2.append(name)
     g, v = fit(b, "sex_monetary_22_25", t1 + t2, j47.FES)
     del b
@@ -937,7 +1076,10 @@ def entrants(counts: pd.DataFrame, expo: pd.DataFrame) -> pd.DataFrame:
     """
     Yearly person-months of the young and the older at (a) the employers the
     design scores, by quartile, (b) employers present in 2019 that it does
-    not score, and (c) employers that first appear after 2019.
+    not score, and (c) employers that first appear after 2019. "First
+    appear" means: an organisation number with no worker aged 22 to 69 in
+    any month of 2019. A re-registered employer therefore counts as an
+    entrant, so the entrant share is an upper bound on true entry.
 
     ECONOMIC POINT (a co-author's question). The design follows employers
     that existed in 2019. If young workers increasingly start at employers
@@ -1253,21 +1395,31 @@ def write_summary() -> None:
               f"{f['mean_m_rest']:+.3f}; {f['top_ai_also_top_m']:.1%} of the top AI quartile is "
               f"also in the top monetary quartile",
               f"  the sign-restriction score puts {f['alt_agrees']:.1%} of employers on the same "
-              f"side of the top-quartile cut"]
+              f"side of the top-quartile cut",
+              f"  the top monetary quartile holds {f['share_top_m']:.1%} of incumbent employment "
+              f"(a quarter by construction, more if employers tie at the cut)",
+              "  26-30 with AI exposure alone is Table 1's -0.040 (0.007); same panel and employers."]
         R = pd.DataFrame(rows)
-        lab = {"none": "AI exposure alone", "mhigh": "with monetary top quartile",
-               "mz": "with monetary, continuous (per SD)", "mhigh_alt": "with monetary top quartile, sign restrictions"}
+        lab = {"none": "AI exposure alone", "mz": "with monetary, continuous (per SD), period steps",
+               "mz_monthly": "with monetary, continuous, free monthly path",
+               "industry_fe": "industry x age x month effects, AI alone",
+               "industry_fe_mz": "industry x age x month effects, with monetary",
+               "mhigh": "with monetary top quartile"}
         for band in BANDS_Y:
-            for mcol in ("none", "mhigh", "mz", "mhigh_alt"):
+            for mcol in ("none", "mz", "mz_monthly", "industry_fe", "industry_fe_mz", "mhigh"):
                 for who in ("AI exposure", "monetary sensitivity"):
                     d = {r.quantity: (r.coef, r.se) for r in R.itertuples()
                          if r.young_band == band and r.monetary_measure == mcol and r.indicator == who}
                     if d:
-                        L.append(f"  {band} {lab[mcol]:<46} {who:<21} tau {fmt(*d['tau'])}; "
+                        L.append(f"  {band} {lab[mcol]:<48} {who:<21} tau {fmt(*d['tau'])}; "
                                  f"later vs reference {fmt(*d['later_vs_reference'])}; "
                                  f"tightening {fmt(*d['rb'])}")
-        L += ["  A coarse proxy (US, 32 occupation groups, all ages): an unchanged AI estimate",
-              "  does not rule out delayed monetary effects.", ""]
+        L += ["  The monetary 'tau' is its later-minus-interim contrast, the analogue of the headline.",
+              "  Read the industry rows against each other: same employers, same effects.",
+              "  A coarse proxy (US, 32 occupation groups, all ages, not age-specific): an unchanged",
+              "  AI estimate shows robustness to THIS measure, not that monetary policy is excluded.",
+              "  The two- and three-year scores rank the 32 groups almost identically (0.99), so a",
+              "  longer horizon would add no independent information and is not fitted.", ""]
     if "monetary_sex" in SUMMARY and SUMMARY["monetary_sex"]:
         R = pd.DataFrame(SUMMARY["monetary_sex"])
         L += ["X. THE SEX SPECIFICATION WITH MONETARY SENSITIVITY IN (monetary_sex.csv):"]
@@ -1429,13 +1581,19 @@ def main() -> int:
                 ms = guarded("M", _monetary)
             else:
                 ms = guarded("M score", lambda: monetary_score(built, s82)[0])
+        if "X" in PARTS and (ms is None or sex_all is None):
+            FAILURES.append("part X not run: "
+                            + ("no monetary score" if ms is None else "no sex counts"))
         if "X" in PARTS and ms is not None and sex_all is not None:
             def _msex():
                 sx21 = sex_all[sex_all["year_month"].astype(str) >= s61.PANEL_FROM]
                 SUMMARY["monetary_sex"] = part_x(sx21, ms, s67, s78, j47)
             guarded("X", _msex)
 
-        del counts, counts21
+        # released by rebinding, not by `del`: the part functions above close
+        # over these names, and a deleted name in an enclosing scope is an
+        # error waiting for whoever next reorders the parts
+        counts = counts21 = None
         gc.collect()
 
         if "H" in PARTS:

@@ -400,6 +400,9 @@ STM = SXM.groupby(["employer_id", "year_month", "age_group"])["n_emp"].sum().res
 for y in range(2019, 2026):
     STM[STM["year_month"].str.slice(0, 4) == str(y)].to_parquet(mc.CACHE_DIR / f"L_counts_{y}.parquet", index=False)
     SXM[SXM["year_month"].str.slice(0, 4) == str(y)].to_parquet(mc.CACHE_DIR / f"L_counts_sex_{y}.parquet", index=False)
+pd.DataFrame({"employer_id": EMPS + NEW,
+              "ind3": ["100" if (e * 7) % 3 == 0 else "200" for e in EMPS + NEW],
+              "source": "Ftg_2019"}).to_parquet(mc.CACHE_DIR / "I_industry_key.parquet", index=False)
 reset()
 countsM = s110.clip_window(s110.load_counts("L_counts", [2019, 2020] + s61.PANEL_YEARS, s110.COUNT_COLS))
 countsM21 = countsM[countsM["year_month"] >= s61.PANEL_FROM]
@@ -431,11 +434,24 @@ check("M: the monetary indicator reads the planted fall at the tightening (withi
       and abs(mq("22-25", "mhigh", "monetary sensitivity", "tau")[0]) < 3 * mq("22-25", "mhigh", "monetary sensitivity", "tau")[1])
 check("M: the AI estimate is unmoved by an effect that sits at other employers (within 0.01)",
       abs(mq("22-25", "mhigh", "AI exposure", "tau")[0] - gM["tau"][0]) < 0.01)
-check("M: the baseline is the gate's fit, and all four specifications are in the export with both indicators",
+check("M: the baseline is the gate's fit, and every specification is in the export",
       abs(mq("22-25", "none", "AI exposure", "tau")[0] - gM["tau"][0]) < 1e-12
       and {(a, b_) for a, b_ in zip(MR.young_band, MR.monetary_measure)}
-      == {("22-25", "none"), ("22-25", "mhigh"), ("26-30", "mhigh"), ("22-25", "mz"), ("22-25", "mhigh_alt")}
+      == {("22-25", "none"), ("22-25", "mz"), ("22-25", "mz_monthly"), ("22-25", "industry_fe"),
+          ("22-25", "industry_fe_mz"), ("22-25", "mhigh"), ("26-30", "mz")}
       and not s110.FAILURES, "; ".join(s110.FAILURES))
+mt, mr = mq("22-25", "mz_monthly", "monetary sensitivity", "tau"), mq("22-25", "mz_monthly", "monetary sensitivity", "rb")
+print(f"  free monthly path: monetary later-minus-interim {mt[0]:+.4f} ({mt[1]:.4f}); mean slope in the tightening months "
+      f"{mr[0]:+.4f} ({mr[1]:.4f}); AI tau {mq('22-25', 'mz_monthly', 'AI exposure', 'tau')[0]:+.4f}")
+check("M: with a free monthly path the monetary score takes the planted fall from April 2022 (negative, beyond 2 SE), "
+      "shows no later step (3 SE), and the AI estimate is unmoved (within 0.01)",
+      mr[0] < -2 * mr[1] and abs(mt[0]) < 3 * mt[1]
+      and abs(mq("22-25", "mz_monthly", "AI exposure", "tau")[0] - gM["tau"][0]) < 0.01)
+check("M: under industry-by-age-by-month effects the AI estimate with and without the monetary score agree "
+      "(within 0.01), on the same employers",
+      abs(mq("22-25", "industry_fe_mz", "AI exposure", "tau")[0] - mq("22-25", "industry_fe", "AI exposure", "tau")[0]) < 0.01
+      and MR[MR.monetary_measure == "industry_fe"]["n_firms"].iloc[0] == MR[MR.monetary_measure == "industry_fe_mz"]["n_firms"].iloc[0]
+      and MR[(MR.monetary_measure == "industry_fe") & (MR.indicator == "monetary sensitivity")].empty)
 check("M: the continuous score reads the same sign at the tightening",
       mq("22-25", "mz", "monetary sensitivity", "rb")[0] < 0)
 sexM = s110.sex_counts_all(s61, s67)
