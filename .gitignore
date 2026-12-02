@@ -124,3 +124,7 @@ data/raw/wfhmap/*.html
 revision/output/round*/
 # Submission bundle (response letter, cover letter, EM files): private, never in this public repo.
 revision/submitted_*/
+
+# Second round: scores derived from data the authors of Zens et al. (2020) shared privately
+revision/upload/zens_ssyk3.dta
+revision/output/zens_scores/

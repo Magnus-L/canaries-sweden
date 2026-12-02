@@ -7,8 +7,9 @@
 ======================================================================
   RUNS IN MONA. Parts are chosen with CANARIES_110_PARTS and the output
   folder with CANARIES_110_OUT; the two lane runners set both:
-    run_lane41a.py  parts L G Y  -> output_110a   (levels, gate, young-
-                                                   inclusive exposure)
+    run_lane41a.py  parts L G Y M X -> output_110a (levels, gate, young-
+                                                   inclusive exposure,
+                                                   monetary sensitivity)
     run_lane41b.py  parts H F    -> output_110b   (sex gate, the female
                                                    path by half-year)
     run_lane41c.py  part  F      -> output_110c   (the female path by
@@ -46,6 +47,18 @@ counts at 22-25 and 31-69 (lane 39c, script 107), the female path to
      ALL 2019 workers aged 22 to 69, on the same employers and the same
      floor; code coverage by age, the rank correlation, the quartile
      transition table, and Equation (2) at 22-25 and 26-30. Answers R1.5.
+  M  MONETARY-POLICY SENSITIVITY BESIDE AI EXPOSURE (Reviewer 1). The
+     occupation-level responses of Zens, Böck and Zörner (2020), shared
+     by the authors, mapped to SSYK three-digit on the Mac
+     (zens_ssyk3.dta in the input folder) and averaged over each
+     employer's 2019 incumbents exactly as the exposure score is. Entered
+     in Equation (2) for every period beside exposure: top quartile
+     (22-25, 26-30), continuous, and the sign-restriction variant.
+  X  The sex specification with the same monetary terms on all three
+     term sets.
+  E  WHERE THE YOUNG WORK (a co-author's question; no fit). Yearly
+     person-months at scored employers, at unscored employers of 2019 and
+     at employers that first appear after 2019.
   H  THE SEX GATE. The sex specification must reproduce Table 1's female
      differential within 0.0005; the same fit gives women, men and the
      differential on both comparisons.
@@ -75,7 +88,8 @@ written the moment its rows exist, and the summary is written after
 every part, so a failure late in the lane loses that part only.
 
 EXPORT (per lane folder)
-  110a: levels_quarterly.csv, levels_periods.csv, gate_pooled.csv,
+  110a: levels_quarterly.csv, levels_periods.csv, entrants_yearly.csv,
+        monetary.csv, monetary_sex.csv, monetary_crosstab.csv, gate_pooled.csv,
         young_exposure.csv, young_coverage.csv, young_transition.csv,
         vcov_s110_*.csv, 110_cache_inventory.txt, 110_summary.txt
   110b: gate_sex.csv, female_path_halfyear.csv,
@@ -110,7 +124,7 @@ import mona_common as mc  # noqa: E402
 
 OUT = HERE / os.environ.get("CANARIES_110_OUT", "output_110")
 OUT.mkdir(exist_ok=True)
-PARTS = os.environ.get("CANARIES_110_PARTS", "LGYHF").upper()
+PARTS = os.environ.get("CANARIES_110_PARTS", "LGYMXHF").upper()
 # Which time grids part F fits. The lanes set one each, so that the quarter
 # grid, which may not fit in memory, can fail or be resubmitted without
 # touching the half-year result.
@@ -145,6 +159,13 @@ GATE = {"post": (-0.0578, 0.0155), "tau": (-0.0399, 0.0102)}
 SEX_GATE = {"post": (-0.0858, 0.0142), "tau": (-0.0714, 0.0109)}
 GATE_TOL = 0.0005
 WINDOW_PUBLISHED = (-0.042, 0.019)          # Table A14, for the summary only
+# The monetary-sensitivity score (Zens, Böck and Zörner 2020), built on the Mac
+# by revision/local/l69_zens_scores.py from numbers the authors shared with us
+# and uploaded to the project's input folder. The hash is checked before use.
+ZENS_FILE = "zens_ssyk3.dta"
+ZENS_SHA256 = "e9246445f8f911a4405c8f6ac337bb4464d46be44b1454db73d0a3960a942187"
+ZENS_MAIN, ZENS_ALT = "zens_chol_cum8", "zens_sign_cum8"
+PERIOD_TERMS = ("rb", "interim", "post")
 POST, INTERIM, RB = ("post_x_high_x_young", "interim_x_high_x_young",
                      "rb_x_high_x_young")
 
@@ -698,6 +719,261 @@ def part_y(counts21, built, gate_rows, s61, s78, s82, j47) -> tuple:
 
 
 # ----------------------------------------------------------------------
+# M, X: monetary-policy sensitivity beside AI exposure (Reviewer 1)
+# ----------------------------------------------------------------------
+
+def wquartile(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """Quartile 1 to 4 with cut points weighted as 82 weights them, so the
+    top quartile holds a quarter of incumbent employment."""
+    o = np.argsort(values, kind="stable")
+    v, w = values[o], weights[o]
+    cum = np.cumsum(w) / w.sum()
+    cuts = [float(v[np.searchsorted(cum, q, side="left")]) for q in (0.25, 0.5, 0.75)]
+    return np.searchsorted(np.asarray(cuts), values, side="right") + 1
+
+
+def monetary_score(built: dict, s82) -> tuple:
+    """
+    The employer's monetary-policy sensitivity, built exactly as its AI
+    exposure: the head-count-weighted mean, over its incumbents aged 31 to
+    69 in November 2019, of a score attached to their three-digit
+    occupation. The score is the two-year cumulative response of the
+    occupation group's unemployment rate to a monetary tightening in Zens,
+    Böck and Zörner (2020), the measure Brynjolfsson et al. use.
+
+    ECONOMIC POINT. If the young-to-older ratio fell at AI-exposed employers
+    because those employers are the ones a rate rise hits, with a lag, then
+    an employer's monetary sensitivity should take the effect when it enters
+    beside exposure, interacted with age and period in the same way. It is a
+    coarse proxy (US, 32 groups, all ages) and a null does not clear
+    monetary policy; the paper says so.
+
+    Returns (employer table with fq, mq, mhigh, mhigh_alt, mz; facts).
+    """
+    import hashlib
+    path = Path(mc.SHARE) / ZENS_FILE
+    if not path.exists():
+        raise RuntimeError(f"{path} is not on the share: upload {ZENS_FILE} to the "
+                           f"project's input folder")
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    if ZENS_SHA256 and sha != ZENS_SHA256:
+        raise RuntimeError(f"{ZENS_FILE} has SHA-256 {sha[:16]}..., not the file "
+                           f"this script was written for ({ZENS_SHA256[:16]}...)")
+    z = pd.read_stata(path)
+    z["ssyk3"] = z["ssyk3"].astype(str).str.strip().str.zfill(3)
+    for c in (ZENS_MAIN, ZENS_ALT):
+        if c not in z.columns or z[c].isna().any():
+            raise RuntimeError(f"{ZENS_FILE}: column {c} missing or incomplete")
+    if z["ssyk3"].duplicated().any():
+        raise RuntimeError(f"{ZENS_FILE}: a three-digit code appears twice")
+    expo, inc = built["exposure"], built["inc"]
+    years = [str(y) for y in s82.ARM_YEARS[s82.MAIN_ARM]]
+    u = inc[inc["source_year"].astype(str).isin(years) & (inc["has3"] == 1)]
+    tot = u.groupby("employer_id", observed=True)["n"].sum().rename("n_inc")
+    u = u.merge(z[["ssyk3", ZENS_MAIN, ZENS_ALT]], on="ssyk3", how="inner")
+    if u.empty:
+        raise RuntimeError("no incumbent occupation matches the sensitivity file")
+    g = (u.assign(a=u[ZENS_MAIN] * u["n"], b=u[ZENS_ALT] * u["n"])
+         .groupby("employer_id", observed=True)
+         .agg(a=("a", "sum"), b=("b", "sum"), n_m=("n", "sum")).reset_index())
+    # Rounded so that employers with the same occupational mix get the same
+    # score to the last digit: a ratio of sums differs in the sixteenth
+    # decimal with the order of summation, and a quartile cut must not fall
+    # between two such values.
+    g["m"], g["m_alt"] = (g["a"] / g["n_m"]).round(10), (g["b"] / g["n_m"]).round(10)
+    e = expo[["employer_id", "fq", "mix", "n"]].merge(
+        g[["employer_id", "m", "m_alt", "n_m"]], on="employer_id", how="inner")
+    e = e.merge(tot, on="employer_id", how="left")
+    w = e["n"].to_numpy(float)
+    e["mq"] = wquartile(e["m"].to_numpy(float), w)
+    e["mhigh"] = (e["mq"] == 4).astype(int)
+    e["mhigh_alt"] = (wquartile(e["m_alt"].to_numpy(float), w) == 4).astype(int)
+    mu = float(np.average(e["m"], weights=w))
+    sd = float(np.sqrt(np.average((e["m"] - mu) ** 2, weights=w)))
+    e["mz"] = (e["m"] - mu) / sd
+    top = e["fq"] == 4
+    facts = {"n_scored": len(e), "n_exposure": len(expo),
+             "coverage": float((e["n_m"] / e["n_inc"].clip(lower=1)).median()),
+             "spearman": float(e["mix"].rank().corr(e["m"].rank())),
+             "pearson_weighted": float(np.cov(e["mix"], e["m"], aweights=w)[0, 1]
+                                       / np.sqrt(np.cov(e["mix"], e["mix"], aweights=w)[0, 1]
+                                                 * np.cov(e["m"], e["m"], aweights=w)[0, 1])),
+             "top_ai_also_top_m": float((top & (e["mhigh"] == 1)).sum() / max(top.sum(), 1)),
+             "mean_m_top_ai": float(np.average(e.loc[top, "m"], weights=e.loc[top, "n"])),
+             "mean_m_rest": float(np.average(e.loc[~top, "m"], weights=e.loc[~top, "n"])),
+             "alt_agrees": float((e["mhigh"] == e["mhigh_alt"]).mean())}
+    x = (e.assign(ai=np.where(top, "top", "rest"), m_=np.where(e["mhigh"] == 1, "top", "rest"))
+         .groupby(["ai", "m_"]).agg(n_employers=("employer_id", "nunique"),
+                                    incumbent_months=("n", "sum")).reset_index()
+         .rename(columns={"ai": "ai_exposure", "m_": "monetary_sensitivity"}))
+    x = floor_firms(x, "n_employers", ["incumbent_months"])
+    x.to_csv(OUT / "monetary_crosstab.csv", index=False)
+    print(f"  M: {len(e):,} of {len(expo):,} scored employers carry a monetary score; "
+          f"Spearman with AI exposure {facts['spearman']:+.3f}; "
+          f"{facts['top_ai_also_top_m']:.1%} of the top AI quartile is also top monetary")
+    return e[["employer_id", "fq", "mq", "mhigh", "mhigh_alt", "mz"]], facts
+
+
+M_QUANT = (("post", {"post": 1}), ("interim", {"interim": 1}), ("rb", {"rb": 1}),
+           ("tau", {"post": 1, "interim": -1}), ("later_vs_reference", {"rb": 1, "post": 1}))
+
+
+def eq2_with_monetary(counts21, ms, band, mcol, tag, s61, s78, j47) -> list:
+    """Equation (2) with a second indicator: every period and calendar term
+    once for AI exposure and once for monetary sensitivity (78's own
+    two-indicator form, used before for the skill cut)."""
+    skel = s61.build_skeleton(counts21, band, j47)
+    b = skel.merge(ms[["employer_id", "fq", mcol]], on="employer_id", how="inner")
+    del skel
+    gc.collect()
+    if b.empty:
+        raise RuntimeError(f"no monetary score on the panel at {band}")
+    b["high"] = (b["fq"] == 4).astype(int)
+    n = int(b["employer_id"].nunique())
+    b, t1 = s78.eq2_terms(b)
+    b, t2 = s78.eq2_terms(b, high_col=mcol, suffix="_m")
+    g, v = fit(b, tag, t1 + t2, j47.FES)
+    del b
+    gc.collect()
+    if g is None:
+        return []
+    rows = []
+    for who, sfx in (("AI exposure", ""), ("monetary sensitivity", "_m")):
+        for name, w in M_QUANT:
+            c, s = lincomb(g, v, {f"{k}_x_high{sfx}_x_young": wk for k, wk in w.items()})
+            rows.append({"young_band": band, "monetary_measure": mcol, "indicator": who,
+                         "quantity": name, "coef": c, "se": s, "t": tstat(c, s),
+                         "n_obs": n_obs_of(g), "n_firms": n})
+    return rows
+
+
+def part_m(counts21, built, gate_rows, s61, s78, s82, j47) -> tuple:
+    print("\n  M. MONETARY-POLICY SENSITIVITY BESIDE AI EXPOSURE:")
+    ms, facts = monetary_score(built, s82)
+    rows = []
+    # the baseline on the SAME employers: the gate's fit if every scored
+    # employer has a monetary score, a refit on the common employers if not
+    if facts["n_scored"] == facts["n_exposure"] and gate_rows:
+        for r in gate_rows:
+            rows.append({"young_band": r["young_band"], "monetary_measure": "none",
+                         "indicator": "AI exposure", **{k: r[k] for k in
+                         ("quantity", "coef", "se", "t", "n_obs", "n_firms")}})
+        NOTES.append("M: every scored employer has a monetary score, so the baseline "
+                     "is the gate's fit")
+    else:
+        NOTES.append(f"M: {facts['n_exposure'] - facts['n_scored']:,} scored employers have "
+                     f"no monetary score; the baseline is refitted on the common employers")
+        try:
+            base, _ = eq2_fit(counts21, ms, BAND, "monetary_base_22_25", s61, s78, j47)
+            for r in base:
+                rows.append({"young_band": r["young_band"], "monetary_measure": "none",
+                             "indicator": "AI exposure", **{k: r[k] for k in
+                             ("quantity", "coef", "se", "t", "n_obs", "n_firms")}})
+        except BaseException as ex:
+            print(f"    baseline FAILED: {type(ex).__name__}: {ex}")
+            FAILURES.append("M/baseline")
+    for band, mcol in ((BAND, "mhigh"), ("26-30", "mhigh"), (BAND, "mz"), (BAND, "mhigh_alt")):
+        try:
+            rows += eq2_with_monetary(counts21, ms, band, mcol,
+                                      f"monetary_{mcol}_{band.replace('-', '_')}",
+                                      s61, s78, j47)
+        except BaseException as ex:
+            print(f"    {band}/{mcol} FAILED: {type(ex).__name__}: {ex}")
+            traceback.print_exc()
+            FAILURES.append(f"M/{band}/{mcol}")
+        pd.DataFrame(rows).to_csv(OUT / "monetary.csv", index=False)
+    return rows, facts, ms
+
+
+def part_x(sexc21, ms, s67, s78, j47) -> list:
+    """The sex specification with monetary sensitivity beside exposure:
+    every period and calendar term on the three term sets, twice."""
+    print("\n  X. THE FEMALE DIFFERENTIAL WITH MONETARY SENSITIVITY IN:")
+    skel = s67.build_skeleton_sex(sexc21, BAND, j47, "n_emp")
+    b = skel.merge(ms[["employer_id", "fq", "mhigh"]], on="employer_id", how="inner")
+    del skel
+    gc.collect()
+    if b.empty:
+        raise RuntimeError("no monetary score on the sex panel")
+    b["high"] = (b["fq"] == 4).astype(int)
+    n = int(b["employer_id"].nunique())
+    b, t1 = s78.gender_eq2_terms(b)
+    ym = b["year_month"].astype(str)
+    q = ((ym.str.slice(5, 7).astype(int) - 1) // 3) + 1
+    post_any = ym >= mc.CHATGPT_YM
+    periods = {"rb": (ym >= mc.RIKSBANK_YM), "interim": post_any & (ym < POST_FROM),
+               "post": ym >= POST_FROM, "q1": q == 1, "q2": q == 2, "q3": q == 3}
+    my, mf = b["mhigh"] * b["young"], b["mhigh"] * b["female"]
+    t2 = []
+    for k, ind in periods.items():
+        ind = ind.astype(int)
+        for name, x in ((f"{k}_x_high_m_x_young", my), (f"{k}_x_high_m_x_female", mf),
+                        (f"{k}_x_high_m_x_young_x_female", my * b["female"])):
+            b[name] = (ind * x).astype("int8")
+            t2.append(name)
+    g, v = fit(b, "sex_monetary_22_25", t1 + t2, j47.FES)
+    del b
+    gc.collect()
+    if g is None:
+        return []
+    rows = []
+    for who, sfx in (("AI exposure", ""), ("monetary sensitivity", "_m")):
+        for grp, add in (("young men", [""]), ("young women", ["", "_x_female"]),
+                         ("women minus men", ["_x_female"])):
+            for name, w in M_QUANT:
+                weights = {f"{k}_x_high{sfx}_x_young{a}": wk for k, wk in w.items() for a in add}
+                c, s = lincomb(g, v, weights)
+                rows.append({"indicator": who, "group": grp, "quantity": name, "coef": c,
+                             "se": s, "t": tstat(c, s), "n_obs": n_obs_of(g), "n_firms": n})
+    pd.DataFrame(rows).to_csv(OUT / "monetary_sex.csv", index=False)
+    return rows
+
+
+# ----------------------------------------------------------------------
+# E: where the young work, employers of 2019 against later entrants
+# ----------------------------------------------------------------------
+
+def entrants(counts: pd.DataFrame, expo: pd.DataFrame) -> pd.DataFrame:
+    """
+    Yearly person-months of the young and the older at (a) the employers the
+    design scores, by quartile, (b) employers present in 2019 that it does
+    not score, and (c) employers that first appear after 2019.
+
+    ECONOMIC POINT (a co-author's question). The design follows employers
+    that existed in 2019. If young workers increasingly start at employers
+    founded later, a fall in the young at old employers is partly a move,
+    not a loss. This shows how large that margin is. It cannot say how
+    AI-exposed the entrants are: they have no 2019 workforce to score.
+    """
+    fq = expo.set_index("employer_id")["fq"]
+    yr = counts["year_month"].astype(str).str.slice(0, 4)
+    in2019 = set(counts.loc[yr == "2019", "employer_id"].unique())
+    parts = []
+    for y in sorted(yr.unique()):
+        d = counts[(yr == y) & counts["age_group"].astype(str).isin(LEVEL_BANDS)]
+        band = d["age_group"].astype(str).map(LEVEL_BANDS).replace(
+            {"31-49": "31-69", "50-69": "31-69"})
+        q_ = d["employer_id"].map(fq)
+        cls = np.where(q_.notna(), "scored Q" + q_.fillna(0).astype(int).astype(str),
+                       np.where(d["employer_id"].isin(in2019), "in 2019, not scored",
+                                "entered after 2019"))
+        g = (pd.DataFrame({"employer_id": d["employer_id"].to_numpy(), "band": band.to_numpy(),
+                           "employer_class": cls, "n_emp": d["n_emp"].to_numpy()})
+             .groupby(["band", "employer_class"], observed=True)
+             .agg(n_emp=("n_emp", "sum"), n_employers=("employer_id", "nunique")).reset_index())
+        g["year"] = y
+        g["n_months"] = d["year_month"].astype(str).nunique()
+        parts.append(g)
+    out = pd.concat(parts, ignore_index=True)
+    out["share_of_band"] = out["n_emp"] / out.groupby(["year", "band"])["n_emp"].transform("sum")
+    out = floor_firms(out, "n_employers", ["n_emp", "share_of_band"])
+    out = out[["year", "n_months", "band", "employer_class", "n_emp", "share_of_band",
+               "n_employers"]].sort_values(["band", "employer_class", "year"])
+    out.to_csv(OUT / "entrants_yearly.csv", index=False)
+    return out
+
+
+# ----------------------------------------------------------------------
 # H: the sex gate, and women, men and the differential on both comparisons
 # ----------------------------------------------------------------------
 
@@ -957,6 +1233,51 @@ def write_summary() -> None:
                              f"reference {fmt(*d['later_vs_reference'])}")
         L.append("  (26-30 on the published score is Table 1's -0.040 (0.007); same panel.)")
         L.append("")
+    if "entrants" in SUMMARY:
+        E = SUMMARY["entrants"]
+        L += ["E. WHERE THE YOUNG WORK: share of each band's person-months at employers",
+              "   that first appear after 2019 (entrants_yearly.csv):"]
+        for band in ("22-25", "26-30", "31-69"):
+            x = E[(E.band == band) & (E.employer_class == "entered after 2019")].sort_values("year")
+            L.append(f"   {band:<6} " + "  ".join(f"{r.year} {r.share_of_band:.1%}" for r in x.itertuples()
+                                                 if r.share_of_band == r.share_of_band))
+        L.append("")
+    if "monetary" in SUMMARY:
+        rows, f = SUMMARY["monetary"]
+        L += ["M. MONETARY-POLICY SENSITIVITY (Zens et al. 2020) BESIDE AI EXPOSURE:",
+              f"  {f['n_scored']:,} of {f['n_exposure']:,} scored employers carry the score "
+              f"(median {f['coverage']:.1%} of incumbents covered)",
+              f"  correlation with AI exposure across employers: Spearman {f['spearman']:+.3f}, "
+              f"employment-weighted Pearson {f['pearson_weighted']:+.3f}",
+              f"  mean sensitivity, top AI quartile {f['mean_m_top_ai']:+.3f} against the rest "
+              f"{f['mean_m_rest']:+.3f}; {f['top_ai_also_top_m']:.1%} of the top AI quartile is "
+              f"also in the top monetary quartile",
+              f"  the sign-restriction score puts {f['alt_agrees']:.1%} of employers on the same "
+              f"side of the top-quartile cut"]
+        R = pd.DataFrame(rows)
+        lab = {"none": "AI exposure alone", "mhigh": "with monetary top quartile",
+               "mz": "with monetary, continuous (per SD)", "mhigh_alt": "with monetary top quartile, sign restrictions"}
+        for band in BANDS_Y:
+            for mcol in ("none", "mhigh", "mz", "mhigh_alt"):
+                for who in ("AI exposure", "monetary sensitivity"):
+                    d = {r.quantity: (r.coef, r.se) for r in R.itertuples()
+                         if r.young_band == band and r.monetary_measure == mcol and r.indicator == who}
+                    if d:
+                        L.append(f"  {band} {lab[mcol]:<46} {who:<21} tau {fmt(*d['tau'])}; "
+                                 f"later vs reference {fmt(*d['later_vs_reference'])}; "
+                                 f"tightening {fmt(*d['rb'])}")
+        L += ["  A coarse proxy (US, 32 occupation groups, all ages): an unchanged AI estimate",
+              "  does not rule out delayed monetary effects.", ""]
+    if "monetary_sex" in SUMMARY and SUMMARY["monetary_sex"]:
+        R = pd.DataFrame(SUMMARY["monetary_sex"])
+        L += ["X. THE SEX SPECIFICATION WITH MONETARY SENSITIVITY IN (monetary_sex.csv):"]
+        for who in ("AI exposure", "monetary sensitivity"):
+            for grp in ("young women", "young men", "women minus men"):
+                d = {r.quantity: (r.coef, r.se) for r in R.itertuples()
+                     if r.indicator == who and r.group == grp}
+                L.append(f"  {who:<21} {grp:<16} tau {fmt(*d['tau'])}; later vs reference "
+                         f"{fmt(*d['later_vs_reference'])}")
+        L.append("")
     if "sexgate" in SUMMARY:
         d = {(r["group"], r["quantity"]): (r["coef"], r["se"]) for r in SUMMARY["sexgate"]}
         L += ["H. THE SEX GATE at 22-25 (gate_sex.csv):"]
@@ -1054,7 +1375,7 @@ def main() -> int:
         print(f"  score: {len(expo):,} employers, "
               f"{int((expo['fq'] == 4).sum()):,} in the top quartile")
         counts = counts21 = None
-        if set(PARTS) & set("LGY"):
+        if set(PARTS) & set("LGYMX"):
             counts = load_counts("L_counts", list(EARLY_YEARS) + list(s61.PANEL_YEARS),
                                  COUNT_COLS)
             if counts is None:
@@ -1064,7 +1385,7 @@ def main() -> int:
         write_summary()
 
         sex_all = None
-        if set(PARTS) & set("LHF"):
+        if set(PARTS) & set("LHFX"):
             sex_all = guarded("sex counts", sex_counts_all, s61, s67)
 
         if "L" in PARTS:
@@ -1081,8 +1402,12 @@ def main() -> int:
                 SUMMARY["levels"] = p
             guarded("L", _levels)
 
+            def _entrants():
+                SUMMARY["entrants"] = entrants(counts, expo)
+            guarded("E", _entrants)
+
         gate_rows = None
-        if "G" in PARTS or "Y" in PARTS:
+        if set(PARTS) & set("GYM"):
             gate_rows = pooled_gate(counts21, expo, s61, s78, j47)
             SUMMARY["gate"] = gate_rows
             DONE_PARTS.append("G")
@@ -1093,6 +1418,22 @@ def main() -> int:
                 rows, cov, facts = part_y(counts21, built, gate_rows, s61, s78, s82, j47)
                 SUMMARY["young"] = (rows, cov, facts)
             guarded("Y", _young)
+
+        ms = None
+        if "M" in PARTS or "X" in PARTS:
+            def _monetary():
+                rows, facts, ms_ = part_m(counts21, built, gate_rows, s61, s78, s82, j47)
+                SUMMARY["monetary"] = (rows, facts)
+                return ms_
+            if "M" in PARTS:
+                ms = guarded("M", _monetary)
+            else:
+                ms = guarded("M score", lambda: monetary_score(built, s82)[0])
+        if "X" in PARTS and ms is not None and sex_all is not None:
+            def _msex():
+                sx21 = sex_all[sex_all["year_month"].astype(str) >= s61.PANEL_FROM]
+                SUMMARY["monetary_sex"] = part_x(sx21, ms, s67, s78, j47)
+            guarded("X", _msex)
 
         del counts, counts21
         gc.collect()

@@ -376,6 +376,115 @@ outs = [pd.read_csv(s110.OUT / n_) for n_ in ("gate_sex.csv", "female_path_full.
 check("lane b: no identifier in any export",
       not any(c in f_.columns for f_ in outs for c in ("employer_id", "fe_emp_t", "fq")))
 
+# ---- M, X, E: a world with a monetary effect at OTHER employers ----------
+print("\n=== the monetary world: young at tier-1 and tier-2 employers fall from April 2022; six entrants ===")
+import hashlib
+MF = float(np.log(0.90))
+codes = fx.tier_codes(SHARE)
+zf = pd.DataFrame({"ssyk3": [codes[k][:3] for k in range(4)],
+                   "zens_chol_cum8": [0.2, 0.9, 0.9, 0.3], "zens_sign_cum8": [1.0, 3.9, 3.9, 1.5],
+                   "zens_chol_max": [0.05, 0.16, 0.16, 0.06]})
+# Tiers 1 and 2 share the highest score: one tier alone holds under a quarter of
+# incumbent employment, and the employment-weighted top quartile must hold a quarter.
+zf.to_stata(SHARE / "zens_ssyk3.dta", write_index=False, version=118)
+MON = {e for e in EMPS if tier(e) in (1, 2)}
+lam_m = lam * np.exp(MF * (d["employer_id"].isin(MON).to_numpy() & y22 & (d["year_month"].to_numpy() >= "2022-04")))
+SXM = d.assign(n_emp=fx.poisson_same_noise(lam_m, 110))
+NEW = list(range(1001, 1007))                               # six employers born in 2021
+En, Bn, Sn, Mn = np.meshgrid(NEW, list(LAM), ["1", "2"], [m for m in MONTHS if m >= "2021-01"], indexing="ij")
+newc = pd.DataFrame({"employer_id": En.ravel(), "age_group": Bn.ravel(), "gender": Sn.ravel(),
+                     "year_month": Mn.ravel()})
+newc["n_emp"] = np.where(newc["age_group"] == "22-25", 9, 2)
+SXM = pd.concat([SXM, newc], ignore_index=True)
+STM = SXM.groupby(["employer_id", "year_month", "age_group"])["n_emp"].sum().reset_index()
+for y in range(2019, 2026):
+    STM[STM["year_month"].str.slice(0, 4) == str(y)].to_parquet(mc.CACHE_DIR / f"L_counts_{y}.parquet", index=False)
+    SXM[SXM["year_month"].str.slice(0, 4) == str(y)].to_parquet(mc.CACHE_DIR / f"L_counts_sex_{y}.parquet", index=False)
+reset()
+countsM = s110.clip_window(s110.load_counts("L_counts", [2019, 2020] + s61.PANEL_YEARS, s110.COUNT_COLS))
+countsM21 = countsM[countsM["year_month"] >= s61.PANEL_FROM]
+s110.ZENS_SHA256 = "0" * 64
+try:
+    s110.monetary_score(BUILT, s82)
+    refused = False
+except RuntimeError as ex:
+    refused = "SHA-256" in str(ex)
+check("M: a sensitivity file with another hash is refused before it is read", refused)
+s110.ZENS_SHA256 = hashlib.sha256((SHARE / "zens_ssyk3.dta").read_bytes()).hexdigest()
+grows, _ = s110.eq2_fit(countsM21, EXPO, "22-25", "gateM_22_25", s61, s78, j47)
+for r in grows:
+    r["score"] = "published (incumbents 31-69)"
+gM = {r["quantity"]: (r["coef"], r["se"]) for r in grows}
+mrows, mf, ms = s110.part_m(countsM21, BUILT, grows, s61, s78, s82, j47)
+check("M: the top monetary quartile is the planted tier, and none of it is top AI",
+      set(ms.loc[ms["mhigh"] == 1, "employer_id"]) == MON and mf["top_ai_also_top_m"] == 0.0
+      and mf["n_scored"] == mf["n_exposure"] == 240)
+MR = pd.DataFrame(mrows)
+def mq(band, mcol, who, qty):
+    r = MR[(MR.young_band == band) & (MR.monetary_measure == mcol) & (MR.indicator == who) & (MR.quantity == qty)]
+    return float(r["coef"].iloc[0]), float(r["se"].iloc[0])
+print(f"  monetary tightening term {mq('22-25', 'mhigh', 'monetary sensitivity', 'rb')[0]:+.4f} (planted {MF:+.4f}); "
+      f"monetary tau {mq('22-25', 'mhigh', 'monetary sensitivity', 'tau')[0]:+.4f}; "
+      f"AI tau with it {mq('22-25', 'mhigh', 'AI exposure', 'tau')[0]:+.4f}, alone {gM['tau'][0]:+.4f}")
+check("M: the monetary indicator reads the planted fall at the tightening (within 3 SE) and no later step",
+      abs(mq("22-25", "mhigh", "monetary sensitivity", "rb")[0] - MF) < 3 * mq("22-25", "mhigh", "monetary sensitivity", "rb")[1] + 0.02
+      and abs(mq("22-25", "mhigh", "monetary sensitivity", "tau")[0]) < 3 * mq("22-25", "mhigh", "monetary sensitivity", "tau")[1])
+check("M: the AI estimate is unmoved by an effect that sits at other employers (within 0.01)",
+      abs(mq("22-25", "mhigh", "AI exposure", "tau")[0] - gM["tau"][0]) < 0.01)
+check("M: the baseline is the gate's fit, and all four specifications are in the export with both indicators",
+      abs(mq("22-25", "none", "AI exposure", "tau")[0] - gM["tau"][0]) < 1e-12
+      and {(a, b_) for a, b_ in zip(MR.young_band, MR.monetary_measure)}
+      == {("22-25", "none"), ("22-25", "mhigh"), ("26-30", "mhigh"), ("22-25", "mz"), ("22-25", "mhigh_alt")}
+      and not s110.FAILURES, "; ".join(s110.FAILURES))
+check("M: the continuous score reads the same sign at the tightening",
+      mq("22-25", "mz", "monetary sensitivity", "rb")[0] < 0)
+sexM = s110.sex_counts_all(s61, s67)
+xrows = s110.part_x(sexM[sexM["year_month"] >= s61.PANEL_FROM], ms, s67, s78, j47)
+XR = pd.DataFrame(xrows).set_index(["indicator", "group", "quantity"])
+check("X: thirty rows; the AI differential reads the planted female fall and the monetary one nothing (3 SE)",
+      len(xrows) == 30
+      and abs(XR.loc[("AI exposure", "women minus men", "tau"), "coef"] - FALL_F)
+      < 3 * XR.loc[("AI exposure", "women minus men", "tau"), "se"] + 0.02
+      and abs(XR.loc[("monetary sensitivity", "women minus men", "tau"), "coef"])
+      < 3 * XR.loc[("monetary sensitivity", "women minus men", "tau"), "se"])
+ent = s110.entrants(countsM, EXPO)
+e25 = ent[(ent.band == "22-25") & (ent.employer_class == "entered after 2019") & (ent.year == "2023")].iloc[0]
+hand_new = float(STM[(STM.employer_id.isin(NEW)) & (STM.age_group == "22-25") & (STM.year_month.str[:4] == "2023")]["n_emp"].sum())
+hand_all = float(STM[(STM.age_group == "22-25") & (STM.year_month.str[:4] == "2023")]["n_emp"].sum())
+check("E: the entrants' share of young person-months is the hand share, and no entrant appears in 2019 or 2020",
+      abs(e25["n_emp"] - hand_new) < 1e-9 and abs(e25["share_of_band"] - hand_new / hand_all) < 1e-12
+      and e25["n_employers"] == 6
+      and ent[(ent.employer_class == "entered after 2019") & (ent.year.isin(["2019", "2020"]))].empty)
+check("E: scored employers are split by quartile, bands are 22-25, 26-30 and 31-69, nothing under the floor",
+      {"scored Q1", "scored Q4"} <= set(ent["employer_class"]) and set(ent["band"]) == {"22-25", "26-30", "31-69"}
+      and bool((ent["n_employers"] >= 5).all()) and "employer_id" not in ent.columns)
+
+print("\n--- main(), lane 41a in full (L G Y M X) on the monetary world ---")
+reset(); PULLS.clear()
+s110.PARTS, s110.GRIDS = "LGYMX", ["halfyear", "quarter"]
+s110.GATE = {"post": gM["post"], "tau": gM["tau"]}
+rc = s110.main()
+sys.stdout = _stdout
+summ = (s110.OUT / "110_summary.txt").read_text()
+check("lane a in full: main() returns 0 and the summary prints L, E, G, Y, M and X",
+      rc == 0 and all(k in summ for k in ("L. LEVELS", "E. WHERE THE YOUNG WORK", "G. THE POOLED GATE",
+                                          "Y. THE EXPOSURE SCORE", "M. MONETARY-POLICY SENSITIVITY",
+                                          "X. THE SEX SPECIFICATION"))
+      and "FAILED" not in summ, f"rc {rc}; {s110.FAILURES}")
+check("lane a in full: the monetary exports are on disk and carry no identifier",
+      all((s110.OUT / n_).exists() for n_ in ("monetary.csv", "monetary_sex.csv", "monetary_crosstab.csv", "entrants_yearly.csv"))
+      and not any("employer_id" in pd.read_csv(s110.OUT / n_).columns
+                  for n_ in ("monetary.csv", "monetary_sex.csv", "monetary_crosstab.csv", "entrants_yearly.csv")))
+(SHARE / "zens_ssyk3.dta").rename(SHARE / "zens_hold.dta")
+reset()
+s110.PARTS = "GM"
+rc = s110.main()
+sys.stdout = _stdout
+summ = (s110.OUT / "110_summary.txt").read_text()
+(SHARE / "zens_hold.dta").rename(SHARE / "zens_ssyk3.dta")
+check("a missing sensitivity file fails part M alone: the gate still prints and the exit is 1",
+      rc == 1 and "G. THE POOLED GATE" in summ and "part M" in summ and "upload zens_ssyk3.dta" in summ)
+
 print("\n--- main(), lane 41c (F by quarter only), the fit made to fail: no fallback, exit 1 ---")
 reset(); PULLS.clear()
 s110.PARTS, s110.GRIDS = "F", ["quarter"]

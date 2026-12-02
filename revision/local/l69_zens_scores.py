@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""
+l69_zens_scores.py -- monetary-policy sensitivity by Swedish three-digit
+occupation, from the occupation-level impulse responses the authors of Zens,
+Böck and Zörner (2020, JEDC 119, 103989) shared with us on 2 December 2026.
+
+WHY. Reviewer 1 (EL67898R1) asks for a predetermined measure of monetary-policy
+sensitivity "estimated from historical or external evidence that allows for
+transmission lags", aggregated on the 2019 workforce like our exposure score.
+Zens et al. estimate, on US data 1978-2019, how the unemployment rate of 32
+occupation groups responds to a monetary tightening, quarter by quarter.
+Brynjolfsson, Chandar and Chen use it as their interest-rate control.
+
+THE SCORE, FIXED BEFORE ANY ESTIMATE IS SEEN
+  primary   zens_chol_cum8: the cumulative response over the first two years
+            (the sum of the median responses h = 0 to 8) under the Cholesky
+            identification. This is the choice of Brynjolfsson et al.
+            ("the 2-year cumulative impulse response function identified via
+            Cholesky decomposition"). The responses are of the CHANGE in the
+            unemployment rate, so their sum is the rise in the rate after two
+            years. Higher = unemployment in the occupation rises more after a
+            tightening = more rate-sensitive.
+  robustness zens_sign_cum8 (sign restrictions, same horizon) and
+            zens_chol_max (the peak response, any horizon).
+A Swedish occupation takes the weighted mean of the groups it corresponds to
+(weights from l67_zens_crosswalk.py). The three military codes have no US
+counterpart and get no score.
+
+KNOWN LIMITS (stated in the paper): US, 32 broad groups, unemployment not
+employment, ages 15 to 64 pooled, shocks before 2020.
+
+PRIVACY. The authors' file is not public. This script reads it from the
+gitignored correspondence folder and writes only to gitignored places:
+  revision/output/zens_scores/zens_groups.csv, zens_ssyk3.csv, summary.txt
+  revision/upload/zens_ssyk3.dta      (the file that goes to MONA)
+Never commit those. The crosswalk shares (l67) are public and say nothing
+about the authors' numbers.
+
+RUN:  python3 revision/local/l69_zens_scores.py
+"""
+import hashlib
+import importlib.util
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent.parent
+SRC = PROJECT / "correspondence" / "zens-data_2026-12-02"
+OUT = PROJECT / "revision" / "output" / "zens_scores"
+UPLOAD = PROJECT / "revision" / "upload" / "zens_ssyk3.dta"
+FILES = {"chol": "fig5-occupation-level-mp-exposure-chol.csv",
+         "sign": "fig6-occupation-level-mp-exposure-sign.csv"}
+HORIZON = 8                      # two years, in quarters
+
+spec = importlib.util.spec_from_file_location("l67", HERE / "l67_zens_crosswalk.py")
+l67 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(l67)
+
+# The authors' row labels against Table A1's names. Written out, not matched
+# by position alone: a silently shifted row would give every occupation its
+# neighbour's sensitivity.
+LABELS = {
+    "administrative support various": 1, "agriculture fishery": 2, "art professional": 3,
+    "building maintenance services": 4, "child care services": 5, "construction trades": 6,
+    "education professional": 7, "extractive": 8, "finance management related": 9,
+    "food prep services": 10, "hairdresser services": 11, "health tech support": 12,
+    "healthcare support services": 13, "housekeeping cleaning services": 14,
+    "machine operators": 15, "management": 16, "management related other": 17,
+    "mechanics repairers": 18, "medical professional": 19, "misc personal care services": 20,
+    "precision production": 21, "professional speciality other": 22, "protective services": 23,
+    "purchasing management related": 24, "recreational services": 25, "sales occupation": 26,
+    "science professional": 27, "science tech support": 28, "social science professional": 29,
+    "tech professional": 30, "tech support other": 31, "transport material moving": 32,
+}
+
+
+def read(kind: str) -> pd.DataFrame:
+    d = pd.read_csv(SRC / FILES[kind])
+    d = d.rename(columns={d.columns[0]: "label"})
+    d["label"] = d["label"].str.replace(r"^UNRATE\s+", "", regex=True).str.strip()
+    d["zens_group"] = d["label"].map(LABELS)
+    if d["zens_group"].isna().any() or sorted(d["zens_group"]) != list(range(1, 33)):
+        raise RuntimeError(f"{kind}: the row labels do not match the 32 groups: "
+                           f"{d.loc[d.zens_group.isna(), 'label'].tolist()}")
+    hs = [c for c in d.columns if re.fullmatch(r"h=\d+", c)]
+    if hs != [f"h={k}" for k in range(25)]:
+        raise RuntimeError(f"{kind}: horizons are {hs[:3]}..{hs[-1]}, not h=0..h=24")
+    return d.set_index("zens_group")[hs].sort_index()
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    names = {n: name for n, name, _ in l67.ZENS_GROUPS}
+    chol, sign = read("chol"), read("sign")
+    cum = [f"h={k}" for k in range(HORIZON + 1)]
+    g = pd.DataFrame({"zens_name": pd.Series(names),
+                      "zens_chol_cum8": chol[cum].sum(axis=1),
+                      "zens_sign_cum8": sign[cum].sum(axis=1),
+                      "zens_chol_max": chol.max(axis=1)})
+    g.index.name = "zens_group"
+    g.to_csv(OUT / "zens_groups.csv")
+
+    if not (l67.OUT / "zens_ssyk3_shares.csv").exists():
+        l67.build()
+    s = None
+    for col in ("zens_chol_cum8", "zens_sign_cum8", "zens_chol_max"):
+        x = l67.apply_scores(g[col].to_dict()).rename(columns={"sensitivity": col})
+        s = x if s is None else s.merge(x, on="ssyk3")
+    s["ssyk3"] = s["ssyk3"].astype(str).str.zfill(3)
+    s = s.sort_values("ssyk3").reset_index(drop=True)
+    s.to_csv(OUT / "zens_ssyk3.csv", index=False)
+    s.to_stata(UPLOAD, write_index=False, version=118)
+    sha = hashlib.sha256(UPLOAD.read_bytes()).hexdigest()
+
+    # how it relates to our exposure score, at the three-digit level
+    cov = pd.read_csv(l67.OUT / "zens_ssyk3_coverage.csv", dtype={"ssyk3": str})
+    d = pd.read_csv(PROJECT / "data" / "raw" / "daioe_ssyk2012.csv", sep="\t", dtype=str)
+    L = ["ZENS ET AL. (2020) SENSITIVITY BY SSYK 2012 THREE-DIGIT (PRIVATE)", "=" * 62, "",
+         f"{len(s)} occupations scored; file for MONA: {UPLOAD.name}", f"SHA-256 {sha}", "",
+         "Groups, primary score (cumulative two-year response, Cholesky), high to low:"]
+    for r in g.sort_values("zens_chol_cum8", ascending=False).itertuples():
+        L.append(f"  {r.zens_name:<30} {r.zens_chol_cum8:+.3f}   sign {r.zens_sign_cum8:+.3f}   "
+                 f"peak {r.zens_chol_max:+.3f}")
+    L += ["", f"Rank correlation across the 32 groups, Cholesky against sign restrictions: "
+          f"{g['zens_chol_cum8'].rank().corr(g['zens_sign_cum8'].rank()):.2f}",
+          f"Cholesky cumulative against Cholesky peak: "
+          f"{g['zens_chol_cum8'].rank().corr(g['zens_chol_max'].rank()):.2f}"]
+    m = s.merge(cov[["ssyk3", "emp_2018"]], on="ssyk3", how="left")
+    L += ["", "Largest Swedish occupations (2018 employment) and their score:"]
+    for r in m.sort_values("emp_2018", ascending=False).head(12).itertuples():
+        L.append(f"  {r.ssyk3}  {int(r.emp_2018):>8,}  {r.zens_chol_cum8:+.3f}")
+    L += ["", f"DAIOE file columns available locally: {list(d.columns)[:8]}",
+          "The correlation with the employer exposure score is computed in MONA (script 110, part M),",
+          "where the 2019 workforce is."]
+    (OUT / "summary.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
+    print("\n".join(L))
+
+
+if __name__ == "__main__":
+    main()
