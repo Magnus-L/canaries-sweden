@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+"""
+test_110_second_round.py -- the dry run of script 110 (lanes 41a and 41b).
+
+THE MECHANISM PLANTED. 107's grid: 240 employers, four DAIOE tiers (tier 3
+the top quartile), six age bands, two sexes, January 2019 to June 2025.
+Young workers (22-25) at top employers fall by FALL from January 2024 and
+young women there by FALL_F more; nothing else moves. One extra month,
+July 2025, is planted in the caches to prove the window is NOT extended.
+
+WHAT IS CHECKED
+  0  a retired cache stops the run before anything is read;
+  L  the levels reproduce the world's sums exactly, per band (also the
+     pooled 31-69 and the 50-69 band), per group (top, rest, quartile),
+     per sex, quarterly and by the paper's periods; nothing after 2025Q2;
+  G  the pooled gate STOPS against Table 1 (the world is not Sweden) and
+     passes against its own numbers; tau reads the hand triple difference;
+  Y  with the same occupation at every age the young-inclusive score is the
+     published one (Spearman 1, the same tau); when the young of some
+     employers hold another occupation the scores part;
+  H  the sex gate, and women, men and the differential;
+  F  the path on both grids, half-years (12 x 3 terms, 11 contrasts) and
+     quarters (25 x 3 terms, 22 contrasts), each against the same part of
+     2019, the planted female fall read from 2024 and nothing before it;
+  S  the fallback runs when BOTH path fits fail, and only then;
+  main() for both lanes end to end, with no SQL when the caches exist and
+  one cached pull when the early sex counts are gone.
+
+    python3 revision/local/test_110_second_round.py
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _fixtures_trip37 as fx  # noqa: E402
+
+mc, TMP = fx.sandbox("110", ("CANARIES_110_OUT", "CANARIES_107_OUT"))
+s110 = fx.load("110_second_round.py", "s110")
+s110.OUT = TMP / "out"
+s110.CACHE = mc.CACHE_DIR
+check = fx.Check()
+SHARE = Path(mc.SHARE)
+
+EMPS = list(range(1, 241))
+tier = lambda e: e % 4                                          # noqa: E731
+size = lambda e: 4.2 if tier(e) == 3 else 1 + (e // 4) % 5     # noqa: E731
+fx.install_score(mc, EMPS, tier, size, SHARE)
+HIGH = {e for e in EMPS if tier(e) == 3}
+FALL, FALL_F = float(np.log(0.85)), float(np.log(0.88))
+MONTHS = [f"{y}-{m:02d}" for y in range(2019, 2026) for m in range(1, 13 if y < 2025 else 8)]
+LAM = {"22-25": 8, "26-30": 9, "31-34": 7, "35-40": 8, "41-49": 10, "50+": 12}
+OLD = ["31-34", "35-40", "41-49", "50+"]
+
+E, Bd, S, M = np.meshgrid(EMPS, list(LAM), ["1", "2"], MONTHS, indexing="ij")
+d = pd.DataFrame({"employer_id": E.ravel(), "age_group": Bd.ravel(),
+                  "gender": S.ravel(), "year_month": M.ravel()})
+lam = (d["age_group"].map(LAM) * d["employer_id"].map(size)).to_numpy(float)
+hi = d["employer_id"].isin(HIGH).to_numpy()
+y22 = (d["age_group"] == "22-25").to_numpy()
+fem = (d["gender"] == "2").to_numpy()
+later = d["year_month"].to_numpy() >= "2024-01"
+lam = lam * np.exp(FALL * (hi & y22 & later)) * np.exp(FALL_F * (hi & y22 & fem & later))
+SX = d.assign(n_emp=fx.poisson_same_noise(lam, 110))
+ST = SX.groupby(["employer_id", "year_month", "age_group"])["n_emp"].sum().reset_index()
+IN = SX[SX["year_month"] <= "2025-06"]          # what the script may use
+STIN = ST[ST["year_month"] <= "2025-06"]
+
+
+def install(early_sex: bool = True) -> None:
+    for y in range(2019, 2026):
+        ST[ST["year_month"].str.slice(0, 4) == str(y)].to_parquet(
+            mc.CACHE_DIR / f"L_counts_{y}.parquet", index=False)
+        f = mc.CACHE_DIR / f"L_counts_sex_{y}.parquet"
+        if y >= 2021 or early_sex:
+            SX[SX["year_month"].str.slice(0, 4) == str(y)].to_parquet(f, index=False)
+        else:
+            f.unlink(missing_ok=True)
+
+
+def reset() -> None:
+    s110.NOTES.clear(); s110.FAILURES.clear(); s110.DONE_PARTS.clear()
+    s110.SUMMARY.clear()
+
+
+PULLS = []
+
+
+def fake_pull(year, conn, s67):
+    PULLS.append(year)
+    return SX[SX["year_month"].str.slice(0, 4) == str(year)][s110.SEX_COLS].copy()
+
+
+s110.open_conn = lambda: object()
+s110.pull_sex = fake_pull
+install()
+
+# ---- 0: a retired cache stops the run --------------------------------
+(mc.CACHE_DIR / "L_counts_2020.parquet").rename(mc.CACHE_DIR / "hold.parquet")
+try:
+    s110.inventory()
+    stopped = False
+except RuntimeError as ex:
+    stopped = "L_counts_2020" in str(ex)
+(mc.CACHE_DIR / "hold.parquet").rename(mc.CACHE_DIR / "L_counts_2020.parquet")
+check("0: a retired cache stops the run and is named", stopped)
+s110.inventory()
+check("0: the inventory is written and holds no data",
+      (s110.OUT / "110_cache_inventory.txt").exists()
+      and "L_counts_2019.parquet" in (s110.OUT / "110_cache_inventory.txt").read_text())
+
+s82, s61, s67, s78, l47, l70, j47 = s110.load_modules()
+for m_ in (s82, s61, s67, s78, l47, l70, j47):
+    m_.OUT, m_.CACHE = s110.OUT, mc.CACHE_DIR
+BUILT = s82.build_exposure(l47, l70, j47, audit=False)
+EXPO = BUILT["exposure"]
+check("the planted tier is the top quartile", set(EXPO.loc[EXPO["fq"] == 4, "employer_id"]) == HIGH)
+FQ = dict(zip(EXPO["employer_id"], EXPO["fq"]))
+
+counts = s110.clip_window(s110.load_counts("L_counts", [2019, 2020] + s61.PANEL_YEARS, s110.COUNT_COLS))
+check("the window is clipped at June 2025 although July is cached",
+      counts["year_month"].max() == "2025-06" and (ST["year_month"] == "2025-07").any())
+counts21 = counts[counts["year_month"] >= s61.PANEL_FROM]
+sex_all = s110.sex_counts_all(s61, s67)
+check("the sex counts are read from the caches without a pull", PULLS == [] and sex_all["year_month"].max() == "2025-06")
+
+# ---- L ----------------------------------------------------------------
+skel = s61.build_skeleton(counts21, "22-25", j47)
+employers = set(s78.with_exposure(skel, EXPO)["employer_id"].unique())
+q, p = s110.levels(counts, sex_all, EXPO, employers)
+BANDMAP = {"22-25": ["22-25"], "26-30": ["26-30"], "31-49": ["31-34", "35-40", "41-49"],
+           "50-69": ["50+"], "31-69": OLD}
+
+
+def members(group):
+    if group == "top":
+        return {e for e in employers if FQ[e] == 4}
+    if group == "rest":
+        return {e for e in employers if FQ[e] != 4}
+    return {e for e in employers if FQ[e] == int(group[1])}
+
+
+def hand(band, group, gender, lo, hi_):
+    src = STIN if gender == "all" else IN[IN["gender"] == ("2" if gender == "women" else "1")]
+    x = src[src["employer_id"].isin(members(group)) & src["age_group"].isin(BANDMAP[band])
+            & (src["year_month"] >= lo) & (src["year_month"] <= hi_)]
+    return float(x["n_emp"].sum())
+
+
+def qcell(quarter, band, group, gender):
+    return float(q[(q.quarter == quarter) & (q.band == band) & (q.group == group) & (q.gender == gender)]["n_emp"].iloc[0])
+
+
+QM = {"Q1": ("01", "03"), "Q2": ("04", "06"), "Q3": ("07", "09"), "Q4": ("10", "12")}
+cells = [("2019Q1", "22-25", "top", "all"), ("2020Q3", "31-69", "rest", "all"), ("2024Q2", "50-69", "Q4", "women"),
+         ("2025Q2", "31-49", "Q1", "men"), ("2022Q4", "26-30", "Q2", "all"), ("2023Q1", "22-25", "rest", "women")]
+check("L: the quarterly levels reproduce the world exactly (six cells: bands, groups, sexes)",
+      all(abs(qcell(qq, b_, g_, s_) - hand(b_, g_, s_, f"{qq[:4]}-{QM[qq[4:]][0]}", f"{qq[:4]}-{QM[qq[4:]][1]}")) < 1e-9
+          for qq, b_, g_, s_ in cells))
+check("L: top plus rest equals the four quartiles, and 31-49 plus 50-69 equals 31-69",
+      abs(qcell("2021Q2", "22-25", "top", "all") + qcell("2021Q2", "22-25", "rest", "all")
+          - sum(qcell("2021Q2", "22-25", f"Q{k}", "all") for k in (1, 2, 3, 4))) < 1e-9
+      and abs(qcell("2021Q2", "31-49", "top", "all") + qcell("2021Q2", "50-69", "top", "all")
+              - qcell("2021Q2", "31-69", "top", "all")) < 1e-9)
+check("L: 26 quarters, 2019Q1 to 2025Q2, nothing after",
+      sorted(q["quarter"].unique())[0] == "2019Q1" and sorted(q["quarter"].unique())[-1] == "2025Q2"
+      and q["quarter"].nunique() == 26)
+pl = p[(p.period == "later") & (p.band == "22-25") & (p.group == "top") & (p.gender == "all")].iloc[0]
+check("L: the later period's mean monthly head count is the sum over eighteen months divided by eighteen",
+      pl["n_months"] == 18 and abs(pl["mean_monthly"] - hand("22-25", "top", "all", "2024-01", "2025-06") / 18) < 1e-9)
+check("L: six periods, no identifier, no cell under the floor",
+      set(p["period"]) == {"2019", "2020", "reference", "tightening", "interim", "later"}
+      and "employer_id" not in q.columns and "employer_id" not in p.columns
+      and bool((q["n_employers"] >= 5).all()) and bool((p["n_employers"] >= 5).all()))
+ll = s110.level_lines(p)
+check("L: the summary lines print the planted fall of the young at top employers",
+      any("22-25" in x and "-1" in x.split("|")[0] for x in ll[1:6]), ll[1] if len(ll) > 1 else "")
+
+# ---- G ----------------------------------------------------------------
+try:
+    s110.pooled_gate(counts21, EXPO, s61, s78, j47)
+    stopped = False
+except s110.GateFailed:
+    stopped = True
+check("G: the pooled gate STOPS against Table 1", stopped)
+G0 = pd.read_csv(s110.OUT / "gate_pooled.csv").set_index("quantity")
+W = {"post": (G0.loc["post", "coef"], G0.loc["post", "se"]), "tau": (G0.loc["tau", "coef"], G0.loc["tau", "se"])}
+s110.GATE = W
+reset()
+gate_rows = s110.pooled_gate(counts21, EXPO, s61, s78, j47)
+gd = {r["quantity"]: (r["coef"], r["se"]) for r in gate_rows}
+h_tau = fx.triple_diff(STIN[STIN["year_month"] >= "2021-01"], HIGH, ["22-25"], OLD)
+print(f"  tau {gd['tau'][0]:+.4f} ({gd['tau'][1]:.4f}), hand {h_tau:+.4f}; later against reference "
+      f"{gd['later_vs_reference'][0]:+.4f} ({gd['later_vs_reference'][1]:.4f})")
+check("G: tau reads the hand triple difference (within 0.04) and the planted fall (within 3 SE)",
+      abs(gd["tau"][0] - h_tau) < 0.04 and abs(gd["tau"][0] - (FALL + FALL_F / 2)) < 3 * gd["tau"][1] + 0.03)
+check("G: later against reference = rb + post, with a standard error from the covariance",
+      abs(gd["later_vs_reference"][0] - (gd["rb"][0] + gd["post"][0])) < 1e-9 and gd["later_vs_reference"][1] > 0)
+
+# ---- Y ----------------------------------------------------------------
+reset()
+rows, cov, facts = s110.part_y(counts21, BUILT, gate_rows, s61, s78, s82, j47)
+yd = {(r["young_band"], r["score"], r["quantity"]): r["coef"] for r in rows}
+check("Y: with one occupation per employer the two scores agree (Spearman 1, same quartiles)",
+      abs(facts["spearman"] - 1) < 1e-9 and facts["same_quartile"] == 1.0 and facts["top_stays_top"] == 1.0,
+      f"{facts}")
+check("Y: and the young-inclusive tau at 22-25 is the gate's",
+      abs(yd[("22-25", "all 2019 workers 22-69", "tau")] - gd["tau"][0]) < 1e-6)
+check("Y: both bands are fitted on the young-inclusive score and the published row is kept beside them",
+      ("26-30", "all 2019 workers 22-69", "tau") in yd and ("22-25", "published (incumbents 31-69)", "tau") in yd)
+check("Y: coverage is reported for all six age bands, each below one (one uncoded worker per cell)",
+      len(cov) == 6 and bool((cov["share_scored"] < 1).all()) and bool((cov["share_scored"] > 0.8).all()))
+# a world where the young of some non-top employers hold the top occupation
+casc = pd.read_parquet(mc.CACHE_DIR / "L_baseline_2019_cascade.parquet")
+top_code = fx.tier_codes(SHARE)[3]
+movers = [e for e in EMPS if tier(e) == 2][:30]
+mask = casc["employer_id"].isin(movers) & casc["age_group"].isin(["22-25", "26-30"]) & (casc["ssyk4"] != "____")
+casc2 = casc.copy()
+casc2.loc[mask, "ssyk4"] = top_code
+casc2.loc[mask, "ssyk3"] = top_code[:3]
+B2 = dict(BUILT, casc=casc2)
+y2, cov2, tr2, f2 = s110.young_inclusive(B2, s82)
+m2 = EXPO[["employer_id", "mix"]].merge(y2[["employer_id", "mix"]], on="employer_id", suffixes=("_p", "_a"))
+moved = m2[m2["employer_id"].isin(movers)]
+check("Y: when the young hold a more exposed occupation the score of exactly those employers rises",
+      bool((moved["mix_a"] > moved["mix_p"]).all())
+      and bool(np.allclose(m2[~m2["employer_id"].isin(movers)]["mix_a"], m2[~m2["employer_id"].isin(movers)]["mix_p"]))
+      and f2["spearman"] < 1)
+check("Y: the transition table carries no identifier and no cell under the floor",
+      "employer_id" not in tr2.columns and bool(((tr2["n_employers"].isna()) | (tr2["n_employers"] >= 5)).all()))
+
+# ---- H ----------------------------------------------------------------
+sexc21 = sex_all[sex_all["year_month"] >= s61.PANEL_FROM]
+try:
+    s110.sex_gate(sexc21, EXPO, s67, s78, j47)
+    stopped = False
+except s110.GateFailed:
+    stopped = True
+check("H: the sex gate STOPS against Table 1", stopped)
+H0 = pd.read_csv(s110.OUT / "gate_sex.csv").set_index(["group", "quantity"])
+s110.SEX_GATE = {"post": tuple(H0.loc[("women minus men", "post"), ["coef", "se"]]),
+                 "tau": tuple(H0.loc[("women minus men", "tau"), ["coef", "se"]])}
+reset()
+hrows = s110.sex_gate(sexc21, EXPO, s67, s78, j47)
+hd = {(r["group"], r["quantity"]): (r["coef"], r["se"]) for r in hrows}
+print(f"  women {hd[('young women', 'tau')][0]:+.4f}, men {hd[('young men', 'tau')][0]:+.4f}, "
+      f"differential {hd[('women minus men', 'tau')][0]:+.4f} ({hd[('women minus men', 'tau')][1]:.4f})")
+check("H: women = men + differential, and the differential reads the planted female fall (within 3 SE)",
+      abs(hd[("young women", "tau")][0] - hd[("young men", "tau")][0] - hd[("women minus men", "tau")][0]) < 1e-9
+      and abs(hd[("women minus men", "tau")][0] - FALL_F) < 3 * hd[("women minus men", "tau")][1] + 0.02)
+check("H: every group carries both comparisons with standard errors",
+      all(hd[(g_, q_)][1] > 0 for g_ in ("young women", "young men", "women minus men")
+          for q_ in ("tau", "later_vs_reference")))
+
+# ---- F ----------------------------------------------------------------
+reset()
+panel = s110.sex_panel_full(sex_all, EXPO, s67, s78, j47)
+cols0 = set(panel.columns)
+hp, hc, n = s110.female_path(panel, j47, "halfyear")
+HP, HC = pd.DataFrame(hp), pd.DataFrame(hc)
+check("F: half-years: 12 x 3 term sets plus 3 reference rows; 11 contrasts per set against 2019",
+      len(HP) == 12 * 3 + 3 and all((HC["term"] == k).sum() == 11 for k in ("hy", "hf", "hyf")),
+      f"{len(HP)} path, {len(HC)} contrasts")
+check("F: the panel is handed back without the term columns, ready for the next grid",
+      set(panel.columns) == cols0)
+hf_ = HC[HC.term == "hyf"].set_index("quarter")
+print(f"  half-year female differential against 2019: from 2024 {hf_[hf_.index >= '2024H1']['coef'].mean():+.4f} "
+      f"(planted {FALL_F:+.4f}); before {hf_[hf_.index < '2024H1']['coef'].mean():+.4f}")
+check("F: half-years read the planted female fall from 2024 (within 0.05) and nothing before (within 0.04)",
+      abs(hf_[hf_.index >= "2024H1"]["coef"].mean() - FALL_F) < 0.05
+      and abs(hf_[hf_.index < "2024H1"]["coef"].mean()) < 0.04
+      and bool((HC["quarter"].str[4:] == HC["against"].str[4:]).all()))
+path, contrast, n = s110.female_path(panel, j47, "quarter")
+P, C = pd.DataFrame(path), pd.DataFrame(contrast)
+check("F: quarters: 25 x 3 term sets plus 3 reference rows; 22 contrasts per set against 2019",
+      len(P) == 25 * 3 + 3 and set(P["term"]) == {"hy", "hf", "hyf"}
+      and all((C["term"] == k).sum() == 22 for k in ("hy", "hf", "hyf")), f"{len(P)} path, {len(C)} contrasts")
+check("F: every contrast reads against the same calendar quarter of 2019",
+      bool((C["quarter"].str[4:] == C["against"].str[4:]).all()) and bool((C["against"].str[:4] == "2019").all()))
+f = C[C.term == "hyf"].set_index("quarter")
+late, early = f[f.index >= "2024Q1"], f[f.index < "2024Q1"]
+print(f"  quarterly female differential against 2019: mean from 2024 {late['coef'].mean():+.4f} (planted {FALL_F:+.4f}); "
+      f"mean before {early['coef'].mean():+.4f}; largest |t| before {early['t'].abs().max():.2f}")
+check("F: the planted female fall is read from 2024 (mean within 0.05) and nothing before it (mean within 0.04)",
+      abs(late["coef"].mean() - FALL_F) < 0.05 and abs(early["coef"].mean()) < 0.04)
+check("F: the reference quarter enters the contrasts as zero (2022Q1 against 2019Q1 = minus the 2019Q1 coefficient)",
+      abs(float(f.loc["2022Q1", "coef"]) + float(P[(P.term == "hyf") & (P.quarter == "2019Q1")]["coef"].iloc[0])) < 1e-9)
+check("F: the two grids agree: the mean of a year's quarterly contrasts is near its half-year contrasts (within 0.02)",
+      abs(f[f.index.str[:4] == "2024"]["coef"].mean() - hf_[hf_.index.str[:4] == "2024"]["coef"].mean()) < 0.02)
+check("F: both covariances are exported under this script's names",
+      (s110.OUT / "vcov_s110_sex_path_quarter_22_25.csv").exists()
+      and (s110.OUT / "vcov_s110_sex_path_halfyear_22_25.csv").exists())
+del panel
+
+# ---- a fit that R "finished" with every coefficient NA is a failure ----
+reset()
+real_multi = mc.run_fepois_multi
+mc.run_fepois_multi = lambda *a, **k: pd.DataFrame({"term": k["terms"], "coef": np.nan, "se": np.nan,
+                                                    "n_obs": np.nan, "status": "Error: cannot allocate vector"})
+g_, v_ = s110.fit(counts21.head(50).assign(employer_id=1), "nan_table", ["x"], ("a",))
+mc.run_fepois_multi = real_multi
+check("an R table whose coefficients are all NA is recorded as a failed fit, not a result",
+      g_ is None and v_ is None and any("nan_table" in f_ for f_ in s110.FAILURES))
+reset()
+s110.FINISHED = False
+s110.write_summary()
+check("an interim summary carries a FAILED line, so a killed job is re-run and not skipped",
+      "FAILED: run not finished" in (s110.OUT / "110_summary.txt").read_text())
+
+# ---- S: only when F fails --------------------------------------------
+reset()
+srows = s110.sex_separate(sex_all, EXPO, s78, j47)
+Sd = pd.DataFrame(srows)
+sv = Sd[Sd.kind == "vs_2019"]
+w24 = sv[(sv.sex == "women") & (sv.quarter >= "2024Q1")]["coef"].mean()
+m24 = sv[(sv.sex == "men") & (sv.quarter >= "2024Q1")]["coef"].mean()
+print(f"  separate fits from 2024 against 2019: women {w24:+.4f} (planted {FALL + FALL_F:+.4f}), men {m24:+.4f} (planted {FALL:+.4f})")
+check("S: the separate fits read each sex's planted fall (within 0.06)",
+      abs(w24 - (FALL + FALL_F)) < 0.06 and abs(m24 - FALL) < 0.06)
+
+# ---- main(), lane a, caches present ----------------------------------
+print("\n--- main(), lane 41a (L G Y) ---")
+reset(); PULLS.clear()
+s110.PARTS = "LGY"
+_stdout = sys.stdout
+rc = s110.main()
+sys.stdout = _stdout
+summ = (s110.OUT / "110_summary.txt").read_text()
+check("lane a: main() returns 0 with no SQL", rc == 0 and PULLS == [], f"rc {rc}; {s110.FAILURES}")
+check("lane a: the summary prints G, L and Y and no failure",
+      "G. THE POOLED GATE" in summ and "L. LEVELS" in summ and "Y. THE EXPOSURE SCORE" in summ
+      and "FAILED" not in summ and "H. THE SEX GATE" not in summ and "run not finished" not in summ)
+check("lane a: every export is on disk",
+      all((s110.OUT / n_).exists() for n_ in ("levels_quarterly.csv", "levels_periods.csv", "gate_pooled.csv",
+                                             "young_exposure.csv", "young_coverage.csv", "young_transition.csv")))
+
+# ---- main(), lane b, early sex caches retired, the full fit failing ----
+print("\n--- main(), lane 41b (H F), early sex caches gone, the full fit made to fail ---")
+install(early_sex=False)
+reset(); PULLS.clear()
+s110.PARTS = "HF"
+real_fit = s110.fit
+
+
+def failing_fit(b, tag, terms, fes, nthreads=0):
+    if tag.startswith("sex_path_"):
+        s110.FAILURES.append(f"fit {tag}")
+        return None, None
+    return real_fit(b, tag, terms, fes, nthreads)
+
+
+s110.fit = failing_fit
+rc = s110.main()
+sys.stdout = _stdout
+summ = (s110.OUT / "110_summary.txt").read_text()
+check("lane b: the early sex counts are pulled once each and cached",
+      sorted(PULLS) == [2019, 2020] and all((mc.CACHE_DIR / f"L_counts_sex_{y}.parquet").exists() for y in (2019, 2020)))
+check("lane b: both failed path fits are reported (exit 1), the gate still printed, and the fallback ran",
+      rc == 1 and "H. THE SEX GATE" in summ and "S. FALLBACK" in summ and "FAILED: " in summ
+      and "NOT the triple difference" in summ and (s110.OUT / "sex_separate_path.csv").exists())
+
+print("\n--- main(), lane 41b again, the full fit working, caches now present ---")
+s110.fit = real_fit
+reset(); PULLS.clear()
+(s110.OUT / "sex_separate_path.csv").unlink()
+rc = s110.main()
+sys.stdout = _stdout
+summ = (s110.OUT / "110_summary.txt").read_text()
+check("lane b: main() returns 0, reads the caches, prints H and F, and does NOT run the fallback",
+      rc == 0 and PULLS == [] and "F. THE FEMALE PATH by halfyear" in summ and "F. THE FEMALE PATH by quarter" in summ and "S. FALLBACK" not in summ
+      and not (s110.OUT / "sex_separate_path.csv").exists() and "FAILED" not in summ, f"rc {rc}; {s110.FAILURES}")
+outs = [pd.read_csv(s110.OUT / n_) for n_ in ("gate_sex.csv", "female_path_full.csv", "female_path_full_vs2019.csv",
+                                                    "female_path_halfyear.csv", "female_path_halfyear_vs2019.csv")]
+check("lane b: no identifier in any export",
+      not any(c in f_.columns for f_ in outs for c in ("employer_id", "fe_emp_t", "fq")))
+
+print("\n--- main(), lane 41c (F by quarter only), the fit made to fail: no fallback, exit 1 ---")
+reset(); PULLS.clear()
+s110.PARTS, s110.GRIDS = "F", ["quarter"]
+s110.fit = failing_fit
+rc = s110.main()
+sys.stdout = _stdout
+summ = (s110.OUT / "110_summary.txt").read_text()
+check("lane c: a failed quarterly fit exits 1, names the fit, runs NO fallback and no gate",
+      rc == 1 and "FAILED: " in summ and "sex_path_quarter" in summ and "S. FALLBACK" not in summ
+      and "H. THE SEX GATE" not in summ and "run not finished" not in summ)
+s110.fit = real_fit
+check.done()
