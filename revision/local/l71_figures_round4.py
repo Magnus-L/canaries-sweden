@@ -1,4 +1,4 @@
-"""Draft Figures 1 and 2 for the second revision (EL67898R1), for the 7 Dec meeting.
+"""Draft Figures 1 and 2 (and the bounds plot) for the second revision (EL67898R1), for the 7 Dec meeting.
 
 Figure 1 (levels): head counts at the headline panel's employers, each quarter as an
 index of the same quarter of 2019 (= 100). Indexing on the same quarter removes the
@@ -124,10 +124,40 @@ def figure_paths() -> tuple:
     return pooled, fem
 
 
+def figure_bounds() -> pd.DataFrame:
+    """Rambachan-Roth relative-magnitudes intervals (l70 output) against Mbar, the
+    allowed post-period departure from parallel trends as a multiple of the largest
+    pre-period movement. Dashed line: the smallest Mbar whose interval includes zero."""
+    rm = pd.read_csv(OUT / "round4_honestdid" / "honestdid_rm.csv").drop_duplicates(["series", "Mbar"])
+    rm = rm[rm.Mbar <= 1.0]
+    fig, axes = plt.subplots(1, 2, figsize=(7.5, 3.0), sharey=True)
+    for ax, (ser, title) in zip(axes, (("pooled 22-25", "Ages 22-25, most exposed employers"),
+                                       ("women minus men", "Women minus men, ages 22-25"))):
+        d = rm[rm.series == ser].sort_values("Mbar")
+        ax.fill_between(d.Mbar, d.lb, d.ub, color="0.85", lw=0)
+        ax.plot(d.Mbar, d.lb, color="black", lw=1.0)
+        ax.plot(d.Mbar, d.ub, color="black", lw=1.0)
+        ax.axhline(0, color="0.5", lw=0.7)
+        bd = d.breakdown_mbar.iloc[0]
+        ax.axvline(bd, color="0.3", lw=0.9, ls="--")
+        ax.text(bd + 0.02, 0.04, f"zero included from {bd:.2f}", transform=ax.get_xaxis_transform(),
+                fontsize=7, color="0.3")
+        ax.set_title(title, fontsize=9)
+        ax.set_xlabel(r"$\bar M$", fontsize=9)
+        ax.tick_params(labelsize=8)
+    axes[0].set_ylabel("Later period against pre-rate-rise months", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(FIG / "fig3_bounds_draft.pdf")
+    fig.savefig(FIG / "fig3_bounds_draft.png", dpi=200)
+    plt.close(fig)
+    return rm
+
+
 if __name__ == "__main__":
     FIG.mkdir(exist_ok=True)
     lev = figure_levels()
     pooled, fem = figure_paths()
+    figure_bounds()
     # checks against numbers already in the digest (round4-results-digest_2026-12-05.md)
     print("pooled like-quarter, yearly means:")
     print(pooled.assign(y=pooled.quarter.str[:4]).groupby("y").coef.mean().round(3).to_string())
