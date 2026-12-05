@@ -1,0 +1,135 @@
+"""Draft Figures 1 and 2 for the second revision (EL67898R1), for the 7 Dec meeting.
+
+Figure 1 (levels): head counts at the headline panel's employers, each quarter as an
+index of the same quarter of 2019 (= 100). Indexing on the same quarter removes the
+summer-job cycle without smoothing. Four panels: ages 22-25, young women, young men,
+ages 31-69; in each, the most exposed employers (top quartile) against the rest.
+Purely descriptive: the two lines are not a difference-in-differences estimate.
+
+Figure 2 (estimates): like-quarter contrasts against 2019 from Equation (2) paths.
+Left: pooled 22-25 (lane 32, script 86): coef(q) - coef(same quarter of 2019), with the
+variance from the full covariance (the omitted 2022Q1 term is zero with no variance).
+Right: women minus men at 22-25 (lane 41c, term hyf), contrasts computed on MONA.
+Bands are 95 per cent intervals. Vertical lines: first Riksbank rise (2022Q2) and
+the public launch of ChatGPT (2022Q4).
+
+Inputs are MONA exports (gitignored); this script holds no numbers and writes only
+to revision/output/round4_figures/ (gitignored by round*). Run:
+    python revision/local/l71_figures_round4.py
+"""
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "output"
+L41A = OUT / "round4_20261204-2052-lane41a"
+L41C = OUT / "round4_20261204-lane41c"
+L32 = OUT / "round3_20260923-1234-lane32"
+FIG = OUT / "round4_figures"
+
+RATE_RISE, LAUNCH = "2022Q2", "2022Q4"
+
+
+def qnum(q: str) -> float:
+    """'2023Q3' -> 2023.5, a position on a continuous time axis."""
+    return int(q[:4]) + (int(q[-1]) - 1) / 4
+
+
+def mark_events(ax) -> None:
+    # rate-rise label to the left of its line, launch label to the right: they are 2 quarters apart
+    for q, lab, dx, ha in ((RATE_RISE, "Rate rise", -0.04, "right"), (LAUNCH, "ChatGPT", 0.04, "left")):
+        ax.axvline(qnum(q), color="0.6", lw=0.8, ls=":")
+        ax.text(qnum(q) + dx, 0.98, lab, transform=ax.get_xaxis_transform(),
+                fontsize=7, color="0.4", va="top", ha=ha)
+
+
+def figure_levels() -> pd.DataFrame:
+    q = pd.read_csv(L41A / "levels_quarterly.csv")
+    q = q[q.group.isin(["top", "rest"])].copy()
+    q["qtr"] = q.quarter.str[-2:]
+    base = q[q.quarter.str[:4] == "2019"][["band", "group", "gender", "qtr", "n_emp"]]
+    q = q.merge(base.rename(columns={"n_emp": "base"}), on=["band", "group", "gender", "qtr"])
+    q["index"] = 100 * q.n_emp / q.base
+    q = q[q.quarter >= "2020"]               # 2019 is the base: identically 100
+
+    panels = [("22-25", "all", "Ages 22-25"), ("22-25", "women", "Women aged 22-25"),
+              ("22-25", "men", "Men aged 22-25"), ("31-69", "all", "Ages 31-69")]
+    fig, axes = plt.subplots(2, 2, figsize=(7.5, 5.6), sharex=True)
+    for ax, (band, sex, title) in zip(axes.flat, panels):
+        for grp, style in (("top", dict(color="black", lw=1.6)),
+                           ("rest", dict(color="0.55", lw=1.4, ls="--"))):
+            d = q[(q.band == band) & (q.gender == sex) & (q.group == grp)].sort_values("quarter")
+            ax.plot(d.quarter.map(qnum), d["index"], **style,
+                    label="Most exposed quarter of employers" if grp == "top" else "Other employers")
+        ax.axhline(100, color="0.8", lw=0.6)
+        mark_events(ax)
+        ax.set_title(title, fontsize=9)
+        ax.tick_params(labelsize=8)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Same quarter of 2019 = 100", fontsize=8)
+    h, l = axes[0, 0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=8, frameon=False, loc="lower center", ncol=2)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    fig.savefig(FIG / "fig1_levels_draft.pdf")
+    fig.savefig(FIG / "fig1_levels_draft.png", dpi=200)
+    plt.close(fig)
+    return q
+
+
+def pooled_contrasts() -> pd.DataFrame:
+    p = pd.read_csv(L32 / "occ_route_prepath.csv")
+    p = p[p.young_band == "22-25"].set_index("quarter")
+    v = pd.read_csv(L32 / "vcov_s78_prepath_22_25.csv", index_col=0)
+    name = lambda q: f"pq_{q}_x_high_x_young"
+    rows = []
+    for q in p.index:
+        if q[:4] == "2019":
+            continue
+        b = "2019" + q[4:]
+        w = pd.Series(0.0, index=v.index)
+        for x, s in ((q, 1.0), (b, -1.0)):
+            if name(x) in w.index:           # 2022Q1 is the omitted term: zero, no variance
+                w[name(x)] += s
+        c = (0.0 if p.loc[q, "status"] == "reference" else p.loc[q, "coef"]) - p.loc[b, "coef"]
+        se = float(np.sqrt(w.values @ v.values @ w.values))
+        rows.append({"quarter": q, "coef": c, "se": se})
+    return pd.DataFrame(rows).sort_values("quarter")
+
+
+def figure_paths() -> tuple:
+    pooled = pooled_contrasts()
+    fem = pd.read_csv(L41C / "female_path_full_vs2019.csv")
+    fem = fem[fem.term == "hyf"][["quarter", "coef", "se"]].sort_values("quarter")
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.5, 3.2), sharey=True)
+    for ax, d, title in ((axes[0], pooled, "Ages 22-25, most exposed employers"),
+                         (axes[1], fem, "Women minus men, ages 22-25")):
+        x = d.quarter.map(qnum)
+        ax.fill_between(x, d.coef - 1.96 * d.se, d.coef + 1.96 * d.se, color="0.85", lw=0)
+        ax.plot(x, d.coef, color="black", lw=1.4, marker="o", ms=2.5)
+        ax.axhline(0, color="0.5", lw=0.7)
+        mark_events(ax)
+        ax.set_title(title, fontsize=9)
+        ax.tick_params(labelsize=8)
+    axes[0].set_ylabel("Log points, against the same quarter of 2019", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(FIG / "fig2_paths_draft.pdf")
+    fig.savefig(FIG / "fig2_paths_draft.png", dpi=200)
+    plt.close(fig)
+    return pooled, fem
+
+
+if __name__ == "__main__":
+    FIG.mkdir(exist_ok=True)
+    lev = figure_levels()
+    pooled, fem = figure_paths()
+    # checks against numbers already in the digest (round4-results-digest_2026-12-05.md)
+    print("pooled like-quarter, yearly means:")
+    print(pooled.assign(y=pooled.quarter.str[:4]).groupby("y").coef.mean().round(3).to_string())
+    print("female 2025Q1-Q2:", fem[fem.quarter >= "2025"].round(3).to_string(index=False))
+    print("written:", sorted(p.name for p in FIG.iterdir()))
