@@ -48,7 +48,7 @@ from pathlib import Path
 import pandas as pd
 
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
-UA = {"User-Agent": "AI-Econ Lab research (mlodefalk@gmail.com)"}
+UA = {"User-Agent": "research-client/1.0"}
 ROOT = Path(__file__).resolve().parent.parent
 YEARS = ["2019", "2021", "2022", "2023", "2024"]
 RUSSIA_EXPOSED = ["A", "B", "C", "D", "H"]

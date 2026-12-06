@@ -42,7 +42,13 @@ PAPER = Path("/Users/mslk/Documents/Workspace/projects/canaries-sweden-paper")
 # comparison and are frozen; passing them is allowed but unusual.
 VERSION = next((a for a in sys.argv[1:] if not a.startswith("-")), "")
 # Since 30 Sep 2026 the live file is main.tex; v1/v2 live in archive/.
-SRC = PAPER / "main.tex" if VERSION in ("", "v3") else PAPER / "archive" / f"main_{VERSION}.tex"
+# "appendix" (7 Dec 2026) accepts the marks in the online appendix the same way; "skeleton" in
+# main_skeleton.tex. New whole sections are marked with \begin{addblock}...\end{addblock}
+# (red, multi-paragraph), which \add{} cannot carry; the wrapper lines are dropped, the text kept.
+SRC = (PAPER / "appendix.tex" if VERSION == "appendix"
+       else PAPER / "main_skeleton.tex" if VERSION == "skeleton"
+       else PAPER / "main.tex" if VERSION in ("", "v3")
+       else PAPER / "archive" / f"main_{VERSION}.tex")
 TAIL = ("Declaration of competing interest", "Funding", "Data availability",
         "Acknowledgements", "generative AI")
 
@@ -142,7 +148,7 @@ def main() -> int:
         raise SystemExit(f"  {SRC.name} does not exist")
     raw = SRC.read_text(encoding="utf-8")
     t, kept = mask_comments(raw)
-    n_del, n_add, n_rem = (t.count(r"\del{"), t.count(r"\add{"),
+    n_del, n_add, n_rem = (t.count(r"\del{"), t.count(r"\add{") + t.count(r"\begin{addblock}"),
                            t.count(r"\rem{"))
     if not (n_del or n_add or n_rem):
         print(f"  {SRC.name} carries no markup; nothing to accept.")
@@ -164,6 +170,7 @@ def main() -> int:
     t = strip(t, "del", False)
     t = strip(t, "add", True)
     t = strip(t, "rem", False)     # co-author comments never leave the house
+    t = re.sub(r"(?m)^[ \t]*\\(begin|end)\{addblock\}[ \t]*\n?", "", t)
     t = unmask_comments(t, kept)
     # The ulem preamble and the macros STAY: this file goes on living and
     # will be marked again next round. Only the uses are gone.

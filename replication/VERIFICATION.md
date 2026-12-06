@@ -159,3 +159,216 @@ commensurable, is no longer printed as a current figure.
 
 
 **15 October 2026: known issue, deferred to the next revision round (lab SSYK audit).** In `revision/mona/mona_common.py` (lines 454 and 499) the occupation is chosen by `COALESCE(i23.Ssyk4_2012_J16, i22…, i21…)` before `****` is cleared, so a `****` in 2023 blocks a valid 2022 code and the worker counts as uncoded. It feeds scripts 39, 42, 44, 46 and 98. Script 82 (`_clean`, line 658) already clears `****` first for its own route. Not fixed now: changing the code without re-running would break the code-to-number link of the resubmitted manuscript (V14). At the next round: clear `****` (and `0000`–`0002`) in each year's column before the COALESCE, re-run the five scripts, and report how many workers gain a code. Likely small; size unknown.
+
+## 2026-12-05: diff audit (/audit-diff), lane 43 (script 112, destinations), MONA pre-upload
+
+- **Scope:** 59e8165..0b4a1f4, revision/mona/112_destinations.py (T1, new), run_lane43.py (T2), staged copies in revision/upload/.
+- **Method:** one clean-context auditor (general-purpose agent, Opus), the /audit-diff contract verbatim, MONA mode (V11, V7); it also re-ran the dry run with three further seeds.
+- **Verdicts:** (1) correctness: no estimate-moving defect; three label defects, one shares defect. (2) populations/merges: N not observable before the run; merges safe (set use, 1:1 after main-job dedupe). (3) manuscript: no consumer yet. (4) stale outputs: clean. (5) silent changes: clean. (6) V11: one suspected thin-cell risk. (7) V7: staged copies identical, hashes match.
+- **Findings (10, none dropped):** F1 link-rate label (CONFIRMED, Low): fixed. F2 docstring years 2019-2023 vs 2024 (CONFIRMED, Low): fixed. F3 summary printed POST even if 2024 dropped (CONFIRMED, Low-Med): fixed. F4 unobserved study split exported as 0 (CONFIRMED, Med): now NaN. F5 post years mixed the launch straddle with the later window; study test lies around the launch (CONFIRMED, Med): payroll post now 2023-24, 2022 reported only; study post 2022 stated as "around the launch, not the later window". F6 gate validates the pull, not the analysis N (CONFIRMED, Low): label fixed. F7 base employers must survive into 2021, understating closure exits in 2019-20 (SUSPECTED, Low): open, read as a caveat. F8 D_* caches reused on rerun (SUSPECTED, Low): open, delete before an intentional rerun. F9 destination cells of 1-4 persons recoverable as share x n (SUSPECTED, Med, V11): fixed, such cells now blanked. F10 NULL employer counted as a job (SUSPECTED, Low): fixed, excluded in SQL.
+- **Fix check:** a fix introduced a bug (study outcomes filtered out their only post year), caught by the dry run and corrected; dry run 22/22 after all fixes.
+- **Adjudicator:** Claude, first pass. Magnus signs off any not-confirmed verdict.
+
+## 2026-12-07 (drafted 5 Dec evening): round-4 numbers into the OA, skeleton and letter
+
+- Scope: new `revision/local/l72_oa_tables_round4.py` writes seven tables into the paper repo
+  (Table 1 with two columns; OA levels by quartile, paths from 2019, bounds, monetary score,
+  inclusive score, the 2023Q1 rise). Inputs: lanes 41a-c, round-3 lane 32 (via l71), l70 bounds,
+  the script-83 window export in `3_register_mona/exports/`. `l20_strip_markup.py` now also takes
+  `appendix` and `skeleton` and drops `addblock` wrappers.
+- Check: l72 reproduces every number the letter already quoted (levels -8.9; pooled yearly
+  path means; 14.1% overlap; 93.1/96.5; Table 1 column 2) except one set: the 2023Q1-rise ratio
+  gaps, which the draft letter of 5 Dec gave from an uncommitted calculation (-5.7/-4.3/-5.1/-0.9).
+  The committed values (-5.6/-4.4/-4.6/-0.8) replace them in letter and digest (V14); reading unchanged.
+- New OA prose: prose_check clean of tics, lab words and nulls-as-fact; clean-context critic
+  (write-paper, qualified 5 Oct) 18 MUST / 37 CONSIDER; the MUSTs fixed except where noted to ML
+  (headline-style section titles, hand-typed main-text numbers in table notes).
+- Adjudicator: Claude, first pass; ML signs off.
+
+## 2026-12-05 (evening): diff audit (/audit-diff), lane 44, script 113 (arrivals, occupations, education)
+
+- Scope: c96a4c9~1..c96a4c9 (113_arrivals.py, run_lane44.py, staged copies, MANIFEST, test). MONA pre-upload mode.
+- Method: one clean-context general-purpose auditor, the skill's contract verbatim.
+- Verdicts: correctness clean (arrival identities, timing, main job, LPM, schema); populations one note per
+  education choice; manuscript clean (no number yet); stale outputs clean; silent changes clean (no cache-name
+  collision; 112 server copy matches); output control one finding; staged copy clean.
+- Findings, all with file/line/quote (0 dropped): A CONFIRMED Medium, blanked cells recoverable by subtraction
+  (counts add up; occ shares x n) -> FIXED: complementary suppression of the whole year-sex-group in every
+  education row; every occupation share and its complement checked, row blanked. B SUSPECTED Medium, missing
+  education folded into no_postsec -> FIXED: separate 'unknown' group, share logged per year. C SUSPECTED
+  Medium, 2024 education from 2023 (asymmetric) -> FIXED: every year reads the level at the end of t-1
+  (Individ_2018 Sun2000niva_old for 2019). D Low: 113's occupation shares are not the national spotlight's
+  estimand; noted for the write-up. E Low: m:1 assumed -> duplicates counted and noted. F Low: n_persons was
+  person-years -> renamed n_person_years. G Low: fixture did not exercise A/B -> test now has 5% unknown
+  education and direct suppression checks; 27/27 on seeds 113, 1, 2.
+- Adjudicator: Claude, first pass; ML signs off.
+
+## 2026-12-05: lane 44 exports into the manuscript (l74)
+Scope: revision/local/l74_arrivals_table.py (new, T1) writing canaries-sweden-paper/tables/tableA_arrivals.tex
+from the filed exports revision/output/round4_20261205-lane44/ (hash-matched to the Downloads copy, then removed).
+Check: every number in the new OA paragraphs (sec:destinations), the skeleton box, letter E1 and the brief traced
+to the table or to arrivals_did.csv / occ_shares.csv (V14): -0.024 (0.006), 0.349, 7% = -0.0243/0.3485;
+-0.018 (0.005); -0.007 (0.004); "about three quarters" = 0.0176/0.0243 = 0.72; -0.014 / -0.015; 16.0/11.0;
+2.3/7.4; person-years and employers from arrivals_did.csv. Shares in Panel B are among those with a code
+(denominator as in 113 occ_shares). The national spotlight is kept as a separate estimand in the text.
+Adjudicator: Claude, first pass; Magnus signs off.
+
+## 2026-12-05: separations decomposition (l75)
+Scope: revision/local/l75_separations_mirror.py (new, T1) writing canaries-sweden-paper/tables/tableA_sep_mirror.tex
+from replication/3_register_mona/exports/2026-09-29_1317_s109/occ_route_plain_flows.csv (n_emp, n_sep by
+quartile x age band x pre/post). Numbers quoted in OA (How the young leave and arrive), letter E1, skeleton and
+brief: 13.5 (13.54/13.44), 12.0 -> 11.1, older 0.4 and 0.3 points (4.82-4.39, 4.75-4.43), +4.6 = +4.3 young
++0.3 older. Raw totals, no controls; the window (2022-23 vs 2024-25) differs from Panel D's contrast and the
+text says "raw totals". Separation definition checked against 109 docstring (present, absent the next month).
+Adjudicator: Claude, first pass; Magnus signs off.
+
+## 2026-12-05: diff audit (/audit-diff, mona mode), lane 45 (script 114)
+Scope: f6d060a..bd0034b (114_margins.py T1, run_lane45.py T2, test_114_margins.py T2, staged copies). Method: one
+clean-context general-purpose auditor (Opus 5.5), contract as in the skill. Verdicts: 1 correctness two labelling
+findings; 2 populations clean (N 1,248,643 / 78,173 from the lane 43/44 exports; industry map m:1, unique by 80's
+build); 3 manuscript none consuming yet; 4 stale clean; 5 silent clean bar F5; 6 output control F4; 7 staged copy clean.
+Findings (none moves a coefficient; the gate pins all ten against the exports, EXPECT checked digit for digit):
+F1 Medium CONFIRMED, verdict (1) printed "A FINDING" without the sex condition -> fixed (requires both).
+F2 Low CONFIRMED, verdict (2) lacked a sign check -> fixed (negative and |t|>=1.96 under both).
+F3 Medium CONFIRMED observation: 114's 'left' (young at top vs young elsewhere, per person, half year) is not the
+appendix's "separations of the young against older colleagues, imprecisely once clustered by industry"; any text from
+114 is a separately worded claim, not industry-clustered support for that sentence. Open, for the text.
+F4 Low/Medium CONFIRMED: 113's duplicated-id notes (counts 1-4) would land in 114_summary.txt; docstring overclaimed
+-> fixed (counts 1-4 in notes and the unresolved count print as "fewer than 5"; docstring corrected).
+F5 Low CONFIRMED: no schema check if a cache were missing -> fixed (cache check first; 112/113 schema checks if any missing).
+F6 Low SUSPECTED: 'both' omitted female:top -> fixed (added); test checks 'both' lies between women and men.
+F7 Low CONFIRMED: test docstring misdescribed the leavers -> fixed.
+Dropped by the filter: 0. Re-test after fixes: 21/21 on seeds 114, 1, 2. Adjudicator: Claude, first pass; Magnus signs off.
+
+## 2026-12-05/06: lane 45 results and a window mismatch (finding against our own text)
+Lane 45 (114) ran clean: all ten lane 43/44 coefficients reproduce; arrivals sex gap -0.0243 holds with industry SE
+0.0070. By sex, the gap comes from young men's arrival share at exposed employers rising (+0.0228) while women's did
+not move (-0.0015); leaving shows no change (both +0.0035, SE 0.0064). Lanes 43/44 compare with 2020-21 (the paper's
+second-column window); over the headline window (vs 2022) the raw flows from the exports show no sex gap in arrivals
+(+0.7) or leaving (+0.6), while the stock gap is driven by young women at exposed employers (-10.6 log pts).
+Finding: the "fewer young women arrive" sentences in OA, skeleton, letter E1 and brief state a level fall that the
+by-sex rows do not show and use a window other than the headline's. Status: OPEN, held for ML. Prepared: 114 with a
+window override (CANARIES_114_PRE; default unchanged, so lane 45 reproduces) and run_lane45b.py (base Sept 2022,
+coefficient gate off); test 24/24 on seeds 114, 1, 2, 3.
+
+## 2026-12-06: diff audit (/audit-diff, mona mode), lane 46 (script 115), and the 26-30 band
+Scope: a0676bc..a55a5d5 (115_stock_account.py T1, run_lane46.py T2, test T2, staged copies). One clean-context
+general-purpose auditor (Opus 5.5), contract as in the skill. Verdicts: 1 correctness clean bar F1; 2 populations clean
+(stock = lane 44's n_stock construct; gate-2 constants checked 24/24 against arrivals_counts.csv; merges 1:1 on
+person); 3 no consumer; 4 stale clean (new cache names); 5 silent clean; 6 output control F2; 7 staged copy clean.
+F1 Medium CONFIRMED: 'left'/'new' booked main-job switches within the same employer -> fixed: new channels 'demoted'
+(main job elsewhere, record kept at the employer) and 'promoted' (record there in t, main job elsewhere then).
+F2 Medium SUSPECTED: per-transition gap values could narrow a blanked account count -> fixed: gap values for any
+window containing a transition with a blanked row are suppressed (summary and gap.csv). The test world showed it fire.
+Dropped by the filter: 0. Added after the audit at ML's request: the 26-30 band (CANARIES_115_BAND; pulls ages 25-30;
+own caches D_*_2630; gate 2 not applicable, gates 1 and 3 apply), run as stage 2 of lane 46 via
+115_stock_account_2630.py. Test: 22/22 on seeds 115, 1, 2 (both bands; brute-force recount equal in both); one
+unplanted channel crossed the 'carries' threshold on two seeds, the expected rate with ~18 channels at 5 per cent.
+Adjudicator: Claude, first pass; Magnus signs off.
+
+## 2026-12-06: lane 46 stage 1 results (script 115, ages 22-25), read against the gates
+Exports filed (gitignored) at revision/output/round4_20261206-lane46/output_115/, hashes matched, original deleted.
+Gate 1 exact (six Septembers); gate 2: 24 of 24 stocks reproduce lane 44; gate 3: identity in 20 of 20 cells. FAILED: none.
+Check by Claude: TOTAL diff -7.68 recomputed from account.csv by an independent local pandas pass (same value);
+four-cell split computed there (digest, lane 46 entry). Stage 2 (26-30) not yet exported. Status: stage 1 CLOSED, stage 2 OPEN.
+
+## 2026-12-06: lane 46 stage 2 (26-30) filed; export name collision and fix
+The two stages wrote identically named files in separate folders; the MONA export flattened them into one zip with
+duplicate names, and the unzip kept only one set. Both sets recovered from the zip by entry order. Identity proven by
+cross-check: each summary names its band in line 1; all 20 gate-3 cells and all 19 gap rows match its own CSVs and
+fail against the other set (both directions tested). Fix (class): 115 now writes 115_summary_2630.txt, account_2630.csv,
+gap_2630.csv, 115_log_2630.txt, 115_schema_check_2630.txt for ages 26-30 (22-25 names unchanged); run_lane46 marker
+updated; test 22/22; upload copies resynced. Stage 2: gates 1 and 3 pass, FAILED: none. Status: lane 46 CLOSED.
+
+## 2026-12-06: diff audit (/audit-diff, mona mode), lane 47 (116_pay.py; 115 September-to-May variant)
+Scope 1a80d2a..78c9e1d. Method: one clean-context general-purpose auditor, contract as in the skill. Adjudicator: Claude (first pass); Magnus signs off.
+Verdicts: correctness one finding; populations clean (116 stocks = lane 46 n_start, 48 + 40 expected cells cross-checked
+against exports, 0 mismatches); manuscript none in scope, docstrings F1-F3; stale outputs clean; silent changes clean
+(Sept-to-Sept path of 115 unchanged; stages are separate subprocesses); output control clean with F4; staged copies clean.
+Findings, 0 dropped by the filter:
+- F1 High CONFIRMED: occupation outcomes dated September though LISA codes refer to November; cohort 2021 (Nov 21 -> Nov 22)
+  was in 'before'. FIXED (5f9e111): occupation dated November; before = changes ending by Nov 2021 (t 2019-2020), after =
+  a change wholly after the cut (t 2022); t 2021 left out.
+- F2 Medium SUSPECTED: May 2025 is preliminary. FIXED in part: docstring says so; summary prints records per person May vs
+  the September before for 2022-2025. Settles on MONA from that line.
+- F3 Low CONFIRMED: emp_* wording (total pay, not any record). FIXED.
+- F4 Low SUSPECTED: mean x n of 0/1 cells reveals a count; SEs exported for blanked values. FIXED: 0/1 means blanked if a
+  count with or without the outcome is below 5 in any cohort; SEs blanked with their value.
+- F5 Low CONFIRMED: runner staleness check does not watch 115/112 for 116. Docstring note added.
+Same commit, at ML's request: outside employers as a third origin group (employer bootstrap only for its contrasts);
+dlog50 (floor = half the month's median) as a check on dlog. Tests (116, 115 incl. May variant) pass on seeds 116/115, 1, 2.
+Second audit of 78c9e1d..5f9e111: running.
+
+## 2026-12-06: lane 47 v2 (116 rewrite after the ChatGPT review; 115 fixes) - reviews before upload
+1. ChatGPT 6 Pro cross-vendor review of 2bd9498 (6 findings on code, 14 on fit to purpose, 6 on disclosure):
+   notes/chatgpt-code-review-lane47_2026-12-06.md, with dispositions (most ADOPTED; B7 cumulative earnings DEFERRED;
+   B12 multiway clustering DECLINED for this lane, limitation stated; C6 out of scope).
+2. Diff audit (/audit-diff, mona mode) 2bd9498..5f0e677, clean-context auditor: no crash path, no disclosure route,
+   staged copies exact. Findings: F1 (Med) results printed in the summary after a failed gate - FIXED (116 and 115);
+   F2 (Med) May-2025 floor reference lacked 22-year-olds - FIXED (BORN to 2003); F3 (Med) bootstrap finite-draw shares
+   on blanked rows - FIXED; F4 (Low) run id not on schema check / 115 - partly (summary and CSVs carry it in 116);
+   F5 (Low-Med) docs: Holm over fewer than 24 when suppressed, gate 3 only at t, n_old counts records - FIXED
+   (gate 3 also at t+1; docs); F6 (Med) epay selected sample not flagged - FIXED (docs, summary); F7 (Low) person
+   dependence across cohorts/bands unstated - FIXED (docs, summary); F8 (Low, SUSPECTED) May wrappers unchanged -
+   no output_115_may exists on MONA yet (first run), so no stale skip.
+Tests after the fixes: 116 44/44, 115 39/39 (earlier: three seeds each on the pre-fix commit). Adjudicator: Claude.
+
+## 2026-12-06: lane 47 run 1 (exported 10:08): 115 May stages passed; 116 failed at its employer-pay pull
+- 115 September-to-May, 22-25 and 26-30: gates 1-3 all pass (12 September/May pair checks exact, 24 start stocks = lanes
+  44/46, identity in 24 cells), FAILED: none. Filed revision/output/round4_20261206-lane47/ (hashes matched, original deleted).
+- 116: 'invalid floating point operation' (SQL Server 3623) in q_epay: LOG evaluated before the pay >= 10,000 filter
+  (SQL Server does not guarantee predicate order). No analytical file written (A2 worked). FIX: LOG inside CASE, HAVING.
+  Re-upload 116_pay.py and resubmit run_lane47 (the finished May stages are skipped; pay pulls already cached).
+
+## 2026-12-06: lane 48 v2 (117 after the ChatGPT review) - diff audit before the first MONA run
+ML had not run lane 48, so every adopted ChatGPT item (notes/chatgpt-code-review-lane48_2026-12-06.md), the NEW SQL ones
+included, went into 117 v2 (e0dce70): yearly employer classes (September 2019-2024) at a fixed numeric 2019 cutoff with
+unknown-industry and coded-share rules; SSR's LPM computed exactly from cells (test: equals individual OLS, coefficients and
+HC1 SE, to 4e-16); exact split of the field slope by employer category (parts sum to the slope); common-field women-men
+slopes with field bootstrap; seven destinations at 5,000 and 6,000 SEK; graduates inside the 115 22-25 account (part E);
+joint disclosure; internal tables outside the export folder; versioned caches.
+Diff audit (/audit-diff, mona mode) 593adff..e0dce70, one clean-context general-purpose auditor, contract as in the skill.
+Verdicts: correctness one Medium; populations not observable (no run yet), merges m:1 with the key uniqueness raised;
+manuscript no consumer; stale outputs none (one possible v1 file, F4); silent changes intended (v2 caches redo all pulls);
+output control clean but F3, F6; staged copies byte-identical, hashes match. Late-failure risk low (per-part try/except,
+internal tables before the gate check). Findings, 0 dropped by the filter, all FIXED in the follow-up commit:
+- F1 Medium CONFIRMED: part E chose the main job after summing pay within employer; 115 takes the single highest record.
+  FIXED: E uses 112.main_job on raw records (115's rule); A-C keep the summed rule (SSR: highest-paying job).
+- F2 Low: 6,000 SEK not applied to earnings if employed. FIXED: earn_c6 added (test check).
+- F3 Low: docstring claimed no 'all' share in B. FIXED (docstring states what B and C publish).
+- F4 Low SUSPECTED: v1 grad_reconcile.csv could survive. FIXED: deleted at start.
+- F5 Low: duplicate industry-key ids resolved silently. FIXED: counted in NOTES.
+- F6 Low SUSPECTED: rounded account counts could bound a blanked cell by differencing. FIXED: 115's whole-row rule
+  (any component 1-9 blanks its side x sex x top x status row).
+Test after the fixes: 35/35 on seeds 117, 118, 119. Second ChatGPT round not run (time; the v1 review's items are what v2
+implements). Adjudicator: Claude, first pass; Magnus signs off.
+
+## 2026-12-06: lane 47 runs 2-3 and lane 48 runs 1-2 filed; lane 48b staged
+- Lane 47 run 2: gates 1, 2, 4 exact; gate 3 failed (26-30, cohorts 2021-22: no current occupation code in Nov 2022/2023
+  in any headline cell) and blocked the pay results. FIX (fffa8ca): gate 3 blanks the occupation outcomes of that cohort
+  and band, noted. Run 3: FAILED none; primary family 24/24, Holm rejects 4. Filed round4_20261206-lane47/output_116/
+  (occ_coverage.csv not exported). SsykAr diagnostic: current share 39-61 per cent by LISA year; the 26-30 zero is OPEN.
+- Lane 48 run 1: ValueError (duplicate person rows in Individ student aid). FIX (fffa8ca): one row per person (largest
+  aid). Run 2: FAILED none; filed round4_20261206-lane48/run2/. Gates: SSR-Q4 25.0 per cent; 78.8 per cent of its 2019
+  workers at our headline top; field coverage 94-99 per cent; link 89-92 per cent.
+- FLAG (Claude): A's earnings slope is about -100 per cent per unit of exposure already in outcome year 2021 and flat
+  after (SSR: zero to 2023). A level shift from the first comparison points at a construction break between base 2018
+  and 2019 (aid percentile switches to the modern scale in 2019; 2017-18 field read from Individ_2019; cohort size
+  74,430 -> 66,680). Lane 48b (1d97ead) tests it: base 2019, own-year field, old-scale aid variant. A NOT usable until then.
+Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
+
+## 2026-12-06 — lane 48b run
+
+- Lane 48b (117 v2 + old-aid-scale twin): both `FAILED: none`. Base-2019 A slopes near zero in 2022-25 (all earn -0.9 to +19.7, SE 7-19); base-2018 slopes stay near -80 to -100 under the old aid scale too, so the 2018 break is not the aid scale; it sits with the 2017-18 cohorts (field read from LISA 2019). Read: base 2019 is the usable A; no exposure-graded decline.
+
+## 2026-12-06 — diff audit (/audit-diff, MONA mode): lanes 50 and 51
+
+- Scope: 9edfff2..c0726ed (117 part E fixed-width pool, run_lane50) and 1577678 (new 119_office_channel.py, run_lane51). Method: one clean-context general-purpose auditor, contract verbatim. Adjudicator: Claude, first pass.
+- Verdicts: correctness 2 findings; populations: gate panel 947,525 person-years / 66,925 employers (45b), fit N not observable; docstrings 5 findings; stale outputs clean on MONA; silent changes clean (scheme column); output control: low-risk differencing (F6); staged copy matched for lane 50.
+- F1 High CONFIRMED: 119 counted 82's forward (2020-21) codes, contrary to its docstring. FIXED: backward arm only (source_year 2015-2019), share noted; test plants forward-only rows.
+- F2 High SUSPECTED / F3 Medium CONFIRMED: tie rule could make stem_hi constant and still give a verdict; rule not in the docstring. FIXED: splits recorded; a split outside 20-80% of person-years is degenerate and the verdict refuses; rule written into the docstring; unit check in the test.
+- F4 High CONFIRMED: lane 50's 'recent' pool used the earliest degree (cand), so its width drifted. FIXED: classified by any degree (allg from every cohort); test world now has 300 two-degree persons and the old code FAILS the recount (420 vs 472) while the new passes.
+- F5 Low: graduates_later rows no longer duplicated under 'recent'. F7: 117 docstring updated. F8: no cells written after a failed gate; a gate that did not run is a FAILURE. F9: wording; zero-padding of ssyk3. Secondary specs that cannot be fitted are NOTES, not FAILURES (READ_SPECS).
+- F6 Low NOT FIXED (accepted): nested schemes allow differencing a blanked 'recent' row from by_t; counts rounded to 10, so uncertainty about +-15; no 1-4 count is pinned.
+- F10 Low: lane 50 could be skipped if the upload keeps an old file time; check run_lane50_log says RUN.
+- Tests: 117 40/40, 119 28/28 on seeds 119, 7, 8. Staged: 117_graduates.py bba23524, 119_office_channel.py 16925ae2, run_lane51.py 0d5552b7, run_lane50.py ec80ca60.

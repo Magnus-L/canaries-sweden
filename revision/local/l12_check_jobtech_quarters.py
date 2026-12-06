@@ -25,7 +25,7 @@ USED_THROUGH = "2026-Q2"          # what the current results are built on
 
 def server_files():
     req = urllib.request.Request(
-        INDEX, headers={"User-Agent": "AI-Econ Lab research (mlodefalk@gmail.com)"})
+        INDEX, headers={"User-Agent": "research-client/1.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
         html = r.read().decode("utf-8", "replace")
     return sorted(set(re.findall(r"(20\d\d(?:-Q[1-4])?)\.jsonl\.zip", html)))

@@ -254,7 +254,7 @@ def jobtech_available():
     import re as _re, urllib.request
     req = urllib.request.Request(
         JOBTECH_INDEX,
-        headers={"User-Agent": "AI-Econ Lab research (mlodefalk@gmail.com)"})
+        headers={"User-Agent": "research-client/1.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
         html = r.read().decode("utf-8", "replace")
     return sorted(set(_re.findall(r"(20\d\d(?:-Q[1-4])?)\.jsonl\.zip", html)))

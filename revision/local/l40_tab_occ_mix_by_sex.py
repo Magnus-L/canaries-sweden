@@ -75,7 +75,7 @@ def refresh() -> None:
     req = urllib.request.Request(
         API, data=QUERY.read_bytes(),
         headers={"Content-Type": "application/json",
-                 "User-Agent": "AI-Econ Lab research (mlodefalk@gmail.com)"})
+                 "User-Agent": "research-client/1.0"})
     with urllib.request.urlopen(req, timeout=120) as r:
         RAW.write_bytes(r.read())
     print(f"  refreshed {RAW.name}")
