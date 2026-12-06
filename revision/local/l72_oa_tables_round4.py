@@ -67,7 +67,7 @@ def levels() -> pd.DataFrame:
     lp = pd.read_csv(L41A / "levels_periods.csv")
     m = lp.pivot_table(index=["band", "gender", "group"], columns="period", values="mean_monthly")
     rows = [("22-25", "all", "Ages 22--25"), ("22-25", "women", "\\quad women"),
-            ("22-25", "men", "\\quad men"), ("26-30", "all", "Ages 26--30"),
+            ("22-25", "men", "\\quad men"), ("26-30", "all", "Ages 26--30"), ("26-30", "women", "\\quad women"), ("26-30", "men", "\\quad men"),
             ("31-49", "all", "Ages 31--49"), ("50-69", "all", "Ages 50--69"),
             ("31-69", "all", "Ages 31--69")]
     groups = ["Q1", "Q2", "Q3", "Q4", "rest"]
