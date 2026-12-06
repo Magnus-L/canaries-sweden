@@ -100,6 +100,8 @@ EXPORT (per lane folder)
         vcov_s110_sex_path_halfyear_22_25.csv,
         vcov_s110_sex_path_quarter_22_25.csv,
         (fallback: sex_separate_path.csv), 110_summary.txt
+  110s2630 (lane 52, CANARIES_110_BAND=26-30, part H only): gate_sex.csv,
+        vcov_s110_sex_gate_26_30.csv, 110_summary.txt
   Nothing holds an employer identifier; every employer count is floored.
 
 IN THE PAPER
@@ -138,7 +140,13 @@ for _v in ("CANARIES_82_OUT", "CANARIES_80_OUT", "CANARIES_73_OUT",
 CACHE = mc.CACHE_DIR
 
 FLOOR = 5
-BAND = "22-25"
+BAND = os.environ.get("CANARIES_110_BAND", "22-25")
+# Lane 52 (ML, 6 Dec 2026): the sex specification at 26-30 (part H only). Table 1 has no sex row
+# at 26-30, so there is no published value to gate against: part H then reports and does not gate,
+# and every other part refuses to run on another band (their gates are 22-25 values).
+BAND_TAG = BAND.replace("-", "_")
+if BAND != "22-25" and set(PARTS) - {"H"}:
+    raise SystemExit(f"CANARIES_110_BAND={BAND}: only part H may run on another band")
 BANDS_Y = ["22-25", "26-30"]
 POST_FROM = "2024-01"
 EXTENDED_FROM = "2019-01"
@@ -184,7 +192,7 @@ READ_RULES = [
     "  G, H. The gate must reproduce Table 1 within 0.0005 on coefficient and",
     "  SE (pooled: later -0.0578 (0.0155), tau -0.0399 (0.0102); female",
     "  differential: -0.0858 (0.0142), tau -0.0714 (0.0109)). A miss is a hard",
-    "  stop for the lane.",
+    "  stop for the lane. (Lane 52, part H at 26-30: no published sex row; reported, not gated.)",
     f"  L. Head counts as they are; cells under {FLOOR} employers suppressed. No",
     "  statement about displacement follows from head counts.",
     "  Y. The young-inclusive score is reported beside the published one, on",
@@ -1120,7 +1128,7 @@ def entrants(counts: pd.DataFrame, expo: pd.DataFrame) -> pd.DataFrame:
 # ----------------------------------------------------------------------
 
 def sex_gate(sexc21, expo, s67, s78, j47) -> list:
-    print(f"\n  H. THE SEX GATE at {BAND}:")
+    print(f"\n  H. THE SEX {'GATE' if BAND == '22-25' else 'SPECIFICATION'} at {BAND}:")
     skel = s67.build_skeleton_sex(sexc21, BAND, j47, "n_emp")
     b = s78.with_exposure(skel, expo)
     del skel
@@ -1129,7 +1137,7 @@ def sex_gate(sexc21, expo, s67, s78, j47) -> list:
         raise GateFailed("the sex gate's panel is empty")
     n = int(b["employer_id"].nunique())
     b, terms = s78.gender_eq2_terms(b)
-    g, v = fit(b, "sex_gate_22_25", terms, j47.FES)
+    g, v = fit(b, f"sex_gate_{BAND_TAG}", terms, j47.FES)
     del b
     gc.collect()
     if g is None:
@@ -1153,6 +1161,11 @@ def sex_gate(sexc21, expo, s67, s78, j47) -> list:
                          "t": tstat(c, s), "n_obs": n_obs, "n_firms": n})
     pd.DataFrame(rows).to_csv(OUT / "gate_sex.csv", index=False)
     d = {(r["group"], r["quantity"]): (r["coef"], r["se"]) for r in rows}
+    if BAND != "22-25":
+        NOTES.append(f"part H at {BAND}: no published sex row to gate against; reported, not gated")
+        print(f"  SEX SPECIFICATION at {BAND}: differential tau "
+              f"{d[('women minus men', 'tau')][0]:+.4f} ({d[('women minus men', 'tau')][1]:.4f})")
+        return rows
     bad = gate_check("female differential",
                      {"post": d[("women minus men", "post")],
                       "tau": d[("women minus men", "tau")]}, SEX_GATE)
@@ -1338,7 +1351,7 @@ def fmt(c, s) -> str:
 
 
 def write_summary() -> None:
-    L = ["110: THE SECOND ROUND (EL67898R1), LANES 41a, 41b AND 41c", "=" * 60, "",
+    L = ["110: THE SECOND ROUND (EL67898R1), LANES 41a, 41b, 41c AND 52" + (f" (band {BAND})" if BAND != "22-25" else ""), "=" * 60, "",
          f"Parts requested: {' '.join(PARTS)}"
          + (f" (grids {', '.join(GRIDS)})" if "F" in PARTS else "") + "; parts finished: "
          f"{' '.join(DONE_PARTS) or 'none yet'}", ""]
@@ -1432,7 +1445,7 @@ def write_summary() -> None:
         L.append("")
     if "sexgate" in SUMMARY:
         d = {(r["group"], r["quantity"]): (r["coef"], r["se"]) for r in SUMMARY["sexgate"]}
-        L += ["H. THE SEX GATE at 22-25 (gate_sex.csv):"]
+        L += [f"H. THE SEX {'GATE' if BAND == '22-25' else 'SPECIFICATION'} at {BAND} (gate_sex.csv):"]
         for grp in ("young women", "young men", "women minus men"):
             L.append(f"  {grp:<16} tau {fmt(*d[(grp, 'tau')])}; later against the months "
                      f"before the rate rise {fmt(*d[(grp, 'later_vs_reference')])}")

@@ -250,6 +250,24 @@ print(f"  women {hd[('young women', 'tau')][0]:+.4f}, men {hd[('young men', 'tau
 check("H: women = men + differential, and the differential reads the planted female fall (within 3 SE)",
       abs(hd[("young women", "tau")][0] - hd[("young men", "tau")][0] - hd[("women minus men", "tau")][0]) < 1e-9
       and abs(hd[("women minus men", "tau")][0] - FALL_F) < 3 * hd[("women minus men", "tau")][1] + 0.02)
+
+# lane 52: the same specification at 26-30 reports without a gate (no published sex row there)
+_keep = (s110.BAND, s110.BAND_TAG, s110.SEX_GATE)
+s110.BAND, s110.BAND_TAG = "26-30", "26_30"
+s110.SEX_GATE = {"post": (9.9, 9.9), "tau": (9.9, 9.9)}          # a gate that would fail if it were applied
+reset()
+try:
+    h26 = s110.sex_gate(sexc21, EXPO, s67, s78, j47)
+    ok26 = True
+except s110.GateFailed:
+    ok26, h26 = False, []
+d26 = {(r["group"], r["quantity"]): (r["coef"], r["se"]) for r in h26}
+check("H at 26-30 (lane 52): runs without the 22-25 gate and says so in the notes",
+      ok26 and any("no published sex row" in n for n in s110.NOTES))
+check("H at 26-30: the differential reads no planted fall (the plant is at 22-25 only)",
+      ok26 and abs(d26[("women minus men", "tau")][0]) < 3 * d26[("women minus men", "tau")][1] + 0.02,
+      f"{d26.get(('women minus men', 'tau'), (float('nan'),))[0]:+.4f}")
+s110.BAND, s110.BAND_TAG, s110.SEX_GATE = _keep
 check("H: every group carries both comparisons with standard errors",
       all(hd[(g_, q_)][1] > 0 for g_ in ("young women", "young men", "women minus men")
           for q_ in ("tau", "later_vs_reference")))

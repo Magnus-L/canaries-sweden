@@ -372,3 +372,9 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - F6 Low NOT FIXED (accepted): nested schemes allow differencing a blanked 'recent' row from by_t; counts rounded to 10, so uncertainty about +-15; no 1-4 count is pinned.
 - F10 Low: lane 50 could be skipped if the upload keeps an old file time; check run_lane50_log says RUN.
 - Tests: 117 40/40, 119 28/28 on seeds 119, 7, 8. Staged: 117_graduates.py bba23524, 119_office_channel.py 16925ae2, run_lane51.py 0d5552b7, run_lane50.py ec80ca60.
+
+## 2026-12-06 — diff audit (/audit-diff, MONA mode): lane 52 (110 part H at ages 26-30)
+- Scope: HEAD 0827b3e + working tree: CANARIES_110_BAND switch in 110_second_round.py (part H only off 22-25; no gate there, stated), new run_lane52.py. One clean-context general-purpose auditor, contract verbatim; adjudicator Claude.
+- Verdicts: correctness clean (band reaches skeleton, tag, vcov name, summary; same older bands and fixed effects as Table 1's 26-30 row; other parts refuse another band); populations not observable (expect n at or above 41b's 104,217 firms); default 22-25 behaviour unchanged; output control clean; staged copy updated after the audit.
+- Findings: three Low wording (read rules, summary title, log line; docstring export list) — FIXED. Pre-existing Low: inventory requires caches part H does not use (fails early, not late).
+- Tests: test_110_second_round ALL PASS incl. two new 26-30 checks. Staged: 110_second_round.py, run_lane52.py (MANIFEST).
