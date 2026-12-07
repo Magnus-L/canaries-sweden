@@ -554,7 +554,7 @@ INPUTS = ["daioe_quartiles.dta", "dingel_neiman_ssyk4.dta", "eloundou_ssyk4.dta"
           "utb_grupp2_sun2020_niva3_inr4_nyckel.dta"]
 # Chapter 11 also reads the monetary-policy sensitivity by occupation built
 # from the impulse responses of Zens, Bock and Zorner (2020), which their
-# authors shared with us and which we cannot redistribute (see README.md).
+# authors shared with us and have since posted publicly (see README.md).
 # Without it, parts M and X of script 110 fail and every other job runs.
 INPUTS_CH11 = ["zens_ssyk3.dta"]
 

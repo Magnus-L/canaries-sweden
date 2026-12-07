@@ -29,10 +29,12 @@ THE SCORE, FIXED BEFORE ANY ESTIMATE IS SEEN
             unemployment rate, so the sum to horizon h is the response of
             the rate's LEVEL at h, not unemployment accumulated over time.
             The sum of posterior medians is an index built from medians,
-            not the posterior median of the cumulated response. Whether the
-            responses are in percentage points or in standard deviations of
-            each group's own series is a question put to the authors (2 Dec
-            2026); until answered, the score is read as a ranking.
+            not the posterior median of the cumulated response. UNITS
+            (answered by Maximilian Böck, 7 Dec 2026): the responses are
+            percentage-point deviations of each group's unemployment rate,
+            so zens_chol_cum8 is the rise in the rate, in percentage points,
+            two years after a tightening. The estimates are now also public
+            on Böck's website.
 A Swedish occupation takes the weighted mean of the groups it corresponds to
 (weights from l67_zens_crosswalk.py). The three military codes have no US
 counterpart and get no score.

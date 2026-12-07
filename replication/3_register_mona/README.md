@@ -66,7 +66,9 @@ register analysis cannot be rerun without it.
 Chapter 11 reads a fifth file, `zens_ssyk3.dta`: monetary-policy sensitivity by Swedish
 three-digit occupation, built from the occupation-level impulse responses of Zens, Böck and
 Zörner (2020, *Journal of Economic Dynamics and Control* 119, 103989), which their authors
-shared with us. We may not redistribute it; it is available from those authors. Without it,
+shared with us and have since posted on their website; the responses are percentage-point
+deviations of each group's unemployment rate. Until the package ships the file with its
+public source and builder, it is available from the authors. Without it,
 parts M and X of script 110 (the monetary-policy sensitivity beside AI exposure) stop and
 every other job of chapter 11 runs.
 
