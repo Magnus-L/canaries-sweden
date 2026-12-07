@@ -71,6 +71,18 @@ Exhibit numbers are those of the online appendix as compiled on 28 September
 | `27_fig_prepath_female.py` | OA Figure A6 | `2026-09-25_2250_s97` (script 97) | `fig_prepath_female.pdf` | 2 s |
 | `28_tab_payment_rule.py` | OA Table A41 | `2026-09-26_1909_s104` (script 104) | `tableA_payment_rule.tex` | 1 s |
 | `29_tab_adoption_by_index.py` | OA Table A27 | `2026-09-27_1009_s108` (script 108) | `tableA_adoption_by_index.tex` | 1 s |
+| `30_honestdid_round2.R` | Rambachan-Roth sensitivity of the pre-period, four series (feeds 31 and 32) | `2026-09-23_1234_s86`; round 2: `round4_20261204-lane41c` | `output/results/honestdid_round2/` | ~3 min |
+| `31_fig_round2.py` | second revision: levels, paths from 2019, bounds (figure numbers set at the final text) | round 2: lanes 41a, 41c; `2026-09-23_1234_s86`; 30's output | `fig1_levels_draft`, `fig2_paths_draft`, `fig3_bounds_draft` (.pdf, .png) | 3 s |
+| `32_tab_round2.py` | second revision: Table 1 with two columns; OA levels, paths, bounds, monetary score, young-inclusive score, the 2023Q1 step, the sexes at 26-30, destinations; head-count macros | round 2: lanes 41a-c, 43, 52; `2026-09-23_1234_s86`; 30's output; `tableA_window.tex` from 14 | `table1_twocol.tex`, `tableA_levels_quartile.tex`, `tableA_paths2019.tex`, `tableA_bounds.tex`, `tableA_monetary.tex`, `tableA_young_score.tex`, `tableA_step2023.tex`, `tableA_sex2630.tex`, `tableA_destinations.tex`, `numbers_shortfall.tex` | 2 s |
+| `33_tab_arrivals.py` | OA arrivals by sex, occupation and education | round 2: lane 44 | `tableA_arrivals.tex` | 1 s |
+| `34_tab_sep_mirror.py` | OA separations of the young, raw totals | `2026-09-29_1317_s109` | `tableA_sep_mirror.tex` | 1 s |
+| `35_tab_round2b.py` | OA margins, stock account, pay, office channel, graduate benchmark | round 2: lanes 45, 45b, 46, 47, 50, 51 | `tableA_margins.tex`, `tableA_account.tex`, `tableA_pay.tex`, `tableA_office.tex`, `tableA_graduates.tex` | 1 s |
+
+Builders 30 to 35 read the exports of chapter 11 (the second revision) from `config.EXPORTS_R2`
+(environment variable `CANARIES_EXPORTS_R2`). Those exports are not in the public repository;
+they are deposited with the package at publication. `run_all.py` skips 30 to 35 with a note
+when the folder is absent. On 7 December 2026 every output of 30 to 35 was identical, byte for
+byte, to the file the manuscript inputs (figures compared as rendered pixels).
 
 Figures are written as PDF (the file the manuscript includes) and as PNG at
 300 dots per inch. The remaining exhibits (Figure 1 of the paper, the posting

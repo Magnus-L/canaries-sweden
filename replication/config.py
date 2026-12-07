@@ -41,6 +41,14 @@ RESULTS = OUTPUT / "results"       # estimates and diagnostics behind them (CSV,
 # (3_register_mona/exports/EXPORT_RUNS.csv lists every file with its SHA-256).
 EXPORTS = PACKAGE / "3_register_mona" / "exports"
 
+# Exports of the second revision (chapter 11, December 2026), one folder per
+# lane. Under the authors' rule since November 2026 they are not kept in the
+# public repository; they are deposited with the package at publication.
+# Point CANARIES_EXPORTS_R2 at the deposited folder.
+EXPORTS_R2 = Path(os.environ.get("CANARIES_EXPORTS_R2",
+                                 PACKAGE / "3_register_mona" / "exports_round2"))
+HONESTDID_R2 = OUTPUT / "results" / "honestdid_round2"
+
 for _d in (RAW, PROCESSED, TABLES, FIGURES, RESULTS):
     _d.mkdir(parents=True, exist_ok=True)
 

@@ -10,6 +10,7 @@ reproduce without a connection; each can query the API again.
 | `01_published_age_gap.py` | for each published age band, the log employment gap between top-quartile occupations and the rest, and its change since 2022 (2020 to 2024) | Online Appendix Table A31 | seconds |
 | `02_occupation_mix_by_sex.py` | the employment-weighted DAIOE exposure of women's and men's occupations by age band, 2024 | Online Appendix Table A23; one sentence of Section 3 | seconds |
 | `03_exposure_measure_agreement.py` | how alike DAIOE and the Eloundou score rank occupations: their correlation across the 393 occupations both score (checked against the register run's own number) and the employment-weighted agreement on the top-quartile cut, 2024 | the data section's sentence on the two measures (Online Appendix Part I) | seconds |
+| `04_spotlight_occupations.py` | six spotlight occupations: exposure percentile, women's share at 16-24 and 25-29 (2024), and the change in advertisements from 2022 to 2024-25; an illustration, not an estimate | Online Appendix table `tableA_spotlight.tex` (second revision) | seconds |
 
 `01` reads the quartiles of `1_data_public/04`; `02` reads `3_register_mona/inputs/daioe_quartiles.dta`,
 the same file the register scripts score from, so the exposure and the top quartile are the
