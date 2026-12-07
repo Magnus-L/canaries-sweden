@@ -46,6 +46,8 @@ step "$PYTHON" 1_data_public/01_download_platsbanken.py --verify || \
 step "$PYTHON" 1_data_public/02_process_platsbanken.py
 step "$PYTHON" 1_data_public/03_market_and_policy_series.py
 step "$PYTHON" 1_data_public/04_merge_and_classify.py
+step "$PYTHON" 1_data_public/05_zens_crosswalk.py
+step "$PYTHON" 1_data_public/06_zens_scores.py
 
 # -- Pack 2: the posting margin -------------------------------------------------
 # The employer counts of Part V are rebuilt from the archives unless a file is
@@ -86,6 +88,8 @@ step "$PYTHON" 2_postings/24_unscored_codes.py
 # -- Pack 5: published occupational statistics ----------------------------------
 step "$PYTHON" 5_occupation_register_public/01_published_age_gap.py
 step "$PYTHON" 5_occupation_register_public/02_occupation_mix_by_sex.py
+step "$PYTHON" 5_occupation_register_public/03_exposure_measure_agreement.py
+step "$PYTHON" 5_occupation_register_public/04_spotlight_occupations.py
 
 # -- Pack 4: exhibits built from the exported register aggregates ---------------
 step "$PYTHON" 4_exhibits/run_all.py

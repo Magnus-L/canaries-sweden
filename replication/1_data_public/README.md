@@ -12,6 +12,8 @@ large Platsbanken archives are located through `CANARIES_JOBADS_DIR`.
 | `02_process_platsbanken.py` | `data/processed/postings_ssyk4_monthly.csv`, advertisements and vacancies by four-digit SSYK 2012 occupation and month, rebuilt from the archives, and a month-by-month comparison with the frozen counts (`output/results/postings_ssyk4_rebuild_vs_frozen.csv`) | a check on the frozen counts | 5.5 minutes |
 | `03_market_and_policy_series.py` | the OMXS30 and OMX Stockholm All-Share monthly indices (100 in February 2020) and the Riksbank policy rate by month | Figure 1; the posting-context figure of the offline appendix | seconds |
 | `04_merge_and_classify.py` | `daioe_quartiles.csv` (the 2023 DAIOE generative-AI percentile and its quartile for 423 occupations) and the posting counts matched to it, 369 occupations | the exposure quartile of every posting estimate | seconds |
+| `05_zens_crosswalk.py` | the share of each SSYK 2012 three-digit occupation in each of the 32 occupation groups of Zens, Böck and Zörner (2020), through occ1990dd, O*NET-SOC, SOC 2010 and ISCO-08 with Webb's 2010 labour-supply weights; the shares ship in `data/raw/zens_crosswalk/`, and rebuilding them needs Webb's two files (his data page asks users to register) | the monetary-sensitivity score (06) | seconds |
+| `06_zens_scores.py` | downloads the authors' published occupation-level responses, checks their hashes, and rebuilds `3_register_mona/inputs/zens_ssyk3.dta` (the rise in the unemployment rate, in percentage points, two years after a tightening), checking that the contents equal the file MONA read | chapter 11 of the register analysis (script 110, parts M and X) | seconds |
 
 Runtimes were measured on an Apple M2 laptop with 16 GB of memory.
 

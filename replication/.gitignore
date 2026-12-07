@@ -4,3 +4,5 @@ data/raw/omxspi_daily.csv
 data/raw/sp500_daily.csv
 data/raw/firm_month_v2.csv.gz
 data/raw/scb_bulkfil.zip
+data/raw/zens/
+data/raw/webb/
