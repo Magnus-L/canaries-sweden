@@ -378,3 +378,8 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - Verdicts: correctness clean (band reaches skeleton, tag, vcov name, summary; same older bands and fixed effects as Table 1's 26-30 row; other parts refuse another band); populations not observable (expect n at or above 41b's 104,217 firms); default 22-25 behaviour unchanged; output control clean; staged copy updated after the audit.
 - Findings: three Low wording (read rules, summary title, log line; docstring export list) — FIXED. Pre-existing Low: inventory requires caches part H does not use (fails early, not late).
 - Tests: test_110_second_round ALL PASS incl. two new 26-30 checks. Staged: 110_second_round.py, run_lane52.py (MANIFEST).
+
+## 2026-12-07 — lane 52 run (110 part H at 26-30) filed and read
+- Exports in revision/output/round4_20261207-lane52/output_110s2630/ (gitignored): `FAILED`-free summary, 18.1 min. Panel: 117,090 employers (= Table 1's 26-30 row), 43,133,634 observations. No gate (no published sex row), stated in the summary.
+- Women minus men: tau +0.0116 (0.0074), later vs reference +0.0019 (0.0115); women tau -0.0350 (0.0072), men -0.0466 (0.0082). Read: the sex gap is a 22-25 result.
+- Into the OA as Table sex2630 via l72 (sex2630()), letter E1 and skeleton; whether Table 1 carries the rows is the authors' decision.

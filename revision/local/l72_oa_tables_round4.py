@@ -291,6 +291,29 @@ def table1() -> None:
     write("table1_twocol.tex", body)
 
 
+def sex2630() -> None:
+    """Lane 52 (110 part H at 26-30, 7 Dec 2026): Equation (1) with the sexes at ages 26 to 30,
+    on Table 1's 26-30 employers; women, men and their difference, both comparisons."""
+    gs = pd.read_csv(OUT / "round4_20261207-lane52/output_110s2630/gate_sex.csv")
+
+    def sx(g, q):
+        r = gs[(gs.group == g) & (gs.quantity == q)].iloc[0]
+        return r.coef, r.se
+    lines = []
+    for lab, g in (("Young women, 26--30", "young women"), ("Young men, 26--30", "young men"),
+                   ("Young women minus young men", "women minus men")):
+        a, b = sx(g, "tau"), sx(g, "later_vs_reference")
+        lines.append(f"{lab} & {f3(a[0])} & ({a[1]:.3f}) & {f3(b[0])} & ({b[1]:.3f}) \\\\")
+    n = int(gs.n_firms.iloc[0])
+    body = ("\\begin{tabular}{@{}lcccc@{}}\n\\toprule\n"
+            " & \\multicolumn{2}{c}{(1) Later against interim} & \\multicolumn{2}{c}{(2) Later against pre-rate-rise} \\\\\n"
+            "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\n"
+            " & Estimate & SE & Estimate & SE \\\\\n\\midrule\n"
+            + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n")
+    write("tableA_sex2630.tex", body)
+    print(f"  sex 26-30: differential tau {sx('women minus men', 'tau')[0]:+.4f}, {n:,} employers")
+
+
 # ----------------------------------------------------------------------------- destinations (lane 43)
 def destinations() -> None:
     """Script 112's exports: the triple differences, and the share leaving the September
@@ -337,4 +360,5 @@ if __name__ == "__main__":
     young_score()
     step2023(m)
     table1()
+    sex2630()
     destinations()
