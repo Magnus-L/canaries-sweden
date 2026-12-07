@@ -314,6 +314,31 @@ def sex2630() -> None:
     print(f"  sex 26-30: differential tau {sx('women minus men', 'tau')[0]:+.4f}, {n:,} employers")
 
 
+def shortfall() -> None:
+    """Head counts behind the young-women result (ML, 7 Dec 2026): mean monthly employment of
+    women (men) aged 22-25 at the most exposed employers in the later period, against the number
+    had they moved from the interim period as women (men) at other employers did. Written as LaTeX
+    macros (rounded to the nearest 100) so the paper quotes them from code."""
+    lp = pd.read_csv(L41A / "levels_periods.csv")
+    m = lp[(lp.band == "22-25") & lp.group.isin(["top", "rest"])].pivot_table(
+        index=["gender", "group"], columns="period", values="mean_monthly")
+    out = {}
+    for g in ("women", "men"):
+        t, r = m.loc[(g, "top")], m.loc[(g, "rest")]
+        cf = t["interim"] * r["later"] / r["interim"]
+        out[g] = (t["later"], cf - t["later"])
+    allw = m.loc[("women", "top"), "later"] + m.loc[("women", "rest"), "later"]
+    r100 = lambda x: f"{int(round(x, -2)):,}".replace(",", "{,}")       # noqa: E731
+    body = ("% written by revision/local/l72_oa_tables_round4.py (shortfall); lane 41a levels_periods.csv\n"
+            f"\\newcommand{{\\nYoungWomenTop}}{{{r100(out['women'][0])}}}\n"
+            f"\\newcommand{{\\nYoungWomenAll}}{{{r100(allw)}}}\n"
+            f"\\newcommand{{\\shortfallWomen}}{{{r100(out['women'][1])}}}\n"
+            f"\\newcommand{{\\shortfallMen}}{{{r100(out['men'][1])}}}\n")
+    write("numbers_shortfall.tex", body)
+    print(f"  shortfall: women {out['women'][1]:,.0f} of {out['women'][0]:,.0f} at top "
+          f"({100 * out['women'][1] / allw:.1f}% of {allw:,.0f}); men {out['men'][1]:,.0f}")
+
+
 # ----------------------------------------------------------------------------- destinations (lane 43)
 def destinations() -> None:
     """Script 112's exports: the triple differences, and the share leaving the September
@@ -361,4 +386,5 @@ if __name__ == "__main__":
     step2023(m)
     table1()
     sex2630()
+    shortfall()
     destinations()
