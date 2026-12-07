@@ -30,7 +30,7 @@ house rule for one-to-many links). Summing by (SSYK three-digit, Zens group)
 and normalising within the SSYK occupation gives shares that sum to one.
 
 OUTPUT (revision/output/zens_crosswalk/):
-  zens_groups_occ1990dd.csv    each occ1990dd code and its Zens group
+  zens_groups_occ1990dd.csv    each occ1990dd code, its Zens group and Webb's weight (rebuilt locally, not shipped: it carries Webb's weights)
   zens_ssyk3_shares.csv        long: ssyk3, zens_group, share
   zens_ssyk3_coverage.csv      per ssyk3: number of groups, top group, top share
   zens_ssyk3_score_TEMPLATE.csv  ssyk3 with an empty `sensitivity` column, filled
