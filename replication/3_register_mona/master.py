@@ -53,6 +53,10 @@ the final checks of 25 and 26 September 2026 (scripts 95 to 102), which
 ran through the lane runners shipped beside the scripts (run_lane37a.py to
 run_lane38c.py); the runners are kept for the record and master.py sets the
 same variables.
+Chapter 11 holds the second revision (4 to 7 December 2026, scripts 110 to
+119), which ran through run_lane41a.py to run_lane52.py in the same way. Its
+jobs read the caches of chapter 1 and of the job before them and run in
+the order listed.
 
 The runtimes are the wall-clock minutes observed in MONA in September 2026
 or, where no summary recorded one, the time budget the job ran under. The
@@ -89,6 +93,10 @@ CHAPTERS = {
     10: "Final checks on tau: pension ages, birth cohorts, credit, the female "
         "differential, the exposure specification, the raw rebuild of the "
         "counts, the three-arm backtest, unlinked payslips, count provenance",
+    11: "Second revision: employment levels, the sexes at 22-25 and 26-30, "
+        "monetary-policy sensitivity, where the young go and who arrives, the "
+        "stock account, pay a year later, the graduate benchmark, the office "
+        "channel",
 }
 
 # One entry per batch job. `env` holds the variables the job ran with in
@@ -170,6 +178,12 @@ JOBS = [
     dict(ch=4, script="63_measure_robustness.py", minutes=111,
          env={"CANARIES_RWORK_TAG": "_c4_63"},
          makes="the continuous route (OA Table A14)"),
+    dict(ch=4, script="109_occ_route_plain_flows.py", minutes=2,
+         env={"CANARIES_109_OUT": "output_109", "CANARIES_85_OUT": "output_109",
+              "CANARIES_82_OUT": "output_109"},
+         makes="plain hires and separations by exposure group and age band "
+               "(OA Table A12, Panels C and D; ran as lane 40, 29 September "
+               "2026, after script 85's caches)"),
 
     # -- 5. Figure 3 ------------------------------------------------------------
     dict(ch=5, script="84_occupation_route_path.py", minutes=68,
@@ -358,6 +372,179 @@ JOBS = [
          makes="DAIOE against the Eloundou rating as predictors of reported AI "
                "use in Statistics Sweden's surveys, each alone and both "
                "together (lane 39d; OA Table A22; SQL only, no R)"),
+    # -- 11. the second revision (4 to 7 December 2026) ---------------------
+    # These jobs ran through the lane runners shipped in scripts/
+    # (run_lane41a.py to run_lane52.py), which set the same variables. They
+    # read the caches of chapter 1 and, from script 113 on, those of the
+    # script before them, so they run in the order listed. Runtimes are those
+    # recorded in the summaries or, where none was, the lane's time budget.
+    dict(ch=11, script="110_second_round.py", minutes=163,
+         env={"CANARIES_110_OUT": "output_110a",
+              "CANARIES_110_PARTS": "LGYMX",
+              "CANARIES_RWORK_TAG": "_41a",
+              "CANARIES_82_OUT": "output_110a",
+              "CANARIES_80_OUT": "output_110a",
+              "CANARIES_73_OUT": "output_110a",
+              "CANARIES_107_OUT": "output_110a"},
+         makes="levels of young and older employment by exposure group, the "
+               "pooled gate, the young by exposure and coverage, entrants "
+               "after 2019, and monetary-policy sensitivity beside AI "
+               "exposure (lane 41a)"),
+    dict(ch=11, script="110_second_round.py", minutes=79,
+         env={"CANARIES_110_OUT": "output_110b",
+              "CANARIES_110_PARTS": "HF",
+              "CANARIES_110_GRIDS": "halfyear",
+              "CANARIES_RWORK_TAG": "_41b",
+              "CANARIES_82_OUT": "output_110b",
+              "CANARIES_80_OUT": "output_110b",
+              "CANARIES_73_OUT": "output_110b",
+              "CANARIES_107_OUT": "output_110b"},
+         makes="the sex gate at 22-25 and the female path by half-year (lane "
+               "41b)"),
+    dict(ch=11, script="110_second_round.py", minutes=123,
+         env={"CANARIES_110_OUT": "output_110c",
+              "CANARIES_110_PARTS": "F",
+              "CANARIES_110_GRIDS": "quarter",
+              "CANARIES_RWORK_TAG": "_41c",
+              "CANARIES_82_OUT": "output_110c",
+              "CANARIES_80_OUT": "output_110c",
+              "CANARIES_73_OUT": "output_110c",
+              "CANARIES_107_OUT": "output_110c"},
+         makes="the female path by quarter from 2019 (lane 41c)"),
+    dict(ch=11, script="110_second_round.py", minutes=18,
+         env={"CANARIES_110_OUT": "output_110s2630",
+              "CANARIES_110_PARTS": "H",
+              "CANARIES_110_BAND": "26-30",
+              "CANARIES_RWORK_TAG": "_52",
+              "CANARIES_82_OUT": "output_110s2630",
+              "CANARIES_80_OUT": "output_110s2630",
+              "CANARIES_73_OUT": "output_110s2630",
+              "CANARIES_107_OUT": "output_110s2630"},
+         makes="the sex specification at ages 26-30 (lane 52)"),
+    dict(ch=11, script="112_destinations.py", minutes=5,
+         env={"CANARIES_112_OUT": "output_112",
+              "CANARIES_110_OUT": "output_112",
+              "CANARIES_RWORK_TAG": "_43",
+              "CANARIES_82_OUT": "output_112",
+              "CANARIES_80_OUT": "output_112",
+              "CANARIES_73_OUT": "output_112",
+              "CANARIES_107_OUT": "output_112"},
+         makes="where the young at exposed employers go next (lane 43)"),
+    dict(ch=11, script="113_arrivals.py", minutes=5,
+         env={"CANARIES_113_OUT": "output_113",
+              "CANARIES_112_OUT": "output_113",
+              "CANARIES_110_OUT": "output_113",
+              "CANARIES_RWORK_TAG": "_44",
+              "CANARIES_82_OUT": "output_113",
+              "CANARIES_80_OUT": "output_113",
+              "CANARIES_73_OUT": "output_113",
+              "CANARIES_107_OUT": "output_113"},
+         makes="arrivals of young workers at exposed employers, by sex, "
+               "occupation and education (lane 44)"),
+    dict(ch=11, script="114_margins.py", minutes=4,
+         env={"CANARIES_114_OUT": "output_114",
+              "CANARIES_113_OUT": "output_114",
+              "CANARIES_112_OUT": "output_114",
+              "CANARIES_110_OUT": "output_114",
+              "CANARIES_82_OUT": "output_114",
+              "CANARIES_80_OUT": "output_114",
+              "CANARIES_73_OUT": "output_114",
+              "CANARIES_107_OUT": "output_114",
+              "CANARIES_RWORK_TAG": "_45"},
+         makes="leaving and arriving with industry-clustered errors, by sex, "
+               "base 2020-21 (lane 45)"),
+    dict(ch=11, script="114_margins.py", minutes=30,
+         env={"CANARIES_114_OUT": "output_114b",
+              "CANARIES_113_OUT": "output_114b",
+              "CANARIES_112_OUT": "output_114b",
+              "CANARIES_110_OUT": "output_114b",
+              "CANARIES_82_OUT": "output_114b",
+              "CANARIES_80_OUT": "output_114b",
+              "CANARIES_73_OUT": "output_114b",
+              "CANARIES_107_OUT": "output_114b",
+              "CANARIES_RWORK_TAG": "_45b",
+              "CANARIES_114_PRE": "2022"},
+         makes="the same with September 2022 as the base, the headline "
+               "window (lane 45b)"),
+    dict(ch=11, script="115_stock_account.py", minutes=40,
+         env={"CANARIES_115_OUT": "output_115",
+              "CANARIES_112_OUT": "output_115",
+              "CANARIES_110_OUT": "output_115",
+              "CANARIES_82_OUT": "output_115",
+              "CANARIES_80_OUT": "output_115",
+              "CANARIES_73_OUT": "output_115",
+              "CANARIES_107_OUT": "output_115",
+              "CANARIES_RWORK_TAG": "_46"},
+         makes="the stock account of young employment at the headline "
+               "employers, September to September, ages 22-25 (lane 46)"),
+    dict(ch=11, script="115_stock_account_2630.py", minutes=40,
+         env={"CANARIES_115_OUT": "output_115",
+              "CANARIES_112_OUT": "output_115",
+              "CANARIES_110_OUT": "output_115",
+              "CANARIES_82_OUT": "output_115",
+              "CANARIES_80_OUT": "output_115",
+              "CANARIES_73_OUT": "output_115",
+              "CANARIES_107_OUT": "output_115",
+              "CANARIES_RWORK_TAG": "_46"},
+         makes="the same at ages 26-30 (lane 46)"),
+    dict(ch=11, script="116_pay.py", minutes=80,
+         env={"CANARIES_116_OUT": "output_116",
+              "CANARIES_115_OUT": "output_116",
+              "CANARIES_112_OUT": "output_116",
+              "CANARIES_110_OUT": "output_116",
+              "CANARIES_82_OUT": "output_116",
+              "CANARIES_80_OUT": "output_116",
+              "CANARIES_73_OUT": "output_116",
+              "CANARIES_107_OUT": "output_116",
+              "CANARIES_RWORK_TAG": "_47"},
+         makes="pay, employment and occupation a year later by origin group "
+               "(lane 47)"),
+    dict(ch=11, script="115_stock_account_may.py", minutes=30,
+         env={"CANARIES_116_OUT": "output_116",
+              "CANARIES_115_OUT": "output_116",
+              "CANARIES_112_OUT": "output_116",
+              "CANARIES_110_OUT": "output_116",
+              "CANARIES_82_OUT": "output_116",
+              "CANARIES_80_OUT": "output_116",
+              "CANARIES_73_OUT": "output_116",
+              "CANARIES_107_OUT": "output_116",
+              "CANARIES_RWORK_TAG": "_47"},
+         makes="the stock account from September to May, ages 22-25 (lane "
+               "47)"),
+    dict(ch=11, script="115_stock_account_2630_may.py", minutes=30,
+         env={"CANARIES_116_OUT": "output_116",
+              "CANARIES_115_OUT": "output_116",
+              "CANARIES_112_OUT": "output_116",
+              "CANARIES_110_OUT": "output_116",
+              "CANARIES_82_OUT": "output_116",
+              "CANARIES_80_OUT": "output_116",
+              "CANARIES_73_OUT": "output_116",
+              "CANARIES_107_OUT": "output_116",
+              "CANARIES_RWORK_TAG": "_47"},
+         makes="the same at ages 26-30 (lane 47)"),
+    dict(ch=11, script="117_graduates.py", minutes=45,
+         env={"CANARIES_112_OUT": "output_117",
+              "CANARIES_110_OUT": "output_117",
+              "CANARIES_82_OUT": "output_117",
+              "CANARIES_80_OUT": "output_117",
+              "CANARIES_73_OUT": "output_117",
+              "CANARIES_107_OUT": "output_117",
+              "CANARIES_RWORK_TAG": "_50"},
+         makes="the graduate design of Nordstrom Skans and Sokolow Romin in "
+               "our data, and graduates in the arrivals account (lane 50; "
+               "reproduces lane 48b to the digit)"),
+    dict(ch=11, script="119_office_channel.py", minutes=30,
+         env={"CANARIES_119_OUT": "output_119",
+              "CANARIES_114_OUT": "output_119",
+              "CANARIES_113_OUT": "output_119",
+              "CANARIES_112_OUT": "output_119",
+              "CANARIES_110_OUT": "output_119",
+              "CANARIES_82_OUT": "output_119",
+              "CANARIES_80_OUT": "output_119",
+              "CANARIES_73_OUT": "output_119",
+              "CANARIES_107_OUT": "output_119",
+              "CANARIES_RWORK_TAG": "_51"},
+         makes="the office-occupation channel (lane 51)"),
 ]
 
 # Inputs the scripts read from the project's input folder (mona_common.SHARE).
@@ -365,6 +552,11 @@ JOBS = [
 # authors (see README.md).
 INPUTS = ["daioe_quartiles.dta", "dingel_neiman_ssyk4.dta", "eloundou_ssyk4.dta",
           "utb_grupp2_sun2020_niva3_inr4_nyckel.dta"]
+# Chapter 11 also reads the monetary-policy sensitivity by occupation built
+# from the impulse responses of Zens, Bock and Zorner (2020), which their
+# authors shared with us and which we cannot redistribute (see README.md).
+# Without it, parts M and X of script 110 fail and every other job runs.
+INPUTS_CH11 = ["zens_ssyk3.dta"]
 
 
 def project_folder() -> str:
@@ -395,7 +587,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--list", action="store_true", help="print every job and exit")
     ap.add_argument("--chapter", type=int, action="append", choices=sorted(CHAPTERS),
-                    help="select a chapter (repeatable); default: chapters 1 to 8")
+                    help="select a chapter (repeatable); default: every chapter but 9")
     ap.add_argument("--run", action="store_true", help="run the selected jobs")
     ap.add_argument("--keep-going", action="store_true",
                     help="continue with the next job when one fails")
@@ -429,6 +621,9 @@ def main() -> int:
             return 2
         share = Path(os.environ.get("CANARIES_SHARE", project + r"\input"))
         absent = [f for f in INPUTS if not (share / f).is_file()]
+        if 11 in chapters and not (share / INPUTS_CH11[0]).is_file():
+            print(f"NOTE: {INPUTS_CH11[0]} is not in {share}: parts M and X of "
+                  "script 110 (monetary-policy sensitivity) will fail; the rest runs.")
         if absent:
             print(f"REFUSED: inputs missing from {share}: " + ", ".join(absent))
             return 2

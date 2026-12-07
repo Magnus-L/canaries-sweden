@@ -12,7 +12,7 @@ package.
 
 | Path | What it is |
 |---|---|
-| `scripts/` | The 67 files that ran in MONA: 51 numbered Python scripts (39 to 108) and `_lane.py`, the shared module `mona_common.py`, three R wrappers around `fixest`, and the eleven lane runners (`run_lane37a.py` to `run_lane39d.py`) under which the scripts of chapter 10 were submitted |
+| `scripts/` | The 92 files that ran in MONA: 63 numbered Python scripts (39 to 119), `_lane.py`, the shared module `mona_common.py`, three R wrappers around `fixest`, and the 24 lane runners under which the later scripts were submitted (`run_lane37a.py` to `run_lane39d.py` for chapter 10, `run_lane40.py` for script 109, `run_lane41a.py` to `run_lane52.py` for chapter 11) |
 | `inputs/` | Three occupation-level score files the scripts read from the project's input folder |
 | `exports/` | Every aggregated file brought out of MONA for this revision, one folder per export, listed with its SHA-256 in `exports/EXPORT_RUNS.csv` (38 exports, 393 files) |
 | `master.py` | Runs the scripts inside MONA, chapter by chapter, with the settings each job ran with |
@@ -63,6 +63,13 @@ that need education groups load it through 47h's loader (47j, 61, 66, 67, 68, 70
 73, 75, 76, 77, 78, 79, 80 and 87). Since chapter 1 builds its caches with it, the
 register analysis cannot be rerun without it.
 
+Chapter 11 reads a fifth file, `zens_ssyk3.dta`: monetary-policy sensitivity by Swedish
+three-digit occupation, built from the occupation-level impulse responses of Zens, Böck and
+Zörner (2020, *Journal of Economic Dynamics and Control* 119, 103989), which their authors
+shared with us. We may not redistribute it; it is available from those authors. Without it,
+parts M and X of script 110 (the monetary-policy sensitivity beside AI exposure) stop and
+every other job of chapter 11 runs.
+
 ## Software
 
 Python 3.13.7 with numpy, pandas, pyarrow (parquet caches), pyodbc (the connection to SCB's
@@ -81,7 +88,8 @@ beside the scripts.
    time and the exhibits it produces. Nothing runs without `--run`, and `--run` refuses
    to start outside MONA; with `CANARIES_DRYRUN=1` it prints the commands instead.
 3. Run chapter 1 first (`python master.py --chapter 1 --run`); it builds the caches
-   every later chapter reads. Chapters 2 to 8 and 10 follow in any order. Through MONA's
+   every later chapter reads. Chapters 2 to 8 and 10 follow in any order; chapter 11 runs
+   in the order `master.py` lists, since each of its jobs reads the caches of the one before. Through MONA's
    batch submitter, which passes no arguments, put the arguments on one line in
    `master_run.txt` beside `master.py`.
 
@@ -95,13 +103,14 @@ within a chapter can run side by side.
 | 1 Data build | 47h, 47L, 54, 67, 76, 78 (parts E, F), 79 (part C), 80 (part A) | caches only |
 | 2 Table 1 and the sample | 82 (parts A, B, C), 68 | Table 1; Figure 3; OA Tables A2, A15, A19, A34, A36 |
 | 3 First stage and specification | 83 (parts A to D) | Table 1; OA Figure A4; Tables A2, A14, A15, A17, A18, A24, A28 |
-| 4 The age profile | 85, 63 | OA Tables A2, A12, A19, A25 |
+| 4 The age profile | 85, 63, 109 | OA Tables A2, A12, A19, A25 |
 | 5 Timing | 84, 86, 91 | Figure 3; OA Figure A5; Tables A16, A17; the boundary sweep of III.2 |
 | 6 Heterogeneity | 87, 88 | OA Tables A2, A15, A20, A21, A22 |
 | 7 Register coverage | 39, 40, 41, 45, 49 | OA Part IV, Tables A32 to A34, Figure A7; the submitted estimate |
 | 8 Rival explanations | 89, 90, 92, 93 | Section 3; OA II.6, III.2; Table A42 |
 | 9 Comparison only | 47j, 61, 66, 70, 71, 73, 74, 75, 77, 78 (parts A to D, G) | the education route, not reported |
 | 10 Final checks on tau | 95 to 108 | Figure 2; OA Figure A6; Tables A15, A17, A26, A27, A35, A41, A43, A44; the second record of Table 1 |
+| 11 Second revision | 110, 112 to 117, 119 | Table 1 (the sexes); the online appendix of the second revision (see `MAPPING.csv`) |
 
 `EXPORTS.csv` gives the exhibit behind every exported file, and the package-level
 `MANIFEST.csv` ties each printed number to its file; `4_exhibits/` turns the exports into
@@ -136,6 +145,22 @@ Table A15, Panel D), AI exposure and teleworkability in one fit (OA III.2), the 
 year and the sexes in the placebo (OA III.2), and which exposure index predicts reported AI
 use (OA Table A27).
 
+### Chapter 11: the second revision
+
+The scripts of chapter 11 answer the editor's and reviewers' second round (decision of 2
+December 2026) and ran from 4 to 7 December 2026 in twelve lanes (41a to 41c, 43 to 47, 50
+to 52) through the same `_lane.py`. Script 110 re-fits Equation (1) for levels, the sexes,
+monetary-policy sensitivity and, in lane 52, the sexes at 26-30; scripts 112 to 117 follow
+the young as persons (destinations, arrivals, the leaving and arriving margins, the stock
+account, pay a year later, the graduate design of Nordström Skans and Sokolow Romin); 119
+tests the office-occupation channel. Every script checks a gate against an earlier export
+before it reports. Script 117 ran three times (lanes 48, 48b and 50); the shipped version is
+lane 50's, which reproduces every file of lane 48b to the digit, and the exhibits read lane 50.
+Script 111 and script 118 were written but are not shipped: 111 never ran, and 118 is an
+internal description of education tracks that no exhibit uses. The exports of chapter 11 are
+not in `exports/`: under the authors' rule since November 2026, new register output is not
+placed in a public repository, and they are deposited with the package at publication.
+
 ## The code that ran
 
 The scripts are the copies that ran, with one kind of change: comments and docstrings
@@ -143,7 +168,7 @@ were rewritten for a reader of the paper (internal working notes removed, the ex
 each script feeds named). No statement, string, number or file name was changed.
 `0_verification/check_mona_scripts.py` proves this for every file: it removes the
 docstrings from both versions, parses each into Python's syntax tree and compares the
-trees (for R, the token streams without comments). All 67 files are identical in code.
+trees (for R, the token streams without comments). All 92 files are identical in code.
 `SCRIPTS.csv` records for each file the SHA-256 of the copy that ran, the last commit
 that changed it in the authors' repository, the SHA-256 of the copy shipped, and the
 syntax-tree fingerprint of the copy that ran, so the check also works on this folder
@@ -177,6 +202,26 @@ exceptions, none of which changes an exported estimate:
 - `66_plain_magnitudes.py`: a printed reading note was corrected after the run.
 - `63_measure_robustness.py` and `68_seasonal_control.py` ran twice; the exports the
   exhibits read (`output_63` and the 21:52 export of 68) come from the code shipped.
+
+In chapter 11, three scripts and one runner changed after an export they produced. Each
+change adds an option behind an environment variable whose default reproduces the earlier
+behaviour, or changes only file names and printed text:
+
+- `110_second_round.py` (lanes 41a to 41c): lane 52 added `CANARIES_110_BAND`, which only
+  part H may set; at its default of 22-25 the fits, terms and files are those of lanes 41a
+  to 41c, and only the summary's heading changed.
+- `114_margins.py` (lane 45): lane 45b added `CANARIES_114_PRE`; its default is the window
+  of 2020-21 against 2023-24 that lane 45 used, and the gate against lanes 43 and 44 stays on.
+- `115_stock_account.py` (lane 46) and `run_lane46.py`: lane 47 added the September-to-May
+  variant (`CANARIES_115_END`, default September), file names with the suffix `_2630` at
+  ages 26-30 (the two stages of lane 46 had written files of the same name), counts of one
+  to four printed as "fewer than 5", and no account file after a failed gate. The September
+  account is unchanged: lane 47, on the code shipped, reproduces every September start stock
+  of lane 46 (gate 2, 24 of 24 cells at 22-25 and again at 26-30).
+
+The column `as_run_last_commit` for chapter 11 names commits in the authors' archive of the
+working history; the code fingerprint in `SCRIPTS.csv` is what ties each file to the copy
+that ran, and it can be checked from this folder alone.
 
 A few printed strings inside the scripts still carry the vocabulary of the working
 repository (for example a file name in a message of 47h, or the words "lane" and "trip"
