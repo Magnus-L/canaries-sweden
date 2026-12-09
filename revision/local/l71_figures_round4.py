@@ -22,6 +22,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 import pandas as pd
 
@@ -57,9 +58,13 @@ def figure_levels() -> pd.DataFrame:
     q["index"] = 100 * q.n_emp / q.base
     q = q[q.quarter >= "2020"]               # 2019 is the base: identically 100
 
-    panels = [("22-25", "all", "Ages 22-25"), ("22-25", "women", "Women aged 22-25"),
-              ("22-25", "men", "Men aged 22-25"), ("31-69", "all", "Ages 31-69")]
+    # Layout (Koch, 9 Dec): top row the two age groups, bottom row women and men aged 22-25.
+    # The bottom row shares one y-axis so the sexes can be compared at a glance; the top row
+    # keeps its own scales because ages 31-69 run to 115 and more.
+    panels = [("22-25", "all", "Ages 22-25"), ("31-69", "all", "Ages 31-69"),
+              ("22-25", "women", "Women aged 22-25"), ("22-25", "men", "Men aged 22-25")]
     fig, axes = plt.subplots(2, 2, figsize=(7.5, 5.6), sharex=True)
+    axes[1, 1].sharey(axes[1, 0])
     for ax, (band, sex, title) in zip(axes.flat, panels):
         for grp, style in (("top", dict(color="black", lw=1.6)),
                            ("rest", dict(color="0.55", lw=1.4, ls="--"))):
@@ -69,6 +74,7 @@ def figure_levels() -> pd.DataFrame:
         ax.axhline(100, color="0.8", lw=0.6)
         mark_events(ax)
         ax.set_title(title, fontsize=9)
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))  # whole index points
         ax.tick_params(labelsize=8)
     for ax in axes[:, 0]:
         ax.set_ylabel("Same quarter of 2019 = 100", fontsize=8)
