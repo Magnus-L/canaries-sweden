@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-test_121_eloundou_long.py -- the dry run of script 121 (lane 54).
+test_121_eloundou_long.py -- the dry run of script 121 (lane 56).
 
 Script 121 is script 103 with one function wrapped. So this test runs
 103's OWN dry run (test_103_eloundou_classification.py, every check, both
@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 src = (HERE / "test_103_eloundou_classification.py").read_text(encoding="utf-8")
 old = 's103 = fx.load("103_eloundou_classification.py", "s103")'
 new = ('s121 = fx.load("121_eloundou_long.py", "s121")\n'
+       's121.GATE_L = {}   # the test world is not Sweden; the beta_L gate is tested below\n'
        's103 = s121.s103')
 assert src.count(old) == 1, "test_103 no longer loads 103 the way this test expects"
 src = src.replace(old, new)
@@ -90,4 +91,17 @@ try:
 except RuntimeError:
     refused = True
 check("121: a post term without a nameable tightening term is refused", refused)
+summ = (s103.OUT / "103_summary.txt").read_text()
+check("121: the summary names lane 56 and carries the beta_L block",
+      summ.startswith("LANE 56") and "BETA_L:" in summ and "hy_later" not in summ
+      and summ.count("eloundou") >= 2)
+s121.GATE_L = {("G", "gate", "22-25", "hy"): val("G", "gate", "22-25", "hy_later_vs_reference")}
+n0 = len(s103.FAILURES)
+s121.check_beta_l("G", "gate", "22-25", "hy", *val("G", "gate", "22-25", "hy_later_vs_reference"))
+check("121: the beta_L gate passes on its own value and records the line",
+      len(s103.FAILURES) == n0 and s121.GATE_LINES[-1].endswith("pass"))
+c_, s_ = val("G", "gate", "22-25", "hy_later_vs_reference")
+s121.check_beta_l("G", "gate", "22-25", "hy", c_ + 0.01, s_)
+check("121: a beta_L 0.01 off Table 1 is a MISS in FAILURES",
+      len(s103.FAILURES) == n0 + 1 and "MISS" in s103.FAILURES[-1])
 check.done()
