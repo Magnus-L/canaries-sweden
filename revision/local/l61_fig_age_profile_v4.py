@@ -102,7 +102,7 @@ def main(export_dir: Path) -> int:
     ax.set_xticks(xs)
     ax.set_xticklabels([LABEL[b] for b in ORDER], fontsize=9.5)
     ax.set_ylabel("Later period against interim, relative to 41–49,\n"
-                  "log points, exposed firms", fontsize=9.5)
+                  "log points, exposed employers", fontsize=9.5)
     ax.set_xlabel("Age band", fontsize=9.5)
     ax.text(0.99, 0.02, f"{n_firms:,} employers", transform=ax.transAxes,
             ha="right", va="bottom", fontsize=8, color=MID)

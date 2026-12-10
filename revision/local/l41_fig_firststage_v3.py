@@ -155,8 +155,9 @@ def main() -> int:
             color="0.45", ha="right", va="bottom")
     for ypos, name in rules:
         ax.axhline(ypos, color="0.82", lw=0.9, zorder=1)
-        ax.text(30, ypos + 0.10, name, fontsize=10.5, style="italic",
-                color="0.45", ha="right", va="bottom")
+        # below its rule, so the label reads as heading the rows under it
+        ax.text(30, ypos - 0.10, name, fontsize=10.5, style="italic",
+                color="0.45", ha="right", va="top")
     ax.axhline(n - 3.5, color="0.82", lw=0.9, zorder=1)
 
     ax.axvline(0, color="black", lw=1.0, zorder=2)
@@ -164,7 +165,7 @@ def main() -> int:
     ax.set_yticklabels([r["label"] for r in reversed(got)], fontsize=11)
     ax.set_xlim(-1.2, 30)
     ax.set_ylim(-0.6, n - 0.25)
-    ax.set_xlabel("Difference between top-quartile exposed firms and the "
+    ax.set_xlabel("Difference between top-quartile exposed employers and the "
                   "rest\n(percentage points, controlling for log 2019 "
                   "size)", fontsize=11)
     ax.spines[["top", "right", "left"]].set_visible(False)

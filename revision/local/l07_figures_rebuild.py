@@ -136,19 +136,18 @@ def fig1_two_panel():
     ax2.set_ylabel("Job postings by AI-exposure quartile\n"
                    "(index, Feb 2020 = 100, 3-month MA)", fontsize=10)
 
-    # -- Events, dated in the labels, on both panels --
+    # -- Events: the paper's one style (grey dotted lines on both panels, "Rate rise" and
+    # "ChatGPT" at the top of the upper panel). The lines stand at April 2022 and at
+    # December 2022, the first full month after the launch; the caption gives both months.
     rb = pd.Timestamp(RIKSBANKEN_HIKE)
     gpt = pd.Timestamp(CHATGPT_LAUNCH)
     for ax in (ax1, ax2):
-        ax.axvline(rb, color=TEAL, ls="--", lw=1, alpha=0.8)
-        ax.axvline(gpt, color=DARK_TEXT, ls=":", lw=1, alpha=0.8)
+        for d in (rb, gpt):
+            ax.axvline(d, color="0.6", ls=":", lw=0.8)
         ax.spines[["top", "right"]].set_visible(False)
-    ax1.text(rb - pd.Timedelta(days=12), ax1.get_ylim()[1],
-             "Riksbank first hike\nApril 2022", fontsize=8, color=TEAL,
-             ha="right", va="top")
-    ax1.text(gpt, ax1.get_ylim()[0] * 1.02,
-             "  First full month after\n  ChatGPT launch, Dec 2022",
-             fontsize=8, color=DARK_TEXT, ha="left", va="bottom")
+    for d, lab, dx, ha in ((rb, "Rate rise", -12, "right"), (gpt, "ChatGPT", 12, "left")):
+        ax1.text(d + pd.Timedelta(days=dx), 0.98, lab, transform=ax1.get_xaxis_transform(),
+                 fontsize=8.5, color="0.4", va="top", ha=ha)
 
     ax2.xaxis.set_major_locator(mdates.YearLocator())
     ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))

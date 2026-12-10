@@ -161,7 +161,7 @@ def plot_scatter(df: pd.DataFrame):
     # Colour by quartile
     colors = {
         "Q1 (lowest)": LIGHT_GRAY,
-        "Q2": "#DCE6F2",
+        "Q2": "#9DB4D0",   # was #DCE6F2, nearly invisible on white (10 Dec 2026)
         "Q3": TEAL,
         "Q4 (highest)": ORANGE,
     }
@@ -212,21 +212,28 @@ def plot_scatter(df: pd.DataFrame):
         bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.85),
     )
 
-    # Interpretation note at bottom
-    ax.text(
-        0.97, 0.03,
-        "< rate-sensitive            rate-insensitive >",
-        transform=ax.transAxes, fontsize=8, color=GRAY,
-        va="bottom", ha="right", style="italic",
-    )
+    # Reading cue on the y axis, the sensitivity variable: lower values are
+    # larger falls after the rate rise. (Until 10 Dec 2026 the cue ran along
+    # the x axis, which is exposure, and read the wrong way.)
+    for y, txt, va in ((0.0, r"$\leftarrow$ more rate-sensitive", "bottom"),
+                       (1.0, r"less rate-sensitive $\rightarrow$", "top")):
+        ax.text(1.015, y, txt, transform=ax.transAxes, rotation=90,
+                fontsize=8, color=GRAY, va=va, ha="left", style="italic")
 
     ax.axhline(0, color=GRAY, linewidth=0.5, linestyle=":")
     ax.set_xlabel("DAIOE genAI exposure (percentile rank)")
     ax.set_ylabel("Posting change after Riksbank rate hike\n"
                   "(log change, May–Nov vs Jan–Mar 2022)")
     # no title: the caption carries it (Editor's C6)
-    ax.legend(title="AI exposure quartile", loc="lower left", fontsize=8,
-              title_fontsize=9)
+    leg = ax.legend(title="AI exposure quartile", loc="lower left", fontsize=8,
+                    title_fontsize=9)
+    ax.add_artist(leg)
+    # Size legend: marker area follows the scatter's rule, sqrt(ads) * 0.5
+    sizes = [ax.scatter([], [], s=np.sqrt(n) * 0.5, c=GRAY, alpha=0.6,
+                        edgecolors="white", linewidth=0.3, label=f"{n:,}")
+             for n in (1_000, 10_000, 100_000)]
+    ax.legend(handles=sizes, title="Advertisements", loc="lower right",
+              fontsize=8, title_fontsize=9, labelspacing=1.0, borderpad=0.8)
 
     plt.tight_layout()
     out = FIGURES / "figA_rate_sensitivity_scatter.png"

@@ -196,16 +196,14 @@ def plot_es(es):
             marker="o", markersize=3)
     ax.axhline(0, color=GRAY, linewidth=0.8, linestyle="--")
     rb_date, gpt_date = pd.Timestamp(config.RIKSBANKEN_HIKE), pd.Timestamp(config.CHATGPT_LAUNCH)
-    ax.axvline(rb_date, color=ORANGE, linewidth=1.5, linestyle="--", alpha=0.9)
-    ax.axvline(gpt_date, color=TEAL, linewidth=1.5, linestyle="--", alpha=0.9)
-    ymin, ymax = ax.get_ylim()
-    label_y = ymax - (ymax - ymin) * 0.08
-    ax.annotate("Riksbanken hike\n(Apr 2022)", xy=(rb_date, label_y),
-                fontsize=9, color=ORANGE, fontweight="bold", ha="right",
-                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=ORANGE, alpha=0.85))
-    ax.annotate("ChatGPT launch\n(Nov 2022)", xy=(gpt_date, label_y),
-                fontsize=9, color=TEAL, fontweight="bold", ha="left",
-                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=TEAL, alpha=0.85))
+    # The paper's one event style (Figures 1 and 2): grey dotted lines, "Rate rise" left of
+    # its line and "ChatGPT" right of its line, at the top of the axes. The lines stand at
+    # April 2022 and December 2022 (the first full month after the launch); the caption
+    # says so. Until 10 Dec 2026 the label read "Nov 2022" while the line stood at 1 Dec.
+    for d, lab, dx, ha in ((rb_date, "Rate rise", -20, "right"), (gpt_date, "ChatGPT", 20, "left")):
+        ax.axvline(d, color="0.6", linewidth=0.8, linestyle=":")
+        ax.text(d + pd.Timedelta(days=dx), 0.98, lab, transform=ax.get_xaxis_transform(),
+                fontsize=11, color="0.4", va="top", ha=ha)
     ax.set_xlabel("")
     ax.set_ylabel("Coefficient (relative to Feb 2020)")
     ax.set_title("Event study: High vs low genAI exposure (monthly DiD coefficients)")
@@ -221,15 +219,14 @@ def plot_rr(grid, theta, mbar_bd):
     ax.fill_between(grid["mbar"], grid["ci_lo"], grid["ci_hi"],
                     alpha=0.2, color=DARK_BLUE, label="95% CI, simplified bound")
     ax.axhline(theta, color=DARK_BLUE, linewidth=2,
-               label=f"$\\hat{{\\theta}}$ = {theta:.3f}")
+               label=f"$\\hat{{\\theta}}$ = {theta:.3f}".replace("-", "\u2212"))
     ax.axhline(0, color=GRAY, linewidth=0.8, linestyle="--")
     if mbar_bd is not None:
         ax.axvline(mbar_bd, color=ORANGE, linewidth=1.5, linestyle=":",
                    label=f"Breakdown $\\bar{{M}}$ = {mbar_bd:.2f}")
     ax.set_xlabel("$\\bar{M}$ (relative magnitudes)")
-    ax.set_ylabel("Average post-ChatGPT effect")
-    ax.set_title("Rambachan-Roth sensitivity: average post-ChatGPT effect\n"
-                 "on high vs low genAI exposure occupations")
+    ax.set_ylabel("Average post-ChatGPT coefficient")
+    # No title in the image: the caption carries it (lab figure rule).
     ax.legend(loc="lower left", framealpha=0.9)
     fig.tight_layout()
     save_pdf_png(fig, "figA6_rambachan_roth_simplified_v3")
@@ -237,6 +234,13 @@ def plot_rr(grid, theta, mbar_bd):
 
 
 def main():
+    if "--plot-only" in sys.argv:
+        # Redraw panel (a) from the coefficients this script last wrote, without
+        # re-estimating (used for the 10 Dec 2026 label changes; no number moves).
+        es = pd.read_csv(TAB / "posting_es_monthly_v3.csv", parse_dates=["date"])
+        plot_es(es)
+        print("  figA3 redrawn from posting_es_monthly_v3.csv")
+        return
     print("Posting event study, January 2020 to June 2026")
     old, *_ = analyse("2025-12")
     got = {"wald_m": old["wald_monthly"], "wald_q": old["wald_quarterly"],

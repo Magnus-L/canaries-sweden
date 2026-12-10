@@ -121,9 +121,9 @@ def main(export_dir: Path) -> int:
             color=DARK, lw=1.0, zorder=1)
     ax.axhline(0, color=DARK, lw=0.8, zorder=1)
     # the launch: December 2022 is the last month of 2022Q4
-    ax.axvline(xs[-1] + 0.35, color=MID, lw=0.8, ls="--", zorder=1)
-    ax.text(xs[-1] + 0.32, ax.get_ylim()[1] * 0.92, "launch", ha="right",
-            va="top", fontsize=8, color=MID)
+    ax.axvline(xs[-1] + 0.35, color="0.6", lw=0.8, ls=":", zorder=1)  # the paper's event style
+    ax.text(xs[-1] + 0.32, ax.get_ylim()[1] * 0.92, "ChatGPT", ha="right",
+            va="top", fontsize=8, color="0.4")
     ax.set_xticks(xs)
     ax.set_xticklabels([q.replace("Q", "\nQ") for q in QUARTERS], fontsize=9)
     # The plotted term is young x exposed x female: young women minus young

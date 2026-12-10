@@ -71,7 +71,7 @@ def main() -> int:
             ax.annotate("", xy=(i, b), xytext=(i, a),
                         arrowprops=dict(arrowstyle="<->", color=GRAY,
                                         lw=1.1))
-            ax.text(i + 0.055, (a + b) / 2, f"artefact {b - a:+.3f}",
+            ax.text(i + 0.055, (a + b) / 2, f"measurement gap {b - a:+.3f}".replace("-", "\u2212"),
                     fontsize=8.5, color=DARK_TEXT, va="center")
 
     ax.axhline(0, color=DARK_TEXT, lw=0.8)

@@ -48,14 +48,13 @@ def main():
     ax.plot(g["Mbar"], g["ub"], color=DARK_BLUE, linewidth=0.8)
     ax.errorbar([0], [theta], yerr=[[theta - orig["lb"]], [orig["ub"] - theta]],
                 fmt="o", color=DARK_BLUE, capsize=4,
-                label=f"$\\hat{{\\theta}}$ = {theta:.3f}, original 95% CI")
+                label=f"$\\hat{{\\theta}}$ = {theta:.3f}, original 95% CI".replace("-", "\u2212"))
     ax.axhline(0, color=GRAY, linewidth=0.8, linestyle="--")
     ax.axvline(bd, color=ORANGE, linewidth=1.5, linestyle=":",
                label=f"Breakdown $\\bar{{M}}$ = {bd:.3f}")
     ax.set_xlabel("$\\bar{M}$ (relative magnitudes)")
-    ax.set_ylabel("Average post-ChatGPT effect")
-    ax.set_title("Rambachan-Roth sensitivity: average post-ChatGPT effect\n"
-                 "on high vs low genAI exposure occupations")
+    ax.set_ylabel("Average post-ChatGPT coefficient")
+    # No title in the image: the caption carries it (lab figure rule).
     ax.legend(loc="lower left", framealpha=0.9)
     fig.tight_layout()
     save_pdf_png(fig, "figA6_rambachan_roth")

@@ -43,6 +43,10 @@ START, END = "2020-01", "2026-06"
 RB, GPT = "2022-04", "2022-12"
 DARK, MID, LIGHT = "#222222", "#666666", "#aaaaaa"
 STYLES = ["-", "--", "-.", ":"]
+# Channel names as Table A (coverage_by_source) prints them, not the raw source codes.
+CHANNEL_NAMES = {"(none)": "No source", "VIA_AIS": "AIS",
+                 "VIA_ANNONSERA": "Annonsera", "VIA_JOBPOSTING": "JobPosting",
+                 "VIA_PLATSBANKEN_DXA": "Platsbanken DXA"}
 
 
 def months(lo: str, hi: str) -> list:
@@ -88,8 +92,8 @@ def main() -> int:
         s = c[c["source_type"] == ch].set_index("year_month")["valid_share"]
         s = s.reindex(ms)
         ax.plot(x, 100 * s.to_numpy(), STYLES[k % 4], color=DARK if k == 0 else MID,
-                lw=1.3, label="no source" if ch == "(none)" else ch)
-    ax.set_ylabel("Valid SSYK code,\nper cent of advertisements")
+                lw=1.3, label=CHANNEL_NAMES.get(ch, ch))
+    ax.set_ylabel("Valid SSYK code,\npercent of advertisements")
     ax.set_ylim(90, 100.5)
     ax.legend(frameon=False, fontsize=7.5, ncol=2, loc="lower right")
     ax.set_title("(a) Valid-code share by month and delivery channel", loc="left",
@@ -105,20 +109,20 @@ def main() -> int:
             label=f"All scored occupations ({len(scored)})")
     ax.plot(x, 100 * zero_top.reindex(ms).to_numpy(), "-", color=DARK, lw=1.6,
             label=f"Top exposure quartile ({len(top & scored)})")
-    ax.set_ylabel("Zero cells, per cent of\noccupation-months")
+    ax.set_ylabel("Zero cells, percent of\noccupation-months")
     ax.legend(frameon=False, fontsize=7.5, loc="upper right")
     ax.set_title("(c) Share of occupation-months with no advertisement",
                  loc="left", fontsize=9)
 
     for ax in axes:
         for m in (RB, GPT):
-            ax.axvline(pos[m], color=LIGHT, lw=0.9, ls="--", zorder=0)
+            ax.axvline(pos[m], color="0.6", lw=0.8, ls=":", zorder=0)  # the paper's event style
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
-    axes[0].text(pos[RB] - 0.6, 90.4, "rate rise", ha="right", va="bottom",
-                 fontsize=7.5, color=MID)
-    axes[0].text(pos[GPT] + 0.6, 90.4, "launch", ha="left", va="bottom",
-                 fontsize=7.5, color=MID)
+    axes[0].text(pos[RB] - 0.6, 90.4, "Rate rise", ha="right", va="bottom",
+                 fontsize=7.5, color="0.4")
+    axes[0].text(pos[GPT] + 0.6, 90.4, "ChatGPT", ha="left", va="bottom",
+                 fontsize=7.5, color="0.4")
     ticks = [pos[m] for m in ms if m.endswith("-01")]
     axes[2].set_xticks(ticks)
     axes[2].set_xticklabels([m[:4] for m in ms if m.endswith("-01")])

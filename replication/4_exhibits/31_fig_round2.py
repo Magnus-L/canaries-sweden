@@ -25,6 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import MultipleLocator
 
 PACKAGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE))
@@ -43,11 +44,29 @@ def qnum(q: str) -> float:
 
 
 def mark_events(ax) -> None:
-    # rate-rise label to the left of its line, launch label to the right: they are 2 quarters apart
+    # rate-rise label to the left of its line, launch label to the right: they are 2 quarters apart.
+    # This is the lab's one event style for the paper's figures: grey dotted line, grey label.
     for q, lab, dx, ha in ((RATE_RISE, "Rate rise", -0.04, "right"), (LAUNCH, "ChatGPT", 0.04, "left")):
         ax.axvline(qnum(q), color="0.6", lw=0.8, ls=":")
         ax.text(qnum(q) + dx, 0.98, lab, transform=ax.get_xaxis_transform(),
-                fontsize=7, color="0.4", va="top", ha=ha)
+                fontsize=7.5, color="0.4", va="top", ha=ha)
+
+
+def headroom(axes, share: float = 0.13) -> None:
+    """Raise each y-axis top so the event labels sit above the data (the 2023Q1 peak ran into
+    "ChatGPT"). Axes that share a y-axis are raised once."""
+    done = []
+    for ax in axes:
+        if any(ax.get_shared_y_axes().joined(ax, d) for d in done):
+            continue
+        lo, hi = ax.get_ylim()
+        ax.set_ylim(lo, hi + share * (hi - lo))
+        done.append(ax)
+
+
+# Built at the printed width (elsarticle preprint text width, 390 pt = 5.42 in) so that the
+# figure prints at 100 percent and its text at the sizes set here (7.5 to 9 pt).
+TEXTWIDTH_IN = 390 / 72
 
 
 def figure_levels() -> pd.DataFrame:
@@ -59,9 +78,13 @@ def figure_levels() -> pd.DataFrame:
     q["index"] = 100 * q.n_emp / q.base
     q = q[q.quarter >= "2020"]               # 2019 is the base: identically 100
 
-    panels = [("22-25", "all", "Ages 22-25"), ("22-25", "women", "Women aged 22-25"),
-              ("22-25", "men", "Men aged 22-25"), ("31-69", "all", "Ages 31-69")]
-    fig, axes = plt.subplots(2, 2, figsize=(7.5, 5.6), sharex=True)
+    # Layout (Koch, 9 Dec): top row the two age groups, bottom row women and men aged 22-25.
+    # The bottom row shares one y-axis so the sexes can be compared at a glance; the top row
+    # keeps its own scales because ages 31-69 run to 115 and more.
+    panels = [("22-25", "all", "Ages 22-25"), ("31-69", "all", "Ages 31-69"),
+              ("22-25", "women", "Women aged 22-25"), ("22-25", "men", "Men aged 22-25")]
+    fig, axes = plt.subplots(2, 2, figsize=(TEXTWIDTH_IN, 4.3), sharex=True)
+    axes[1, 1].sharey(axes[1, 0])
     for ax, (band, sex, title) in zip(axes.flat, panels):
         for grp, style in (("top", dict(color="black", lw=1.6)),
                            ("rest", dict(color="0.55", lw=1.4, ls="--"))):
@@ -71,7 +94,9 @@ def figure_levels() -> pd.DataFrame:
         ax.axhline(100, color="0.8", lw=0.6)
         mark_events(ax)
         ax.set_title(title, fontsize=9)
+        ax.yaxis.set_major_locator(MultipleLocator(4))  # every 4 index points, 100 among them
         ax.tick_params(labelsize=8)
+    headroom(axes.flat)
     for ax in axes[:, 0]:
         ax.set_ylabel("Same quarter of 2019 = 100", fontsize=8)
     h, l = axes[0, 0].get_legend_handles_labels()
@@ -108,7 +133,7 @@ def figure_paths() -> tuple:
     fem = pd.read_csv(L41C / "female_path_full_vs2019.csv")
     fem = fem[fem.term == "hyf"][["quarter", "coef", "se"]].sort_values("quarter")
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.5, 3.2), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(TEXTWIDTH_IN, 2.6), sharey=True)
     for ax, d, title in ((axes[0], pooled, "Ages 22-25, most exposed employers"),
                          (axes[1], fem, "Women minus men, ages 22-25")):
         x = d.quarter.map(qnum)
@@ -116,9 +141,10 @@ def figure_paths() -> tuple:
         ax.plot(x, d.coef, color="black", lw=1.4, marker="o", ms=2.5)
         ax.axhline(0, color="0.5", lw=0.7)
         mark_events(ax)
-        ax.set_title(title, fontsize=9)
+        ax.set_title(title, fontsize=8.5)
         ax.tick_params(labelsize=8)
-    axes[0].set_ylabel("Log points, against the same quarter of 2019", fontsize=8)
+    headroom(axes)
+    axes[0].set_ylabel("Log points, against the\nsame quarter of 2019", fontsize=8)
     fig.tight_layout()
     fig.savefig(FIG / "fig2_paths_draft.pdf")
     fig.savefig(FIG / "fig2_paths_draft.png", dpi=200)
