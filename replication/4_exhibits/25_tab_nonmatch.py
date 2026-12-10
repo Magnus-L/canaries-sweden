@@ -125,7 +125,7 @@ def main() -> int:
     tex.append(line("Declared person-months (millions)", tot.reindex(YEARS) / 1e6))
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"Per cent. The denominator is every distinct employer, person and month in the employer declarations, before any exclusion by age, linkage or occupation. The register rule is that of Table~\ref{tab:iv_coverage}, Panel~A: each year's own register up to 2022, and from 2023 the most recent code in the 2023, 2022 and 2021 registers. Age is the calendar year minus the birth year from the 2023, 2021 or 2019 individual register. The 0.2 per cent of person-months with no birth year (Table~\ref{tab:uncounted}) are in the first row only. 2025 covers the first half of the year. Cells with fewer than five person-months are suppressed before export, "
+            r"Percent. The denominator is every distinct employer, person and month in the employer declarations, before any exclusion by age, linkage or occupation. The register rule is that of Table~\ref{tab:iv_coverage}, Panel~A: each year's own register up to 2022, and from 2023 the most recent code in the 2023, 2022 and 2021 registers. Age is the calendar year minus the birth year from the 2023, 2021 or 2019 individual register. The 0.2 percent of person-months with no birth year (Table~\ref{tab:uncounted}) are in the first row only. 2025 covers the first half of the year. Cells with fewer than five person-months are suppressed before export, "
             + f"{n_suppressed:,} of {n_rows:,}"
             + r". The paper's employment counts use no worker's own occupation code.",
             r"\end{minipage}"]

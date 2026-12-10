@@ -249,7 +249,7 @@ def main() -> int:
           "four decimals, and every standard error its own covariance")
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption{Every term of the headline design under two "
+           r"\caption{Every term of the design of Table~1 under two "
            r"clusterings, employer and three-digit industry.}",
            r"\label{tab:cluster_industry}", r"\footnotesize",
            r"\begin{tabular}{lccc}", r"\toprule",
@@ -271,7 +271,7 @@ def main() -> int:
             print(f"    {label[:44]:44s} {c:>12s}  {emp:>14s}  {ind:>14s}")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.9\textwidth}\footnotesize\vspace{4pt}",
-            r"The headline specification of Equation~(2) with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. $\tau$ is the later-period term minus the interim term. Panel~C is the sex split of Equation~(2) at 22--25; the row for young women is the male step plus the female differential. Stars mark $p<0.05$ under the clustering in whose column they stand.",
+            r"Equation~(1) of the paper (Panels~A and~B) and Equation~(2) (Panel~C), in the cumulative form of Table~\ref{tab:periods}, with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. In the notation of the paper, $\hat\gamma_1 = \beta_R$, $\hat\gamma_0 = \beta_I-\beta_R$, $\hat\gamma_2 = \beta_L-\beta_R$ and $\tau = \beta_L-\beta_I$. Panel~C: the young men rows are these terms for $\beta^M$, and the female differential rows are the same terms for $\beta^W-\beta^M$; the row for young women is the male step plus the female differential. Stars mark $p<0.05$ under the clustering in whose column they stand.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

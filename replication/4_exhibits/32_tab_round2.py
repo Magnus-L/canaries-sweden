@@ -197,11 +197,11 @@ def young_score() -> None:
     same = tr[tr.fq_pub == tr.fq_all].n_employers.sum() / tr.n_employers.sum()
     top = tr[tr.fq_pub == 4]
     top_stay = top[top.fq_all == 4].n_employers.sum() / top.n_employers.sum()
-    lines = ["\\multicolumn{3}{@{}l}{\\textit{A. Workers employed in 2019 with a usable occupation code (per cent)}} \\\\"]
+    lines = ["\\multicolumn{3}{@{}l}{\\textit{A. Workers employed in 2019 with a usable occupation code (percent)}} \\\\"]
     for a in cov.index:
         lines.append(f"Ages {a.replace('-', '--').replace('50+', '50 and over')} & \\multicolumn{{2}}{{c}}{{{100 * cov.loc[a, 'share_scored']:.1f}}} \\\\")
     lines += ["\\addlinespace[3pt]",
-              "\\multicolumn{3}{@{}l}{\\textit{B. Employers in the same quartile on both scores (per cent)}} \\\\",
+              "\\multicolumn{3}{@{}l}{\\textit{B. Employers in the same quartile on both scores (percent)}} \\\\",
               f"All employers & \\multicolumn{{2}}{{c}}{{{100 * same:.1f}}} \\\\",
               f"Published top quartile, still top & \\multicolumn{{2}}{{c}}{{{100 * top_stay:.1f}}} \\\\",
               "\\addlinespace[3pt]",
@@ -244,7 +244,7 @@ def step2023(m: pd.DataFrame) -> None:
             gaps.append((older, a, b, 100 * (r["top"] - r["rest"])))
     body = ("\\begin{tabular}{@{}l" + "c" * len(quarters) + "@{}}\n\\toprule\n"
             " & " + " & ".join(quarters) + " \\\\\n\\midrule\n"
-            "\\multicolumn{" + str(len(quarters) + 1) + "}{@{}l}{\\textit{A. Growth on the same quarter a year earlier, per cent}} \\\\\n"
+            "\\multicolumn{" + str(len(quarters) + 1) + "}{@{}l}{\\textit{A. Growth on the same quarter a year earlier, percent}} \\\\\n"
             + "\n".join(lines) + "\n\\addlinespace[3pt]\n"
             "\\multicolumn{" + str(len(quarters) + 1) + "}{@{}l}{\\textit{B. Change in the ratio of workers aged 22--25 to older workers, most exposed minus others, percentage points}} \\\\\n"
             + "\n".join(f"Older group {o.replace('-', '--')}, {a} against {'pre-rate-rise' if b == 'reference' else b} & "

@@ -216,7 +216,7 @@ def write_tex(out: pd.DataFrame):
                  f"{int(r.n_occ)} & {int(r.n_obs):,} \\\\")
         L.append(f" & ({r.se_rb:.3f}) & ({r.se_gpt:.3f}) & & \\\\" + ("[2pt]" if i < len(out) - 1 else ""))
     L += [r"\hline\hline", r"\end{tabular}}",
-          r"\par\smallskip\parbox{\linewidth}{\scriptsize \textit{Notes:} Equation~(1): ln postings on "
+          r"\par\smallskip\parbox{\linewidth}{\scriptsize \textit{Notes:} Equation~(\ref{eq:postings}): ln postings on "
           r"occupation and month fixed effects, High is the top DAIOE quartile, cells with at least one "
           r"advertisement. Row (2) replaces the outcome with ln of the positions advertised (the sum of "
           r"each advertisement's stated number of vacancies); it does not reweight. Row (4) sets High to "

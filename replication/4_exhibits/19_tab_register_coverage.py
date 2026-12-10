@@ -164,7 +164,7 @@ def t2():
     print(f"   person-months by vintage, 2021 and 2022 columns: {lo:,} to "
           f"{hi:,}; 2023 column {big.min():.2f} to {big.max():.2f} million")
     L += [r"\bottomrule", r"\end{tabular}",
-          r"\begin{minipage}{0.90\textwidth}\footnotesize\vspace{4pt}Each column restricts the occupation-classified event study, re-estimated by Poisson pseudo-maximum likelihood, to workers whose code comes from the stated register year; reference 2022H1, standard errors clustered by employer. Conditioning on code vintage conditions on how recently the register observed a worker, which depends on tenure, entry and mobility, so the subsamples shrink sharply in the later periods and no column estimates a treatment effect. The lower panel gives the person-months behind each column from 2023, when the columns first differ: the 2021 and 2022 columns rest on between 500 and 8{,}000 person-months a half-year against about 2.1 to 2.3 million in the 2023 column.\end{minipage}", r"\end{table}"]
+          r"\begin{minipage}{0.90\textwidth}\footnotesize\vspace{4pt}Each column restricts the occupation-classified event study, re-estimated by Poisson pseudo-maximum likelihood, to workers whose code comes from the stated register year; reference 2022H1, standard errors clustered by employer. Conditioning on code vintage conditions on how recently the register observed a worker, which depends on tenure, entry and mobility, so the subsamples shrink sharply in the later periods and no column estimates an effect of exposure. The lower panel gives the person-months behind each column from 2023, when the columns first differ: the 2021 and 2022 columns rest on between 500 and 8{,}000 person-months a half-year against about 2.1 to 2.3 million in the 2023 column.\end{minipage}", r"\end{table}"]
     (TABLES / "tableIV2_vintage.tex").write_text("\n".join(L) + "\n")
     print("  tableIV2_vintage.tex  (pairs 2022: "
           f"{mp[mp.year == 2022].n_pairs.sum():,}; person-months by vintage "
@@ -202,11 +202,11 @@ def t3():
     a = pd.read_csv(S45 / "asof_estimates.csv")
     rescored, keep_share = rescoring_artefact()
     L = [r"\begin{table}[ht!]", r"\centering", r"\footnotesize",
-         r"\caption{The as-of backtest: what the register's lag alone "
-         r"produces in years where completed-vintage codes are available.}",
+         r"\caption{Codes available at the time: what the register's lag alone "
+         r"produces in years for which the completed codes are known.}",
          r"\label{tab:iv_backtest}",
          r"\begin{tabular}{lccc}", r"\toprule",
-         r"Register truncated at & Completed-vintage codes & As-of codes & "
+         r"Register truncated at & Completed codes & Codes available at the time & "
          r"Difference \\",
          r"\midrule"]
     for t in sorted(a.trunc.unique()):
@@ -216,33 +216,33 @@ def t3():
                  f"${af.gamma2:+.4f}$ ({af.se2:.4f}) & "
                  f"$\\mathbf{{{af.gamma2 - tr.gamma2:+.4f}}}$ \\\\")
         print(f"   T={t}: true {tr.gamma2:+.4f}  asof {af.gamma2:+.4f}  "
-              f"artefact {af.gamma2 - tr.gamma2:+.4f}")
+              f"artifact {af.gamma2 - tr.gamma2:+.4f}")
     L += [r"\bottomrule", r"\end{tabular}",
           r"\begin{minipage}{0.90\textwidth}\footnotesize\vspace{4pt}"
           r"The coefficient is the occupation-classified design's $\hat\gamma_2$ on "
-          r"2019--2023, years in which the completed register vintages are "
-          r"available. The as-of arm also loses workers the truncated "
-          r"register cannot code, so the difference combines coding and "
-          r"sample inclusion. The as-of column re-runs it having truncated "
-          r"the register at the stated year and rebuilt the coding cascade "
-          r"as it would have been, which imposes on those years exactly the "
-          r"staleness that 2024--25 inherit. \textbf{The difference is the "
-          r"gap between the two columns, not the as-of coefficient.} At the "
+          r"2019--2023, years in which the completed register is available. "
+          r"The second column re-estimates it after truncating the register "
+          r"at the stated year and rebuilding the fallback to earlier registers "
+          r"as it would then have been, which imposes on those years the "
+          r"staleness that 2024--25 inherit. That version also loses the "
+          r"workers the truncated register cannot code, so the difference "
+          r"combines re-coding and sample inclusion. The difference is the "
+          r"gap between the two columns. At the "
           r"2021 truncation the lag moves an estimate of $+0.019$, "
-          r"indistinguishable from zero, to $-0.288$; the difference is "
-          r"$-0.307$. A design of that kind returns about $-0.17$ on these "
-          r"data, so the lag alone can produce more than the whole of it. "
+          r"indistinguishable from zero, to $-0.288$, a difference of "
+          r"$-0.307$. On the real years the design returns about $-0.17$, "
+          r"so the lag alone can produce more than the whole of it. "
           r"The design the paper reports reads no occupation file after the "
           r"2019 vintage, and its employment counts need no current code. "
-          r"Its own 2019 codes are not all fresh: restricting the score to "
+          r"Restricting its score to "
           r"codes whose recorded observation year is 2019 moves its "
-          r"adoption step at 22--25 by "
-          f"${rescored:+.3f}$, and {100 * keep_share:.1f} per cent of "
+          r"estimate at 22--25 by "
+          f"${rescored:+.3f}$, and {100 * keep_share:.1f} percent of "
           r"employers keep their quartile."
           r"\end{minipage}", r"\end{table}"]
     (TABLES / "tableIV3_backtest.tex").write_text("\n".join(L) + "\n")
     print(f"  tableIV3_backtest.tex  (vintage restriction {rescored:+.4f}, "
-          f"{100 * keep_share:.1f} per cent keep their quartile)")
+          f"{100 * keep_share:.1f} percent keep their quartile)")
 
 
 def main() -> int:

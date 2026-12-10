@@ -148,7 +148,7 @@ def main() -> int:
     tex += rows
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"Per cent of employer-declaration person-months. A worker enters the employment panel only if a birth year and a sex can be read from the 2023, 2021 or 2019 individual register; the table reports the complement. Quartiles are the employer's 2019 occupation-mix exposure quartile, and person-months at employers the 2019 score book does not score are outside the two quartile columns but inside the first. 2019 is the first year of the employer declarations and its gap takes the opposite sign, so the pre-period averages quoted in the text run from 2020; 2025 covers the first half of the year. The employer declaration carries no age of its own, so the share cannot be broken down by age band.",
+            r"Percent of employer-declaration person-months. A worker enters the employment panel only if a birth year and a sex can be read from the 2023, 2021 or 2019 individual register; the table reports the complement. Quartiles are the employer's 2019 occupation-mix exposure quartile, and person-months at employers the 2019 score book does not score are outside the two quartile columns but inside the first. 2019 is the first year of the employer declarations and its gap takes the opposite sign, so the pre-period averages quoted in the text run from 2020; 2025 covers the first half of the year. The employer declaration carries no age of its own, so the share cannot be broken down by age band.",
             r"\end{minipage}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

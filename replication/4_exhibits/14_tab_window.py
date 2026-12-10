@@ -175,9 +175,9 @@ def main() -> int:
     print(f"  {'Employers':44s} {counts}")
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption[The period coefficients of Equation (2)]{The period "
-           r"coefficients of Equation~(2), each period against January 2021 "
-           r"to March 2022, and the headline $\tau$.}",
+           r"\caption[The period coefficients of Equation (1) of the paper]{The period "
+           r"coefficients of Equation~(1) of the paper, each period against January 2021 "
+           r"to March 2022, and the later period against the interim period.}",
            r"\label{tab:window}", r"\footnotesize",
            r"\begin{tabular}{@{}lcc@{}}", r"\toprule",
            "Term & " + " & ".join(b.replace("-", "--") for b in BANDS)
@@ -186,7 +186,7 @@ def main() -> int:
     tex += rows
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.88\textwidth}\footnotesize\vspace{4pt}",
-            r"Poisson with employer-by-month, employer-by-age and month-by-age effects and the calendar-quarter terms; exposure is the employer's 2019 occupation mix; standard errors clustered by employer. The three period indicators are mutually exclusive, so each row is a level against January 2021 to March 2022. The cumulative parameterisation of Table~\ref{tab:headline_components} describes the same fitted means. The fourth row is the headline of Table~1 of the paper. Each band is fitted on its own panel. $^{*}$ $p<0.05$.",
+            r"Poisson with employer-by-month, employer-by-age and month-by-age effects and the calendar-quarter terms; exposure is the employer's 2019 occupation mix; standard errors clustered by employer. The three period indicators are mutually exclusive, so each row is a level against January 2021 to March 2022. The cumulative parameterization of Table~\ref{tab:headline_components} describes the same fitted means. In the notation of the paper, $b_R$, $b_I$, $b_L$ and $\tau$ are $\beta_R$, $\beta_I$, $\beta_L$ and $\beta_L-\beta_I$, and the third and fourth rows are the two comparisons of Table~1 of the paper. Each band is fitted on its own panel. $^{*}$ $p<0.05$.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

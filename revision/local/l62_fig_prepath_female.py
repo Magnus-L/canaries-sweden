@@ -91,10 +91,10 @@ def main(export_dir: Path) -> int:
             continue
         ax.plot([xs[i], xs[i]], [c - 1.96 * se_i, c + 1.96 * se_i],
                 color=MID, lw=2.6, alpha=0.6, zorder=2,
-                label="95 per cent, industry-clustered" if i == 0 else None)
+                label="95 percent, industry-clustered" if i == 0 else None)
         ax.plot([xs[i], xs[i]], [c - 1.96 * se_e, c + 1.96 * se_e],
                 color=DARK, lw=1.2, zorder=3,
-                label="95 per cent, employer-clustered" if i == 0 else None)
+                label="95 percent, employer-clustered" if i == 0 else None)
         ax.plot(xs[i], c, "o", ms=6, mfc=DARK, mec=DARK, zorder=4)
     ax.plot(xs, [float(emp.loc[q, "coef"]) for q in QUARTERS], "-",
             color=DARK, lw=1.0, zorder=1)
@@ -105,8 +105,13 @@ def main(export_dir: Path) -> int:
             va="top", fontsize=8, color=MID)
     ax.set_xticks(xs)
     ax.set_xticklabels([q.replace("Q", "\nQ") for q in QUARTERS], fontsize=9)
-    ax.set_ylabel("Young women minus young men, exposed employers,\n"
-                  "log points relative to 2022Q1", fontsize=9.5)
+    # The plotted term is young x exposed x female: young women minus young
+    # men, each relative to older colleagues at the same employer, at
+    # top-quartile against other employers (beta^W - beta^M in the paper).
+    ax.set_ylabel(r"$\beta^W-\beta^M$ at 22–25, log points, 2022Q1 = 0:"
+                  "\nyoung women minus young men, each relative"
+                  "\nto older colleagues, top quartile against the rest",
+                  fontsize=9)
     ax.legend(frameon=False, fontsize=8.5, loc="lower left")
     ax.text(0.99, 0.02, f"{n_firms:,} employers; no calendar terms",
             transform=ax.transAxes, ha="right", va="bottom", fontsize=8,

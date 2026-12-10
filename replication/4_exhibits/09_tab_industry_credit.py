@@ -311,12 +311,12 @@ def main() -> int:
     rows_a = [row(r"$\tau$, baseline on the same employers", "tau_base", a),
               row(r"$\tau$ with industry $\times$ age $\times$ month",
                   "tau_ind", a),
-              plain(r"Retained, $\tau$ (per cent)",
+              plain(r"Retained, $\tau$ (percent)",
                     [f"{a[band]['kept_tau']:.0f}" for band in BANDS]),
               row("Step from the tightening months, baseline", "base", a),
               row(r"Step from the tightening months, with industry $\times$ "
                   r"age $\times$ month", "ind", a),
-              plain("Retained, step (per cent)",
+              plain("Retained, step (percent)",
                     [f"{a[band]['kept']:.0f}" for band in BANDS]),
               plain("Employers",
                     [thousands(a[band]["n_firms"]) for band in BANDS]),
@@ -326,7 +326,7 @@ def main() -> int:
         verdict = "SURVIVES" if a[band]["kept_tau"] >= 50 else "DOES NOT SURVIVE"
         print(f"      {band}: industry retains {a[band]['kept_tau']:.0f} per "
               f"cent of tau ({a[band]['kept']:.0f} of the step), {verdict} "
-              f"the 50 per cent rule")
+              f"the 50 percent rule")
 
     print("  Panel B. The credit channel")
     rows_b = [row("Baseline on this sample", "same", b),
@@ -336,21 +336,22 @@ def main() -> int:
               row("Step at January 2024 averaged over the halves", "avg", b),
               row(r"Leverage $\times$ young, all employers in the sample",
                   "lev", b),
-              plain("Retained, averaged step over baseline (per cent)",
+              plain("Retained, averaged step over baseline (percent)",
                     [f"{b[band]['kept']:.0f}" for band in BANDS])]
     for band in BANDS:
         verdict = "NOT A CREDIT EFFECT" if b[band]["kept"] >= 80 else "MONETARY"
         print(f"      {band}: the averaged step keeps {b[band]['kept']:.0f} "
-              f"per cent of the same-sample baseline, {verdict}; the "
+              f"percent of the same-sample baseline, {verdict}; the "
               f"unaveraged step of the less leveraged half keeps "
-              f"{b[band]['kept_expo']:.0f} per cent, which is the "
-              f"{b[band]['said_pct']} per cent 83_summary.txt reports")
+              f"{b[band]['kept_expo']:.0f} percent, which is the "
+              f"{b[band]['said_pct']} percent 83_summary.txt reports")
 
     tex = [r"\begin{table}[ht!]", r"\centering",
            r"\caption{An industry-specific age shock and the credit channel as "
-           r"rival explanations for the decline of the young inside exposed "
+           r"rival explanations for the fall in the young-to-older ratio inside exposed "
            r"employers.}",
            r"\label{tab:industry_credit}", r"\footnotesize",
+           r"\begin{adjustbox}{max width=\textwidth}",
            r"\begin{tabular}{lcc}", r"\toprule",
            r" & 22--25 & 26--30 \\", r"\midrule",
            r"\multicolumn{3}{l}{\textit{Panel A. An industry-specific age "
@@ -361,9 +362,9 @@ def main() -> int:
             r"employers with a 2019 balance sheet}} \\"]
     tex += rows_b
     tex += [
-        r"\bottomrule", r"\end{tabular}",
+        r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}",
         r"\begin{minipage}{0.9\textwidth}\footnotesize\vspace{4pt}",
-        r"Poisson with the paper's three fixed effects, exposure the employer's 2019 occupation mix, clustered by employer. Panel~A carries the interim and calendar-quarter terms of Equation~(2), so both $\tau$ and the step from the tightening months are reported. Panel~B carries neither: its step is at January 2024 against the April 2022 to December 2023 average, without the calendar cycle removed, so each row reads against the baseline in its own panel. Panel~A: industry is the employer's three-digit NACE in 2019 (under 2 per cent coded from another year), interacted with age band and month, on the employers that carry a code. Panel~B: leverage is one minus equity over assets on the 2019 balance sheet, split at the median, for the limited companies that file one (85 per cent of each panel); the averaged step is the first plus half the second credit row. $^{*}$ $p<0.05$.",
+        r"Poisson with the paper's three fixed effects, exposure the employer's 2019 occupation mix, clustered by employer. Panel~A carries the interim and calendar-quarter terms of Equation~(1) of the paper, so both $\tau$ ($\beta_L-\beta_I$ in the notation of the paper) and the step from the tightening months ($\beta_L-\beta_R$) are reported. Panel~B carries neither: its step is at January 2024 against the April 2022 to December 2023 average, without the calendar cycle removed, so each row reads against the baseline in its own panel. Panel~A: industry is the employer's three-digit NACE in 2019 (under 2 percent coded from another year), interacted with age band and month, on the employers that carry a code. Panel~B: leverage is one minus equity over assets on the 2019 balance sheet, split at the median, for the limited companies that file one (85 percent of each panel); the averaged step is the first plus half the second credit row. $^{*}$ $p<0.05$.",
         r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

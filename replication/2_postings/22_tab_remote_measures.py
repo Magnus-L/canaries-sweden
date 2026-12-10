@@ -167,7 +167,7 @@ def main():
     n_c = int(pick(l50h, **ent, spec="iii_LS_joint", term="post_x_z_ai").n_obs)
     n_c_h = int(pick(l52h, **ent, spec="iii_LS_joint", term="post_x_z_ai").n_obs)
     if n_a != n_a_h or n_b != n_b_h or n_c != n_c_h:
-        raise SystemExit("  the two realised measures do not run on the same cells")
+        raise SystemExit("  the two realized measures do not run on the same cells")
 
     rec = []
     for panel, label, a, b, c in rows:
@@ -192,12 +192,12 @@ def main():
     n_obs = {"A": (f"{int(dn.loc['All'].n_obs):,}", f"{n_a:,}", f"{n_a_h:,}", "Occupation-months"),
              "B": ("", f"{n_b:,}", f"{n_b_h:,}", "Employers"),
              "C": ("", f"{n_c:,}", f"{n_c_h:,}", "Occupation-months")}
-    L = [r"\begin{table}[ht!]", r"\centering",
+    L = [r"\begin{table}[tp]", r"\centering",
          r"\caption{AI exposure and three measures of remote work on the posting margin}",
-         r"\label{tab:remote_measures}", r"\footnotesize", r"\setlength{\tabcolsep}{4pt}",
+         r"\label{tab:remote_measures}", r"\footnotesize", r"\setlength{\tabcolsep}{3.75pt}",  # 3.75pt: "realized" is wider than "realised"
          r"\renewcommand{\arraystretch}{0.92}", r"\begin{tabular}{lccc}", r"\toprule",
          r" & Dingel and Neiman & Platsbanken & Hansen et al. \\",
-         r" & (feasible) & (realised, Sweden) & (realised, US) \\",
+         r" & (feasible) & (realized, Sweden) & (realized, US) \\",
          r" & (1) & (2) & (3) \\", r"\midrule",
          rf"Correlation with AI exposure & {corr['dn']:.2f} & {corr['pb']:.2f} & {corr['h']:.2f} \\"]
     for panel in ("A", "B", "C"):
@@ -217,13 +217,13 @@ def main():
            r"clustered by occupation (panels A and C) or employer (panel B). "
            r"Column (1): the \citet{dingel2020many} teleworkability classification, a measure of "
            r"feasibility, split at its median as in Figure~\ref{fig:posting_rivals}(b), with "
-           r"Equation~(1) estimated in each half. Column (2): the share of an occupation's "
+           r"Equation~(\ref{eq:postings}) estimated in each half. Column (2): the share of an occupation's "
            r"advertisements in 2021 and 2022 that offer remote or hybrid work, read from the "
            r"advertisement text. Column (3): the same share in United States postings "
            r"\citep{hansen2023remote}, the source \citet{lambert2026brokenladder} use, which pools four countries, "
            r"crosswalked to SSYK. Correlations are across the 369 occupations, weighted by 2024 "
            r"employment. Panels A and C follow Lambert and Schindler: one post-launch dummy "
-           r"interacted with each standardised score, alone and together, with occupation and "
+           r"interacted with each standardized score, alone and together, with occupation and "
            r"month effects. Panel B is the design of Section~\ref{sec:firm_design}, with each "
            r"employer's cells cut by the top quartile of AI exposure and of remote work. Its "
            r"employer split, possible only in column (2), separates employers by whether any of "

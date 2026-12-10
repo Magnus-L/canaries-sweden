@@ -190,7 +190,7 @@ def main() -> int:
          "Employs 22--25 and another band",
          one_firm_count(S85 / "occ_route_split65.csv",
                         "the seven-band split")),
-        ("Age profile, eight bands (Figure~2)",
+        (r"Age profile, eight bands (Figure~\ref{fig:age_profile})",
          "Employs 22--25 and another band",
          one_firm_count(S95 / "pension_reference.csv",
                         "the eight-band profile", part="P", spec="p8_tau")),
@@ -209,7 +209,7 @@ def main() -> int:
                  f"\\multicolumn{{2}}{{l}}{{{rule}}} & {n:,} \\\\")
         print(f"  {label:58s} {rule:34s} {n:>9,}")
 
-    note = r"The panel is balanced over employers, age bands and months and zero-filled. ``Zero throughout'' counts employer-band cells with no employment in any month; the employer-by-age effect predicts them perfectly, so they are dropped before estimation at no cost to any coefficient. ``Retained'' is what remains, and ``Estimated'' the cells at employers with a 2019 exposure score. Flows are estimated at 22--25 only. Panel~B gives the employers in each comparison's own panel. The headline compares each young band with the older bands pooled; the age profiles compare every band with 41--49, the seven-band panel splitting the band aged 50 and over at 65."
+    note = r"The panel is balanced over employers, age bands and months and zero-filled. ``Zero throughout'' counts employer-band cells with no employment in any month; the employer-by-age effect predicts them perfectly, so they are dropped before estimation at no cost to any coefficient. ``Retained'' is what remains, and ``Estimated'' the cells at employers with a 2019 exposure score. Flows are estimated at 22--25 only. Panel~B gives the employers in each comparison's own panel. Table~1 of the paper (the Headline rows) compares each young band with the older bands pooled; the age profiles compare every band with 41--49, the seven-band panel splitting the band aged 50 and over at 65."
     L += [r"\bottomrule", r"\end{tabular}",
           r"\begin{minipage}{0.95\textwidth}\footnotesize\vspace{4pt}" + note,
           r"\end{minipage}", r"\end{table}"]

@@ -137,7 +137,7 @@ def write_tex(res: pd.DataFrame):
     L.append("Observations" + "".join(f" & \\multicolumn{{3}}{{c}}{{{get(s, m, 'base')['n_obs']:,}}}"
                                       for s, m in cols) + r" \\")
     L += [r"\hline\hline", r"\end{tabular}}",
-          r"\par\smallskip\parbox{\linewidth}{\scriptsize \textit{Notes:} Equation~(1) on ln postings, "
+          r"\par\smallskip\parbox{\linewidth}{\scriptsize \textit{Notes:} Equation~(\ref{eq:postings}) on ln postings, "
           r"occupation-by-month cells with at least one advertisement. High is the top quartile of the "
           r"respective measure across all occupations it scores; it is not re-cut on the common sample. The "
           r"common sample keeps the 341 occupations observed in the posting data and scored by both measures. "

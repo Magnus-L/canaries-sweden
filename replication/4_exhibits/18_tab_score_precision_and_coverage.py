@@ -133,19 +133,19 @@ def coverage() -> None:
                     r"Employers moving quartile against "
                     r"four-digits-where-usable (\%)"),
                    ("spearman_uniform3_mixed43",
-                    r"\quad rank correlation of the two firm scores"),
+                    r"\quad rank correlation of the two employer scores"),
                    ("quartile_changed_vs_four_only",
                     r"Employers moving quartile against four-digits-only "
                     r"(\%)"),
                    ("spearman_uniform3_four_only",
-                    r"\quad rank correlation of the two firm scores")):
+                    r"\quad rank correlation of the two employer scores")):
         if m not in arm.index:
             continue
         r = arm.loc[m]
         v = (f"{float(r['share']) * 100:.1f}" if "quartile" in m
              else f"{float(r['value']):+.3f}")
         tex.append(f"\\multicolumn{{4}}{{l}}{{{lab}}} & {v} \\\\")
-    note = r"Incumbents are the employees aged 31 to 69 on the employer's 2019 payroll, the workers the score averages over. A code is taken from the 2019 register and otherwise from 2018 back to 2015, the carry-back column; 2.5 per cent of resolved codes come from those earlier years, and none from a later file. The average employer draws 7.4 per cent of its codes from them, because small employers depend more on the older files. Scored is the share the DAIOE index can price. Every incumbent is scored from the three-digit book, and the last block reports what scoring at four digits changes."
+    note = r"Incumbents are the employees aged 31 to 69 on the employer's 2019 payroll, the workers the score averages over. A code is taken from the 2019 register and otherwise from 2018 back to 2015, the carry-back column; 2.5 percent of resolved codes come from those earlier years, and none from a later file. The average employer draws 7.4 percent of its codes from them, because small employers depend more on the older files. Scored is the share the DAIOE index can price. Every incumbent is scored from the three-digit book, and the last block reports what scoring at four digits changes."
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
             note, r"\end{minipage}", r"\end{table}"]
@@ -188,12 +188,12 @@ def size_reliability() -> None:
                              f"is not Table 1's {want}; nothing is written")
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption[The precision of a firm score, and what it does to the "
-           r"estimates]{The precision of a firm score averaged over its "
+           r"\caption[The precision of an employer score, and what it does to the "
+           r"estimates]{The precision of an employer score averaged over its "
            r"incumbents, and what it does to the estimates}",
            r"\label{tab:size_reliability}", r"\footnotesize",
            r"\begin{tabular}{lrr}", r"\toprule",
-           r"\multicolumn{3}{l}{\textit{Panel A. Reliability of the firm "
+           r"\multicolumn{3}{l}{\textit{Panel A. Reliability of the employer "
            r"score}} \\",
            r" & Incumbents & Reliability \\", r"\midrule"]
     for _, r in q.iterrows():
@@ -234,7 +234,7 @@ def size_reliability() -> None:
         tex.append(f"\\quad employers in the panel & {cells[0]} & "
                    f"{cells[1]} \\\\")
         print(f"  {spec:10s} tau " + "  ".join(f"{c:+.4f} ({se:.4f})" for c, se in taus))
-    note = r"Panel~A: reliability is the share of the variance in the firm score that is signal rather than sampling noise, $\lambda(n) = \sigma^2_B / (\sigma^2_B + \sigma^2_W / n)$ for an employer scored from $n$ incumbents, with the between-employer variance netted of its own sampling noise; it rises with the number of incumbents behind the score and is reported, not used to correct any estimate, since the measurement error is not classical. Panel~B: $\tau$ and the step from the tightening months of Equation~(2), clustered by employer, with the national exposure quartile carried into every arm unchanged. The size groups split at four incumbents, because the incumbent count is too skewed for thirds."
+    note = r"Panel~A: reliability is the share of the variance in the employer score that is signal rather than sampling noise, $\lambda(n) = \sigma^2_B / (\sigma^2_B + \sigma^2_W / n)$ for an employer scored from $n$ incumbents, with the between-employer variance netted of its own sampling noise; it rises with the number of incumbents behind the score and is reported, not used to correct any estimate, since the measurement error is not classical. Panel~B: $\tau$ ($\beta_L-\beta_I$ in the notation of the paper) and the step from the tightening months ($\beta_L-\beta_R$) of Equation~(1) of the paper, clustered by employer, with the national exposure quartile carried into every split unchanged. The size groups split at four incumbents, because the incumbent count is too skewed for thirds."
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
             note, r"\end{minipage}", r"\end{table}"]

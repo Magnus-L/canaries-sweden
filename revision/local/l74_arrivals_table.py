@@ -48,7 +48,7 @@ def main() -> None:
             " & Estimate (SE) & Mean before \\\\\n\\midrule\n" + "\n".join(A) +
             "\n\\bottomrule\n\\end{tabular}\n\n\\medskip\n"
             "\\begin{tabular}{@{}lcccc@{}}\n"
-            "\\multicolumn{5}{@{}l}{\\textit{B. September 2022, per cent}} \\\\\n"
+            "\\multicolumn{5}{@{}l}{\\textit{B. September 2022, percent}} \\\\\n"
             " & Women, most & Women, other & Men, most & Men, other \\\\\n"
             " & exposed & employers & exposed & employers \\\\\n\\midrule\n" + "\n".join(B) +
             "\n\\bottomrule\n\\end{tabular}\n")

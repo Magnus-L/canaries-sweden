@@ -197,7 +197,7 @@ def main() -> int:
         cols[part] = dict(gate=gate, m=100 * m_star, needed=needed, ratio=ratio,
                           band_share=100 * y / a_later, x_all=x_all, pm_all=pm_all,
                           x_diff=x_diff, pm_diff=pm_diff)
-        print(f"  {part}: tau {gate[0]:+.4f} ({gate[1]:.4f}); m* {100 * m_star:.1f} per cent, "
+        print(f"  {part}: tau {gate[0]:+.4f} ({gate[1]:.4f}); m* {100 * m_star:.1f} percent, "
               f"{needed:,.0f} person-months, {ratio:.2f} of the unlinked; band share "
               f"{100 * y / a_later:.1f}; X_all {x_all[0]:+.4f} ({x_all[1]:.4f}); "
               f"X_diff {x_diff[0]:+.4f} ({x_diff[1]:.4f})")
@@ -211,12 +211,12 @@ def main() -> int:
         r" & & & Ages 22--25 & Young women minus young men \\", r"\midrule",
         r"$\tau$ as estimated & & & " + two(lambda c: e(c["gate"])) + r" \\",
         r"Proportional increase in the young band's later-period counts at top-quartile employers that sets $\tau$ to zero & & & "
-        + two(lambda c: f"{c['m']:.1f} per cent") + r" \\",
+        + two(lambda c: f"{c['m']:.1f} percent") + r" \\",
         r"\quad in person-months & & & " + two(lambda c: thousands(c["needed"])) + r" \\",
         r"\quad as a share of all unlinked person-months at those employers in the later period, any age & & & "
         + two(lambda c: f"{c['ratio']:.2f}") + r" \\",
         r"The band's own share of declared person-months at those employers & & & "
-        + two(lambda c: f"{c['band_share']:.1f} per cent") + r" \\",
+        + two(lambda c: f"{c['band_share']:.1f} percent") + r" \\",
         r"$\tau$ with every unlinked person-month at top-quartile employers added to the band & & & "
         + two(lambda c: e(c["x_all"])) + r" \\",
         r"\quad person-months added & & & " + two(lambda c: thousands(c["pm_all"])) + r" \\",
@@ -225,8 +225,8 @@ def main() -> int:
         r"\quad person-months added & & & " + two(lambda c: thousands(c["pm_diff"])) + r" \\",
     ]
 
-    tex = [r"\begin{tabular}{lcccc}", r"\toprule",
-           r"\multicolumn{5}{l}{\emph{Panel A. Payslips whose worker reaches none of the three registers, per cent of declared person-months, headline employers}} \\",
+    tex = [r"\begin{tabular}{>{\raggedright\arraybackslash}p{0.34\textwidth}cccc}", r"\toprule",
+           r"\multicolumn{5}{l}{\emph{Panel A. Unlinked payslips, percent of declared person-months, headline employers}} \\",
            " & " + " & ".join(lab for _, lab in PERIODS) + r" \\", r"\midrule"]
     tex += rows_a
     tex += [r"\midrule",
@@ -234,7 +234,7 @@ def main() -> int:
     tex += rows_b
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"Panel~A: the " + thousands(n_emp) + r" employers of the headline panel at 22--25; declared person-months of every age in the employer declarations; a worker is unlinked when no birth year and sex can be read from the 2023, 2021 or 2019 individual register, which includes workers first registered in Sweden after 2023. Panel~B: the tipping point is found by scaling the later-period counts of the band at top-quartile employers by a common factor until $\tau$ is zero, verified by a refit at that factor ($\tau = -0.0000$). The allocations add unlinked person-months to the band's cell at the employer and month that declared them, in the interim and later periods as they occur, and leave every other cell as observed; the second allocation adds only the later-period person-months in excess of what each employer's own interim unlinked rate implies, where there is an excess. For the female differential the additions go to young women. The declaration carries no age, so these are counterfactuals on the counts, not a model of who the unlinked workers are, and the tipping point is not a bound. Standard errors clustered by employer.",
+            r"Panel~A: the " + thousands(n_emp) + r" employers of Table~1 of the paper at 22--25 (headline employers); declared person-months of every age in the employer declarations; a worker is unlinked when no birth year and sex can be read from the 2023, 2021 or 2019 individual register, which includes workers first registered in Sweden after 2023. Panel~B: the tipping point is found by scaling the later-period counts of the band at top-quartile employers by a common factor until $\tau$ is zero, verified by a refit at that factor ($\tau = -0.0000$). The allocations add unlinked person-months to the band's cell at the employer and month that declared them, in the interim and later periods as they occur, and leave every other cell as observed; the second allocation adds only the later-period person-months in excess of what each employer's own interim unlinked rate implies, where there is an excess. In the notation of the paper, $\tau$ is $\beta_L-\beta_I$, and the second column is the difference between young women and young men, $\beta^W-\beta^M$, for which the additions go to young women. The declaration carries no age, so these are counterfactuals on the counts, not a model of who the unlinked workers are, and the tipping point is not a bound. Standard errors clustered by employer.",
             r"\end{minipage}"]
     TABLES.mkdir(parents=True, exist_ok=True)
     out = TABLES / "tableA_unlinked.tex"

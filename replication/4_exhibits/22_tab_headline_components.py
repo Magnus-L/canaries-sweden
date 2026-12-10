@@ -246,7 +246,7 @@ def main() -> int:
             print("  " + r[:110])
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption{Components behind the headline: steps from the "
+           r"\caption{Components behind the comparisons of Table~1: steps from the "
            r"tightening months, drift, the age profile, flows and the sexes}",
            r"\label{tab:headline_components}", r"\footnotesize",
            r"\setlength{\tabcolsep}{4pt}",
@@ -255,7 +255,7 @@ def main() -> int:
     tex += rows
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"Poisson with the effects and calendar terms of Equation~(2), exposure the employer's 2019 occupation mix, clustered by employer and, in the second column, by three-digit industry. Panels A, D and E report the cumulative parameterisation, the step from April to November 2022 to January 2024 to June 2025, a different contrast from the headline $\tau$ of Table~1 of the paper; the period coefficients behind $\tau$ are in Table~\ref{tab:window}. The drift is a linear monthly trend. Hires and separations are relative counts, not hazards. The within-track row is the female differential estimated within each broad field of the worker's own education and weighted by young women's track shares (Table~\ref{tab:gender_split}).",
+            r"Poisson with the effects and calendar terms of Equation~(1) of the paper (Panel~E: Equation~(2)), exposure the employer's 2019 occupation mix, clustered by employer and, in the second column, by three-digit industry. Panels A, D and E report the cumulative parameterization, the step from April to November 2022 to January 2024 to June 2025: $\hat\gamma_2 = \beta_L-\beta_R$ in the notation of the paper, a different contrast from either comparison of Table~1 of the paper. In Panel~D, $\tau$ is $\beta_L-\beta_I$. The period coefficients are in Table~\ref{tab:window}. The drift is a linear monthly trend. Hires and separations are relative counts, not hazards. The within-track row is the difference between young women and young men, $\beta^W-\beta^M$, estimated within each broad field of the worker's own education and weighted by young women's track shares (Table~\ref{tab:gender_split}).",
             r"\end{minipage}", r"\end{table}"]
     TABLES.mkdir(parents=True, exist_ok=True)
     out = TABLES / "tableA_headline_components.tex"

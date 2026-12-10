@@ -135,21 +135,22 @@ def main() -> int:
     print(f"  every share, difference and count reproduces 104_summary.txt; tau movement on the shares {tau_move:+.4f}")
 
     pct = lambda x: f"{100 * x:.1f}"  # noqa: E731
+    dash = lambda b: b.replace("-", "--")  # noqa: E731  (LaTeX en dash in the row labels)
     rows_a = []
     for band in BANDS:
         for grp, lab in (("top", "top quartile"), ("rest", "other quartiles")):
-            rows_a.append(f"{band}, {lab} & " + " & ".join(pct(share(p, band, grp)) for p, _ in PERIODS) + r" \\")
+            rows_a.append(f"{dash(band)}, {lab} & " + " & ".join(pct(share(p, band, grp)) for p, _ in PERIODS) + r" \\")
     rows_b = []
     for band in ("22-25", "31-69"):
-        rows_b.append(f"{band} & " + " & ".join(f"${diffs[band][p]:+.2f}$" for p, _ in PERIODS)
+        rows_b.append(f"{dash(band)} & " + " & ".join(f"${diffs[band][p]:+.2f}$" for p, _ in PERIODS)
                       + f" & ${diffs[band]['later'] - diffs[band]['interim']:+.2f}$" + r" \\")
-    rows_c = [f"{band} & {p3[band]['share']:.2f} & {p3[band]['pension']:.1f} & {p3[band]['benefit']:.1f} & \\\\"
+    rows_c = [f"{dash(band)} & {p3[band]['share']:.2f} & {p3[band]['pension']:.1f} & {p3[band]['benefit']:.1f} & \\\\"
               for band in BANDS]
     rows_d = [f"{lab} & {pct(p4[grp]['share'])} & {p4[grp]['pension']:.1f} & {p4[grp]['benefit']:.1f} & {thousands(p4[grp]['n'])} \\\\"
               for grp, lab in (("top", "Top quartile"), ("rest", "Other quartiles"), ("all", "All scored employers"))]
 
     tex = [r"\begin{tabular}{lccccc}", r"\toprule",
-           r"\multicolumn{6}{l}{\emph{Panel A. Counted person-months with cash pay subject to employer contributions, per cent}} \\",
+           r"\multicolumn{6}{l}{\emph{Panel A. Counted person-months with cash pay subject to employer contributions, percent}} \\",
            " & " + " & ".join(lab for _, lab in PERIODS) + r" & \\", r"\midrule"]
     tex += rows_a
     tex += [r"\midrule",
@@ -158,17 +159,17 @@ def main() -> int:
     tex += rows_b
     tex += [r"\midrule",
             r"\multicolumn{6}{l}{\emph{Panel C. Counted person-months without cash pay, all employers and periods}} \\",
-            r" & Per cent of counted & With a pension amount, per cent & With a taxable benefit, per cent & & \\", r"\midrule"]
+            r" & Percent of counted & With a pension amount, percent & With a taxable benefit, percent & & \\", r"\midrule"]
     tex += rows_c
     tex += [r"\midrule",
             r"\multicolumn{6}{l}{\emph{Panel D. The 2019 scoring population: person-months aged 31--69 behind the employer score}} \\",
-            r" & With cash pay, per cent & Of the remainder: pension, per cent & benefit, per cent & Person-months & \\", r"\midrule"]
+            r" & With cash pay, percent & Of the remainder: pension, percent & benefit, percent & Person-months & \\", r"\midrule"]
     tex += rows_d
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.94\textwidth}\footnotesize\vspace{4pt}",
             r"A counted person-month is any distinct person for whom the employer files an individual declaration record in the month, with a birth year in the 2023, 2021 or 2019 individual register and an age of 22 to 69; cash pay is not required. Cash pay: the declaration's cash remuneration subject to employer contributions exceeds zero; pension: an occupational-pension amount is declared; benefit: a car or other taxable benefit is declared. Exposure groups by the paper's 2019 employer score; employers the score does not reach are in the row totals of Panel~C only. "
-            r"On these shares, counting cash-pay person-months alone would move $\hat\tau$ at 22--25 by the later-minus-interim, top-minus-rest change in the log share of the young band less that of the older bands, "
-            + f"${tau_move:+.4f}$" + r", about a quarter of its standard error and towards a larger decline; this is a calculation on the shares, not a refit.",
+            r"On these shares, counting cash-pay person-months alone would move $\hat\beta_L-\hat\beta_I$ at 22--25 by the later-minus-interim, top-minus-rest change in the log share of the young band less that of the older bands, "
+            + f"${tau_move:+.4f}$" + r", about a quarter of its standard error and toward a larger decline; this is a calculation on the shares, not a refit.",
             r"\end{minipage}"]
     TABLES.mkdir(parents=True, exist_ok=True)
     out = TABLES / "tableA_payment_rule.tex"

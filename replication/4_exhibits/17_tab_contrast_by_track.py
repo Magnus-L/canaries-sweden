@@ -204,7 +204,7 @@ def main() -> int:
                     float(d.loc[("all", "22-25"), "se"])).replace("$^{*}$", "")
     print(f"  panel {counts['all']:,} employers; all-worker {all_cell} against "
           f"{six_cell} on six bands; ICT {ict['women']:.1f} / {ict['men']:.1f} "
-          f"per cent")
+          f"percent")
 
     tex = [r"\begin{table}[ht!]", r"\centering",
            r"\caption{The young against 41--49 inside exposed firms after "
@@ -220,7 +220,7 @@ def main() -> int:
     tex += rows
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"A three-band panel (22--25, 26--30 and the reference 41--49) with employer-by-month, employer-by-age and month-by-age effects, one adoption, one Riksbank and three quarter-of-year terms per young band, exposure the employer's 2019 occupation mix, clustered by employer. Negative means the band declined relative to 41--49. Tracks as in Table~\ref{tab:gender_split}; ICT holds 2.9 per cent of exposed employers' young women and 6.8 per cent of their young men. $^{*}$ $p<0.05$.",
+            r"A three-band panel (22--25, 26--30 and the reference 41--49) with employer-by-month, employer-by-age and month-by-age effects, one adoption, one Riksbank and three quarter-of-year terms per young band, exposure the employer's 2019 occupation mix, clustered by employer. Negative means the band declined relative to 41--49. Tracks as in Table~\ref{tab:gender_split}; ICT holds 2.9 percent of exposed employers' young women and 6.8 percent of their young men. $^{*}$ $p<0.05$.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

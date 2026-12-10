@@ -202,7 +202,7 @@ def main() -> int:
           f"composition {composition:+.4f}, ratio {ratio:.3f}")
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption{The female differential at 22--25 within education tracks, "
+           r"\caption{The difference between young women and young men at 22--25 within education tracks, "
            r"and its weighted average.}",
            r"\label{tab:gender_split}", r"\scriptsize",
            # The track labels are long; a narrower column gap keeps the
@@ -222,7 +222,7 @@ def main() -> int:
             f"Ratio within / pooled & & {ratio:.2f}" + r" & & \\",
             r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.94\textwidth}\footnotesize\vspace{4pt}",
-            r"The sex specification of Equation~(2), with sex-specific employer-by-age and month-by-age effects, calendar cycle removed, clustered by employer, on all workers and within each broad track of the worker's own education (two-digit SUN 2020 fields, carried forward from 2023). Exposure is the employer's 2019 occupation mix; education only cuts the sample. Young men is the step from the tightening months; young women minus men is its female interaction. Weights are young women's track shares in top-quartile employers in 2023. $^{*}$ $p<0.05$.",
+            r"Equation~(2) of the paper, with sex-specific employer-by-age and month-by-age effects, calendar cycle removed, clustered by employer, on all workers and within each broad track of the worker's own education (two-digit SUN 2020 fields, carried forward from 2023). Exposure is the employer's 2019 occupation mix; education only cuts the sample. Young men is the step from the tightening months to the later period, $\beta^M_L-\beta^M_R$; young women minus men (the differential rows) is its female interaction, the same step for $\beta^W-\beta^M$. Weights are young women's track shares in top-quartile employers in 2023. $^{*}$ $p<0.05$.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

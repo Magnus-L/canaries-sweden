@@ -105,7 +105,7 @@ def main() -> int:
         return L
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption{Descriptive counterpart of the headline design: "
+           r"\caption{Descriptive counterpart of the design of Table~1: "
            r"employment and hiring by exposure quartile and age band, "
            r"January 2022 to December 2023 against the later period "
            r"(January 2024 to June 2025).}",
@@ -115,18 +115,18 @@ def main() -> int:
            r" & \multicolumn{4}{c}{Exposure quartile of the employer "
            r"(2019 occupation mix)} \\",
            r"\cmidrule(lr){2-5}"]
-    tex += block(a, "Panel A. Total monthly headcount, per cent change")
+    tex += block(a, "Panel A. Total monthly headcount, percent change")
     tex += [r"\addlinespace[6pt]"]
     tex += block(b, "Panel B. Mean headcount per populated employer-month, "
-                    "per cent change")
+                    "percent change")
     tex += [r"\addlinespace[6pt]"]
-    tex += block(c, "Panel C. Total monthly hires, per cent change")
+    tex += block(c, "Panel C. Total monthly hires, percent change")
     tex += [r"\addlinespace[6pt]"]
     tex += block(r, "Panel D. Monthly hire rate, January 2022 to December "
-                    "2023, per cent", fmt=lambda v: f"{v:.1f}")
+                    "2023, percent", fmt=lambda v: f"{v:.1f}")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"Per cent change in average monthly headcount or hires from January 2022 to December 2023 to January 2024 to June 2025, by the employer's exposure quartile; for example, $-8.5$ means that the monthly headcount aged 22--25 summed over top-quartile employers was 8.5 per cent lower in the later period. Panel~A: total headcount per month over every employer in the quartile, zeros included. Panel~B: mean headcount per employer-month with at least one worker in the band, which conditions on a populated cell. Panel~C: total hires per month, a hire being a worker present at an employer in a month and absent from it the month before. Panel~D: monthly hires as a percentage of monthly headcount over January 2022 to December 2023. No controls enter.",
+            r"Percent change in average monthly headcount or hires from January 2022 to December 2023 to January 2024 to June 2025, by the employer's exposure quartile; for example, $-8.5$ means that the monthly headcount aged 22--25 summed over top-quartile employers was 8.5 percent lower in the later period. Panel~A: total headcount per month over every employer in the quartile, zeros included. Panel~B: mean headcount per employer-month with at least one worker in the band, which conditions on a populated cell. Panel~C: total hires per month, a hire being a worker present at an employer in a month and absent from it the month before. Panel~D: monthly hires as a percentage of monthly headcount over January 2022 to December 2023. No controls enter.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

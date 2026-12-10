@@ -108,17 +108,18 @@ def main() -> int:
 
     tex = [r"\begin{table}[ht!]", r"\centering",
            r"\caption{The decline read off the quarterly path, on contrasts "
-           r"that do not depend on where the adoption window is judged to "
+           r"that do not depend on where the later period is judged to "
            r"begin.}",
            r"\label{tab:fixed_contrasts}", r"\footnotesize",
+           r"\begin{adjustbox}{max width=\textwidth}",
            r"\begin{tabular}{lcc}", r"\toprule",
            r"Contrast & Ages 22--25 & Ages 26--30 \\", r"\midrule"]
     for i, (label, _, _) in enumerate(CONTRASTS):
         tex.append(f"{label} & "
                    + " & ".join(cell(rows[b][i][1], rows[b][i][2])
                                 for b in BANDS) + r" \\")
-    tex += [r"\bottomrule", r"\end{tabular}",
-            r"\begin{minipage}{0.94\textwidth}\footnotesize\vspace{4pt}Linear combinations of the quarterly coefficients of Figure~3 of the paper, with standard errors from that fit's clustered covariance. The first two rows compare periods of equal length and identical calendar-quarter composition without using the January 2024 boundary; the third compares the quarters either side of that boundary, net of the estimated calendar terms. The first row is the boundary-free counterpart of the headline, weighting quarters equally where the pooled coefficient weights employer-months. $^{*}$ $p<0.05$.",
+    tex += [r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}",
+            r"\begin{minipage}{0.94\textwidth}\footnotesize\vspace{4pt}Linear combinations of the coefficients of a fit with one indicator per quarter from the launch onward, keeping the tightening and calendar terms (Section~\ref{sec:rebuilt_design}), with standard errors from that fit's clustered covariance. The first two rows compare periods of equal length and identical calendar-quarter composition without using the January 2024 boundary; the third compares the quarters either side of that boundary, net of the estimated calendar terms. The first row is the boundary-free counterpart of $\beta_L-\beta_I$, weighting quarters equally where the pooled coefficient weights employer-months. $^{*}$ $p<0.05$.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

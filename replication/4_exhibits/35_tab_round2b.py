@@ -55,8 +55,8 @@ def margins() -> list:
         return est(r.coef, r.se_industry), r.mean_outcome_pre
 
     L = []
-    for title, m in (("A. Headline window: September 2023 and 2024 against September 2022", a),
-                     ("B. Window of Table~1, column (2): September 2023 and 2024 against 2020 and 2021", b)):
+    for title, m in (("A. September 2023 and 2024 against September 2022", a),
+                     ("B. September 2023 and 2024 against September 2020 and 2021", b)):
         L.append(f"\\multicolumn{{6}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\")
         for y, lab in rows:
             cells, mean = [], np.nan
@@ -126,7 +126,7 @@ def account() -> list:
         if k == "new_h2_none":
             L.append("\\multicolumn{3}{@{}l}{\\textit{Leaving}} \\\\")
     L.append("\\addlinespace")
-    L.append("\\multicolumn{3}{@{}l}{\\textit{Growth of each stock, after minus before, per cent a year}} \\\\")
+    L.append("\\multicolumn{3}{@{}l}{\\textit{Growth of each stock, after minus before, percent a year}} \\\\")
     cells = {b: growth(OUT / f"round4_20261206-lane46/{d}/account.csv")
              for b, d in (("22-25", "output_115"), ("26-30", "output_115_2630"))}
     for sx in ("women", "men"):
@@ -145,7 +145,7 @@ def account() -> list:
 
 
 # ---------------------------------------------------------------- pay (116)
-VAR = {"payrel_h1": "Pay, per cent of the cohort mean (zeros kept)", "emp_h1": "Any pay, pp",
+VAR = {"payrel_h1": "Pay, percent of the cohort mean (zeros kept)", "emp_h1": "Any pay, pp",
        "epay_h1": "Pay level of the employer, log points", "dlog_h1": "Pay growth if paid both years, log points"}
 ORDER = ["payrel_h1", "emp_h1", "epay_h1", "dlog_h1"]
 
@@ -240,7 +240,7 @@ def graduates() -> list:
                                           for x in sm) + " \\\\")
     L += ["\\addlinespace",
           "\\multicolumn{5}{@{}l}{\\textit{B. Change in graduate outcomes against the 2019 cohort, per unit of field exposure}} \\\\"]
-    for o, lab in (("earn", "Earnings, per cent"), ("emp4", "Employed 4+ months, pp")):
+    for o, lab in (("earn", "Earnings, percent"), ("emp4", "Employed 4+ months, pp")):
         for y in (2023, 2024, 2025):
             cells = []
             for x in sm:
@@ -252,7 +252,7 @@ def graduates() -> list:
     L += ["\\addlinespace",
           "\\multicolumn{5}{@{}l}{\\textit{C. Women minus men, moves from less exposed into the most exposed employers, ages 22 to 25, persons a year}} \\\\",
           f"Change in the account & \\multicolumn{{4}}{{l}}{{{num(acc, 0)}}} \\\\",
-          f"\\quad of which graduates of the two previous years & \\multicolumn{{4}}{{l}}{{{num(grd, 0)} ({100 * grd / acc:.0f} per cent)}} \\\\"]
+          f"\\quad of which graduates of the two previous years & \\multicolumn{{4}}{{l}}{{{num(grd, 0)} ({100 * grd / acc:.0f} percent)}} \\\\"]
     body = ("\\begin{tabular}{@{}lcccc@{}}\n\\toprule\n"
             " & All & Women & Men & Women $-$ men \\\\\n\\midrule\n" + "\n".join(L)
             + "\n\\bottomrule\n\\end{tabular}\n")
