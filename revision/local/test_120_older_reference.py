@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-test_120_older_reference.py -- the dry run of script 120 (lanes 53a, 53b).
+test_120_older_reference.py -- the dry run of script 120 (lanes 55a, 55b).
 
 THE MECHANISMS PLANTED. 240 employers on the four DAIOE tiers (tier 3 the
 top quartile), six age bands, two sexes, January 2021 to June 2025, plus
@@ -126,7 +126,9 @@ except s120.GateFailed:
 check("P0: the gate STOPS against Table 1, and before any other fit",
       stopped and set(pd.DataFrame(s120.ROWS_P)["step"]) == {"P0"})
 R = rows_p()
-s120.GATE_P = {"22-25": {k: tuple(R.loc[("P0", "22-25", "31-69", k), ["coef", "se"]]) for k in ("post", "tau")}}
+check("P0: the export marks the missed gate's rows MISS",
+      set(pd.DataFrame(s120.ROWS_P)["gate"]) == {"MISS"})
+s120.GATE_P = {"22-25": {k: tuple(R.loc[("P0", "22-25", "31-69", k), ["coef", "se"]]) for k in ("post", "tau", "later_vs_reference")}}
 check("P0: the gate prints its arithmetic and says MISS", any("MISS" in g_ for g_ in s120.GATES))
 
 reset()
@@ -154,6 +156,9 @@ reset()
 s120.part_p(counts21, EXPO, s61, s78, j47)
 R = pd.DataFrame(s120.ROWS_P)
 Ri = rows_p()
+check("P: the gate column: P0, P1, P2 pass; P3 no gate",
+      dict(R.groupby("step")["gate"].agg(lambda s: "/".join(sorted(set(s)))))
+      == {"P0": "pass", "P1": "pass", "P2": "pass", "P3": "no gate"})
 check("P: all four steps ran and every gate passed",
       set(R["step"]) == {"P0", "P1", "P2", "P3"} and not s120.FAILURES
       and all("pass" in g_ for g_ in s120.GATES), "; ".join(s120.FAILURES))
@@ -194,6 +199,36 @@ check("P: the covariance of every fit is on disk under this script's names",
       all((s120.OUT / f"vcov_s120_{t_}_22_25.csv").exists()
           for t_ in ("p_gate", "p_r49", "p_r69_e49", "p_r50_e49")))
 
+# ---- P at 26-30 (the second band: its gate keys, tags and E49 count) ----
+s120.BANDS_P = ["26-30"]
+s120.GATE_P["26-30"] = fx.load("120_older_reference.py", "s120_fresh").GATE_P["26-30"]   # the shipped values
+for step_ in ("P0", "P1", "P2"):
+    reset()
+    try:
+        s120.part_p(counts21, EXPO, s61, s78, j47)
+        stopped = False
+    except s120.GateFailed:
+        stopped = True
+    R26 = rows_p()
+    if step_ == "P0":
+        s120.GATE_P["26-30"] = {k: tuple(R26.loc[("P0", "26-30", "31-69", k), ["coef", "se"]])
+                                for k in ("post", "tau", "later_vs_reference")}
+    else:
+        o_ = "31-49" if step_ == "P1" else "31-69"
+        s120.GATE_E49[("26-30", o_)] = tuple(R26.loc[(step_, "26-30", o_, "tau"), ["coef", "se"]])
+    check(f"P 26-30: the gate after {step_} stops against the shipped value", stopped)
+reset()
+s120.E49_FIRMS["26-30"] = 228
+s120.part_p(counts21, EXPO, s61, s78, j47)
+R26 = pd.DataFrame(s120.ROWS_P)
+check("P 26-30: four steps, every gate passed, the planted world reads no fall at 26-30 against 31-49",
+      set(R26["step"]) == {"P0", "P1", "P2", "P3"} and not s120.FAILURES
+      and abs(rows_p().loc[("P1", "26-30", "31-49", "later_vs_reference"), "coef"])
+      < 3 * rows_p().loc[("P1", "26-30", "31-49", "later_vs_reference"), "se"] + 0.02)
+check("P 26-30: the covariances are on disk under the 26-30 tags",
+      all((s120.OUT / f"vcov_s120_{t_}_26_30.csv").exists() for t_ in ("p_gate", "p_r49", "p_r69_e49", "p_r50_e49")))
+s120.BANDS_P = ["22-25", "26-30"]
+
 # ---- S ----------------------------------------------------------------
 reset()
 try:
@@ -204,7 +239,7 @@ except s120.GateFailed:
 check("S0: the sex gate STOPS against Table 1, before any other fit",
       stopped and set(pd.DataFrame(s120.ROWS_S)["step"]) == {"S0"})
 Q = rows_s()
-s120.GATE_S = {k: tuple(Q.loc[("S0", "31-69", "women minus men", k), ["coef", "se"]]) for k in ("post", "tau")}
+s120.GATE_S = {k: tuple(Q.loc[("S0", "31-69", "women minus men", k), ["coef", "se"]]) for k in ("post", "tau", "later_vs_reference")}
 check("47j's older bands are restored after the gate", list(j47.INCUMBENT_BANDS) == s120.OLDER["31-69"])
 
 reset()
@@ -257,22 +292,22 @@ check("an interim summary carries a FAILED line at the top, so a killed job is r
       (s120.OUT / "120_summary.txt").read_text().find("FAILED: run not finished") != -1)
 
 # ---- main(), both lanes ------------------------------------------------
-print("\n--- main(), lane 53a (P) ---")
+print("\n--- main(), lane 55a (P) ---")
 reset()
 s120.PARTS = "P"
 rc = s120.main()
 sys.stdout = _stdout
 summ = (s120.OUT / "120_summary.txt").read_text()
-check("lane 53a: exit 0, the summary prints part P, the RP verdict and FAILED: none",
+check("lane 55a: exit 0, the summary prints part P, the RP verdict and FAILED: none",
       rc == 0 and "P. EQUATION (1)" in summ and "RP:" in summ and "FAILED: none" in summ
       and "run not finished" not in summ, f"rc {rc}; {s120.FAILURES}")
-print("\n--- main(), lane 53b (S) ---")
+print("\n--- main(), lane 55b (S) ---")
 reset()
 s120.PARTS = "S"
 rc = s120.main()
 sys.stdout = _stdout
 summ = (s120.OUT / "120_summary.txt").read_text()
-check("lane 53b: exit 0, the summary prints part S, the RS verdict and FAILED: none",
+check("lane 55b: exit 0, the summary prints part S, the RS verdict and FAILED: none",
       rc == 0 and "S. EQUATION (2)" in summ and "RS:" in summ and "FAILED: none" in summ, f"rc {rc}; {s120.FAILURES}")
 print(summ)
 for n_ in ("older_reference.csv", "older_reference_sex.csv"):

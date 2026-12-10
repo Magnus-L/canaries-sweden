@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-120_older_reference.py -- lane 53: both comparisons of Table 1 with ages
+120_older_reference.py -- lane 55: both comparisons of Table 1 with ages
                           31-49 as the older group, pooled and by sex.
 
 ======================================================================
   RUNS IN MONA. Parts with CANARIES_120_PARTS (P pooled, S by sex) and
   the output folder with CANARIES_120_OUT; the two lane runners set both:
-    run_lane53a.py  part P -> output_120a  (Equation (1), 22-25 and 26-30)
-    run_lane53b.py  part S -> output_120b  (Equation (2), 22-25)
+    run_lane55a.py  part P -> output_120a  (Equation (1), 22-25 and 26-30)
+    run_lane55b.py  part S -> output_120b  (Equation (2), 22-25)
   NO SQL is expected: the inputs are September's caches (47L's
   L_counts_2021-2025, 67's L_counts_sex_2021-2025, 82's cascade and
   baseline). A missing sex cache is pulled through 67's query and cached,
@@ -64,9 +64,11 @@ age-and-sex (script 67's skeleton, script 78's term set):
   step, each with its standard error from the covariance.
 
 READ RULES, FIXED BEFORE THE RUN (printed at the start and in the summary)
-  GATES. P0 and S0 must reproduce Table 1 within 0.0005 on coefficient and
-  SE; P1 and P2 must reproduce lane 37a's E49 tau within 0.0005. A miss
-  stops that part; nothing from it is quoted.
+  GATES. P0 and S0 must reproduce the published fits within 0.0005 on
+  coefficient and SE: beta_L and tau (Table 1's two columns) and the later
+  step from the tightening months; P1 and P2 must reproduce lane 37a's E49
+  tau within 0.0005. A miss stops that part; the export marks the gated
+  rows pass or MISS (column "gate"), and nothing marked MISS is quoted.
   RP. THE LONG COMPARISON RESTS ON THE OLDEST WORKERS if, at 22-25, beta_L
   against 31-69 is negative and distinguishable from zero at five percent
   and beta_L against 31-49 is not. If both are, it does not. The summary
@@ -132,10 +134,17 @@ OLDER = {"31-69": ["31-34", "35-40", "41-49", "50+"],
          "31-49": ["31-34", "35-40", "41-49"],
          "50-69": ["50+"]}
 
-# Table 1 as submitted (EL67898R1): the P0 and S0 gates.
-GATE_P = {"22-25": {"post": (-0.0578, 0.0155), "tau": (-0.0399, 0.0102)},
-          "26-30": {"post": (-0.0482, 0.0104), "tau": (-0.0403, 0.0067)}}
-GATE_S = {"post": (-0.0858, 0.0142), "tau": (-0.0714, 0.0109)}
+# The P0 and S0 gates. "post" is the later step from the tightening months
+# (beta_L - beta_R; Table 1 of the R1 submission, OA Table A27); "tau" is
+# beta_L - beta_I and "later_vs_reference" is beta_L, the two columns of
+# Table 1 in main_2rev (lane 41a young_exposure.csv / gate_pooled.csv and
+# lane 41b gate_sex.csv, which hold them to six decimals).
+GATE_P = {"22-25": {"post": (-0.0578, 0.0155), "tau": (-0.0399, 0.0102),
+                    "later_vs_reference": (-0.041877, 0.018869)},
+          "26-30": {"post": (-0.0482, 0.0104), "tau": (-0.0403, 0.0067),
+                    "later_vs_reference": (-0.029849, 0.012305)}}
+GATE_S = {"post": (-0.0858, 0.0142), "tau": (-0.0714, 0.0109),
+          "later_vs_reference": (-0.091530, 0.016582)}
 # Lane 37a (script 95), pension_reference.csv, sample E49: the P1 and P2 gates.
 GATE_E49 = {("22-25", "31-49"): (-0.032548, 0.010083),
             ("22-25", "31-69"): (-0.040471, 0.010309),
@@ -167,15 +176,19 @@ class GateFailed(RuntimeError):
 
 READ_RULES = [
     "READ RULES, FIXED BEFORE THE RUN:",
-    "  GATES. P0 and S0 reproduce Table 1 within 0.0005 (coef and SE):",
-    "  22-25 later step -0.0578 (0.0155), tau -0.0399 (0.0102); 26-30",
-    "  -0.0482 (0.0104), -0.0403 (0.0067); female differential -0.0858",
-    "  (0.0142), tau -0.0714 (0.0109). P1 and P2 reproduce lane 37a's E49",
+    "  GATES. P0 and S0 reproduce the published fits within 0.0005 (coef and",
+    "  SE): beta_L (Table 1, column 1) 22-25 -0.0419 (0.0189), 26-30 -0.0298",
+    "  (0.0123), women minus men -0.0915 (0.0166); tau (column 2) 22-25",
+    "  -0.0399 (0.0102), 26-30 -0.0403 (0.0067), women minus men -0.0714",
+    "  (0.0109); and the later step from the tightening months (beta_L -",
+    "  beta_R, OA Table A27) -0.0578 (0.0155), -0.0482 (0.0104), -0.0858",
+    "  (0.0142). P1 and P2 reproduce lane 37a's E49",
     "  tau: 22-25 31-49 -0.0325 (0.0101), 31-69 -0.0405 (0.0103); 26-30",
     "  31-49 -0.0308 (0.0062), 31-69 -0.0407 (0.0068). A miss stops the part.",
-    "  RP. The long comparison rests on the oldest workers if, at 22-25,",
-    "  beta_L against 31-69 is negative and distinguishable from zero at",
-    "  five percent and against 31-49 it is not.",
+    "  RP. On E49 at 22-25: the long comparison RESTS ON THE OLDEST WORKERS",
+    "  if beta_L against 31-69 is negative and distinguishable from zero at",
+    "  five percent and against 31-49 it is not; it DOES NOT if both are;",
+    "  any other pattern settles nothing.",
     "  RS. The difference between young women and young men does not rest",
     "  on the oldest workers if women minus men against 31-49 is negative",
     "  and distinguishable from zero at five percent on beta_L AND on tau.",
@@ -301,10 +314,14 @@ def fit(b: pd.DataFrame, tag: str, terms: list, fes: tuple):
           f"{len(terms)} terms{mc.mem_line(' | ')}")
     t = time.time()
     try:
-        try:
-            (mc._r_workdir(OUT) / f"_rout_multi_s120_{tag}.csv").unlink(missing_ok=True)
-        except Exception:
-            pass
+        # results AND covariance left by an earlier, crashed run must not be
+        # read as this run's (R writes the covariance only if vcov() succeeds)
+        for stale in (f"_rout_multi_s120_{tag}.csv", f"_rout_multi_s120_{tag}_vcov.csv"):
+            try:
+                (mc._r_workdir(OUT) / stale).unlink(missing_ok=True)
+            except Exception:
+                pass
+        (OUT / f"vcov_s120_{tag}.csv").unlink(missing_ok=True)
         r = mc.run_fepois_multi(b, OUT, tag=f"s120_{tag}", terms=terms, fes=fes,
                                 cluster="employer_id")
     except BaseException as ex:
@@ -369,9 +386,12 @@ def save() -> None:
         floored(ROWS_S).to_csv(OUT / "older_reference_sex.csv", index=False)
 
 
-def gate(label: str, got: dict, want: dict) -> None:
+def gate(label: str, got: dict, want: dict, rows: list = None, step: str = None,
+         band: str = None) -> None:
     """Coefficient AND SE within GATE_TOL on every key; prints the
-    arithmetic either way and raises GateFailed on a miss."""
+    arithmetic either way and raises GateFailed on a miss. The rows of the
+    gated fit (rows, step, band) are marked pass or MISS in the export, so
+    the CSV alone shows which rows may be quoted."""
     bad = []
     for key, (wc, ws) in want.items():
         c, s = got.get(key, (np.nan, np.nan))
@@ -383,6 +403,11 @@ def gate(label: str, got: dict, want: dict) -> None:
         print(f"  GATE {line}")
         if not ok:
             bad.append(line)
+    if rows is not None:
+        for r in rows:
+            if r["step"] == step and (band is None or r["young_band"] == band):
+                r["gate"] = "MISS" if bad else "pass"
+        save()
     if bad:
         raise GateFailed("; ".join(bad))
 
@@ -400,7 +425,8 @@ def record_p(g, v, step, sample, band, older, n_firms) -> dict:
     for q, w in QTY_P.items():
         c, s = lincomb(g, v, w)
         ROWS_P.append({"step": step, "sample": sample, "young_band": band,
-                       "older": older, "quantity": q, "coef": c, "se": s,
+                       "older": older, "gate": "no gate" if step == "P3" else "pending",
+                       "quantity": q, "coef": c, "se": s,
                        "t": tstat(c, s), "n_obs": n_obs, "n_firms": n_firms})
         out[q] = (c, s)
     save()
@@ -426,7 +452,7 @@ def part_p(counts21, expo, s61, s78, j47) -> None:
         b69, terms = s78.eq2_terms(b69)
         g, v = fit(b69, f"p_gate_{tag}", terms, j47.FES)
         d = record_p(g, v, "P0", "full", band, "31-69", int(b69["employer_id"].nunique()))
-        gate(f"P0 {band}", d, GATE_P[band])
+        gate(f"P0 {band}", d, GATE_P[band], ROWS_P, "P0", band)
         write_summary()
 
         print(f"\n  P1 at {band}: older 31-49 (its panel is E49)")
@@ -447,7 +473,7 @@ def part_p(counts21, expo, s61, s78, j47) -> None:
         gc.collect()
         d = record_p(g, v, "P1", "E49", band, "31-49", len(e49))
         gate(f"P1 {band} 31-49 on E49", {"tau": d.get("tau", (np.nan, np.nan))},
-             {"tau": GATE_E49[(band, "31-49")]})
+             {"tau": GATE_E49[(band, "31-49")]}, ROWS_P, "P1", band)
         write_summary()
 
         print(f"\n  P2 at {band}: older 31-69 on E49")
@@ -459,7 +485,7 @@ def part_p(counts21, expo, s61, s78, j47) -> None:
         del bc
         gc.collect()
         gate(f"P2 {band} 31-69 on E49", {"tau": d.get("tau", (np.nan, np.nan))},
-             {"tau": GATE_E49[(band, "31-69")]})
+             {"tau": GATE_E49[(band, "31-69")]}, ROWS_P, "P2", band)
         write_summary()
 
         print(f"\n  P3 at {band}: older 50-69 on E49 (new, no gate)")
@@ -506,7 +532,8 @@ def record_s(g, v, step, sample, older, n_firms) -> dict:
                     weights[k] = weights.get(k, 0) + sign * wk
             c, s = lincomb(g, v, weights)
             ROWS_S.append({"step": step, "sample": sample, "young_band": BAND_S,
-                           "older": older, "group": name, "quantity": qty,
+                           "older": older, "gate": "pending" if step == "S0" else "no gate",
+                           "group": name, "quantity": qty,
                            "coef": c, "se": s, "t": tstat(c, s),
                            "n_obs": n_obs, "n_firms": n_firms})
             out[(name, qty)] = (c, s)
@@ -537,7 +564,8 @@ def part_s(sexc21, expo, s67, s78, j47) -> None:
     gc.collect()
     d = record_s(g, v, "S0", "full", "31-69", n)
     gate("S0 female differential",
-         {k: d.get(("women minus men", k), (np.nan, np.nan)) for k in GATE_S}, GATE_S)
+         {k: d.get(("women minus men", k), (np.nan, np.nan)) for k in GATE_S}, GATE_S,
+         ROWS_S, "S0")
     write_summary()
 
     print(f"\n  S1 at {BAND_S}: older 31-49 (its employers are E49S)")
@@ -602,14 +630,14 @@ def sig_neg(c, s) -> bool:
 
 
 def getp(step, band, older, q):
-    for r in ROWS_P:
+    for r in floored(ROWS_P).to_dict("records"):
         if (r["step"], r["young_band"], r["older"], r["quantity"]) == (step, band, older, q):
             return r["coef"], r["se"]
     return np.nan, np.nan
 
 
 def gets(step, older, group, q):
-    for r in ROWS_S:
+    for r in floored(ROWS_S).to_dict("records"):
         if (r["step"], r["older"], r["group"], r["quantity"]) == (step, older, group, q):
             return r["coef"], r["se"]
     return np.nan, np.nan
@@ -640,11 +668,11 @@ def write_summary() -> None:
         b69 = getp("P2", "22-25", "31-69", "later_vs_reference")
         b49 = getp("P1", "22-25", "31-49", "later_vs_reference")
         if b69[0] == b69[0] and b49[0] == b49[0]:
-            verdict = ("RP: THE LONG COMPARISON RESTS ON THE OLDEST WORKERS"
+            verdict = ("RP: THE LONG COMPARISON RESTS ON THE OLDEST WORKERS (E49)"
                        if sig_neg(*b69) and not sig_neg(*b49) else
-                       "RP: the long comparison holds against 31-49"
-                       if sig_neg(*b49) else
-                       "RP: neither condition met; see the cells")
+                       "RP: the long comparison does not rest on the oldest workers (E49)"
+                       if sig_neg(*b69) and sig_neg(*b49) else
+                       "RP: neither condition of the rule is met; the cells settle nothing")
             share = b49[0] / b69[0] if b69[0] else np.nan
             L += [f"  {verdict}", f"  31-49 keeps {share:.0%} of the E49 31-69 beta_L at 22-25"]
         L.append("")
