@@ -195,6 +195,14 @@ def pooled_panel(band: str) -> tuple[str, int, int, list]:
     rows = []
     for label, term in ROWS:
         if term is None:
+            # beta_L, the long comparison (Table 1, column 1): the tightening
+            # term plus the later step, its SE from the covariance under each
+            # clustering (added 10 Dec 2026, when the long comparison leads)
+            bl = float(d.loc[RB, "coef"]) + float(d.loc[POST, "coef"])
+            rows.append((r"Later against the months before the rate rise, $\beta_L$",
+                         coef_cell(f"{band} beta_L", bl),
+                         se_cell(f"{band} beta_L, employer", bl, se_sum(ve, RB, POST)),
+                         se_cell(f"{band} beta_L, industry", bl, se_sum(vi, RB, POST))))
             rows.append((r"Later minus interim, $\tau$",
                          coef_cell(f"{band} step", step),
                          se_cell(f"{band} step, employer", step,
@@ -238,6 +246,20 @@ def sex_panel() -> tuple[str, int, int, list]:
                          se_sum(ve, POST, FEMALE)),
                  se_cell("young women, industry", women,
                          se_sum(vi, POST, FEMALE))))
+    # beta_L of the female differential and of young women (added 10 Dec 2026)
+    RBF = "rb_x_high_x_young_x_female"
+    dl = float(d.loc[RBF, "coef"]) + float(d.loc[FEMALE, "coef"])
+    rows.append((r"Female differential, later against the months before the rate rise",
+                 coef_cell("differential beta_L", dl),
+                 se_cell("differential beta_L, employer", dl, se_sum(ve, RBF, FEMALE)),
+                 se_cell("differential beta_L, industry", dl, se_sum(vi, RBF, FEMALE))))
+    wl_terms = [RB, POST, RBF, FEMALE]
+    wl = sum(float(d.loc[k, "coef"]) for k in wl_terms)
+    se_w = lambda v: float(sum(v.loc[a, b] for a in wl_terms for b in wl_terms)) ** 0.5  # noqa: E731
+    rows.append((r"Young women, later against the months before the rate rise",
+                 coef_cell("young women beta_L", wl),
+                 se_cell("young women beta_L, employer", wl, se_w(ve)),
+                 se_cell("young women beta_L, industry", wl, se_w(vi))))
     return ("sexes", n_clusters, n_firms, rows)
 
 
@@ -271,7 +293,7 @@ def main() -> int:
             print(f"    {label[:44]:44s} {c:>12s}  {emp:>14s}  {ind:>14s}")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.9\textwidth}\footnotesize\vspace{4pt}",
-            r"Equation~(1) of the paper (Panels~A and~B) and Equation~(2) (Panel~C), in the cumulative form of Table~\ref{tab:periods}, with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. In the notation of the paper, $\hat\gamma_1 = \beta_R$, $\hat\gamma_0 = \beta_I-\beta_R$, $\hat\gamma_2 = \beta_L-\beta_R$ and $\tau = \beta_L-\beta_I$. Panel~C: the young men rows are these terms for $\beta^M$, and the female differential rows are the same terms for $\beta^W-\beta^M$; the row for young women is the male step plus the female differential. Stars mark $p<0.05$ under the clustering in whose column they stand.",
+            r"Equation~(1) of the paper (Panels~A and~B) and Equation~(2) (Panel~C), in the cumulative form of Table~\ref{tab:periods}, with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. In the notation of the paper, $\hat\gamma_1 = \beta_R$, $\hat\gamma_0 = \beta_I-\beta_R$, $\hat\gamma_2 = \beta_L-\beta_R$, so that $\beta_L = \hat\gamma_1+\hat\gamma_2$, and $\tau = \beta_L-\beta_I$. Panel~C: the young men rows are these terms for $\beta^M$, and the female differential rows are the same terms for $\beta^W-\beta^M$; the rows for young women add the male terms and the female differential. Stars mark $p<0.05$ under the clustering in whose column they stand.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)
