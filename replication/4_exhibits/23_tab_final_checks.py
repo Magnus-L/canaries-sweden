@@ -12,7 +12,11 @@ check was run (the gates in each script's summary).
 
 Panel A: tau with the older reference restricted to 31-59 and 31-49, on the
 employers that hold the young band and ages 31-49 (script 95, part R,
-sample E49). Panel B: tau for each band against 41-49 in one fit of eight
+sample E49); beside it beta_L (the later period against the months before
+the rate rise) against 31-69 and 31-49 on the same employers, and both
+comparisons for young women minus young men at 22-25 (script 120, lane 55,
+parts P and S, 11 December 2026; read from EXPORTS_R2). beta_L was not
+estimated against 31-59. Panel B: tau for each band against 41-49 in one fit of eight
 bands (script 95, part P; the panel Figure 2 of the paper draws). Panel C:
 fixed birth cohorts against those born 1956-1990, the cohorts the youth
 payroll reduction never covered and those it did, their difference, and the
@@ -45,6 +49,9 @@ Exports read (3_register_mona/exports/):
   2026-09-26_1208_s102/  month_of_year.csv, 102_summary.txt
   2026-09-26_1527_s103/  eloundou_classification.csv, classification_agreement.csv,
       103_summary.txt
+Second-revision exports (EXPORTS_R2, not in the public repository):
+  round4_20261211-lane55/  older_reference.csv, older_reference_sex.csv,
+      120_summary.txt (part P), vcov_s120_s_*_22_25.csv
 Output: output/tables/tableA_final_checks.tex (a bare tabular and note; the
         appendix supplies the float and caption)
 
@@ -59,12 +66,13 @@ import pandas as pd
 
 PACKAGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE))
-from config import EXPORTS, TABLES  # noqa: E402
+from config import EXPORTS, EXPORTS_R2, TABLES  # noqa: E402
 
 S95 = EXPORTS / "2026-09-25_1832_s95-s96-s98"
 S97 = EXPORTS / "2026-09-25_2250_s97"
 S102 = EXPORTS / "2026-09-26_1208_s102"
 S103 = EXPORTS / "2026-09-26_1527_s103"
+L55 = EXPORTS_R2 / "round4_20261211-lane55"
 
 RE_EST = r"([-+][0-9.]+) \(([0-9.]+)\)"
 
@@ -149,9 +157,68 @@ def panel_a() -> tuple[list, dict]:
             raise SystemExit(f"  Panel A {band}: one employer count expected, "
                              f"{firms[band]}")
         n = firms[band].pop()
-        rows.append(f"{band.replace('-', '--')} ({thousands(n)} employers) & "
+        rows.append(f"{band.replace('-', '--')}, $\\tau$ ({thousands(n)} employers) & "
                     + " & ".join(cells) + r" \\")
+        rows.append(panel_a_long(band, n))
+    rows += panel_a_sex(firms_e49=98508)
     return rows, {}
+
+
+def panel_a_long(band: str, n_e49: int) -> str:
+    """beta_L against 31-69 and 31-49 on E49 (lane 55, part P): each cell
+    agrees with the run's summary to four decimals and sits on the employers
+    of the tau row above it."""
+    d = pd.read_csv(need(L55, "older_reference.csv"))
+    said = summary_lines(need(L55, "120_summary.txt"),
+                         r"^\s*(\d\d-\d\d E49, \d\d-\d\d)\s+beta_L " + RE_EST)
+    cells = {}
+    for step, ref in (("P2", "31-69"), ("P1", "31-49")):
+        r = pick(d, "older_reference.csv", step=step, young_band=band,
+                 older=ref, quantity="later_vs_reference")
+        if r.gate != "pass":
+            raise SystemExit(f"  Panel A beta_L {band} vs {ref}: gate {r.gate}")
+        if int(r.n_firms) != n_e49:
+            raise SystemExit(f"  Panel A beta_L {band} vs {ref}: {int(r.n_firms)} "
+                             f"employers, the tau row has {n_e49}")
+        agree(f"Panel A beta_L {band} vs {ref}", (float(r.coef), float(r.se)),
+              said[f"{band} E49, {ref}"])
+        cells[ref] = est(float(r.coef), float(r.se))
+    return (f"{band.replace('-', '--')}, $\\beta_L$ & {cells['31-69']} & & "
+            f"{cells['31-49']} \\\\")
+
+
+def panel_a_sex(firms_e49: int) -> list:
+    """Young women minus young men at 22-25 against 31-69 and 31-49 on E49
+    (lane 55, part S). The part-S summary was not exported, so each standard
+    error is checked against the exported covariance of the run instead."""
+    d = pd.read_csv(need(L55, "older_reference_sex.csv"))
+    terms = {"later_vs_reference": {"rb": 1, "post": 1},
+             "tau": {"post": 1, "interim": -1}}
+    out = []
+    for q, label in (("later_vs_reference", r"$\beta_L$"), ("tau", r"$\tau$")):
+        cells = {}
+        for step, ref, vfile in (("S2", "31-69", "vcov_s120_s_r69_e49_22_25.csv"),
+                                 ("S1", "31-49", "vcov_s120_s_r49_22_25.csv")):
+            r = pick(d, "older_reference_sex.csv", step=step, older=ref,
+                     group="women minus men", quantity=q)
+            if int(r.n_firms) != firms_e49:
+                raise SystemExit(f"  Panel A sex {q} vs {ref}: {int(r.n_firms)} employers")
+            V = pd.read_csv(need(L55, vfile), index_col=0)
+            w = pd.Series(0.0, index=V.index)
+            for t, c in terms[q].items():
+                w[f"{t}_x_high_x_young_x_female"] = c
+            se_v = float(np.sqrt(w.values @ V.values @ w.values))
+            if abs(se_v - float(r.se)) > 1e-6:
+                raise SystemExit(f"  Panel A sex {q} vs {ref}: exported SE "
+                                 f"{float(r.se):.6f}, covariance gives {se_v:.6f}")
+            cells[ref] = est(float(r.coef), float(r.se))
+        out.append(f"Women minus men, 22--25, {label} & {cells['31-69']} & & "
+                   f"{cells['31-49']} \\\\")
+    # the sex gate: the full-panel fit reproduces Table 1 before the check
+    g = d[(d.step == "S0") & (d.group == "women minus men")]
+    if not (g.gate == "pass").all():
+        raise SystemExit("  Panel A sex: the S0 gate did not pass")
+    return out
 
 
 def panel_b() -> list:
@@ -443,7 +510,7 @@ def main() -> int:
     print("  every panel reproduces its run's own summary")
 
     tex = [r"\begin{tabular}{lccc}", r"\toprule",
-           r"\multicolumn{4}{l}{\emph{Panel A. $\tau$ with the older reference "
+           r"\multicolumn{4}{l}{\emph{Panel A. $\beta_L$ and $\tau$ with the older reference "
            r"restricted, common sample}} \\",
            r"Reference band & 31--69 & 31--59 & 31--49 \\", r"\midrule"]
     tex += a
@@ -477,7 +544,7 @@ def main() -> int:
             r"rating in place of DAIOE, on the employers both indices score}} \\"]
     tex += h
     note = (
-        r"$\tau$ is $\beta_L-\beta_I$ in the notation of the paper, the later-period coefficient minus the interim one from the same Poisson fit, and the female differential is $\beta^W-\beta^M$ on the same comparison. Every check in this table is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Every fit reproduces Table~1 of the paper on its own sample before any check is run. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
+        r"$\tau$ is $\beta_L-\beta_I$ in the notation of the paper, the later-period coefficient minus the interim one from the same Poisson fit, and the female differential is $\beta^W-\beta^M$ on the same comparison. Every check in this table except the $\beta_L$ rows of Panel~A is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Every fit reproduces Table~1 of the paper on its own sample before any check is run. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49; $\beta_L$ is the later period against the months before the rate rise and was not estimated against 31--59; the rows for women minus men come from Equation~(2) on the same employers. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
         + f"{medians['22-25']:.3f} at 22--25, {medians['26-30']:.3f} at 26--30"
         + r"); the rows are the terms of one fit. Panel~E: the drift is the monthly trend on the young $\times$ exposed $\times$ female term with calendar-quarter terms; a third-quarter term absorbs a seasonal dip ("
         + f"${q3[0]:+.3f}$, SE {q3[1]:.3f}"
