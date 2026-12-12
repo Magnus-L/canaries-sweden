@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-122_levels_incumbents.py -- lane 57: do the head counts indexed on 2019
+122_levels_2019_entry.py -- lane 57:   do the head counts indexed on 2019
                             count the entry of new employers as growth?
 
 ======================================================================
@@ -18,8 +18,8 @@ employers are the ones with incumbents in November 2019, so some of them
 were founded DURING 2019. In a sum, an employer that does not exist yet
 contributes nothing: the 2019 base is then too small, and "against 2019"
 counts the employer's arrival as growth. The estimates of Table 1 and
-Figure 2 are not touched (employer-by-month effects; every unit exists
-from 2021). This script measures how much the descriptive numbers move.
+Figure 2 are not touched: their employer-by-month effects absorb every
+employer-month without employment. This script measures how much the descriptive numbers move.
 
 WHAT EACH ROW IS. One employer, one month, one age band (and sex), as
 the caches hold them: a row exists only where the employer declared at
@@ -29,14 +29,16 @@ in that month".
 
 THE TWO SETS
   all         the employers of Table 1 (lane 41a's set, rebuilt the same way);
-  incumbents  those of them with at least one declared worker, of any age
-              band in the cache, in JANUARY 2019: employers that were
-              already there when the series begins.
+  present     those of them with at least one declared worker aged 22 to
+              69 (the ages the caches hold) in JANUARY 2019: employers
+              that were already there when the series begins. Export
+              suffix _jan19. (Not the paper's "incumbents", which are
+              workers.)
   entrants    the rest: first seen later in 2019.
 The split uses presence in the first month of the data, before anything
 the paper studies. A seasonal employer with nobody on the payroll in
-January 2019 is counted as an entrant, so the incumbent set is, if
-anything, too narrow. The script reports the month in which entrants
+January 2019 is counted as an entrant, so the set of employers present
+is, if anything, too narrow. The script reports the month in which entrants
 first appear: a spike in February would point to late filing in the
 first month of the register, an even spread to genuine entry.
 
@@ -48,11 +50,12 @@ WHAT IS COMPUTED (no fit)
   the appendix table's three panels and the Figure 1 index for both sets.
 
 GATES (printed with their arithmetic; a miss gives exit code 2, and the
-tables are still written, marked)
+tables are still written, each row carrying the verdict in a column)
   A  the "all" set holds 104,217 employers (Table 1);
   B  the "all" cells equal lane 41a's export, output_110a\\levels_periods.csv
-     and levels_quarterly.csv, cell by cell (skipped, and said so, if
-     those files are no longer on the share);
+     and levels_quarterly.csv: every cell of this run found there and
+     equal (skipped, and said so, if those files are no longer on the
+     share; the files' dates are printed);
   C  the "all" set reproduces six published entries of the appendix
      levels table to one decimal.
 
@@ -63,23 +66,28 @@ employers exist by then, so the two sets differ there only in which
 employers they hold.
 
 DISCLOSURE. Nothing holds an employer identifier. Every cell resting on
-1 to 4 employers is suppressed with its employer count. The incumbent and
-"all" values together give the entrants' by subtraction, so an incumbent
+1 to 4 employers is suppressed with its employer count. The _jan19 and
+"all" values together give the entrants' by subtraction, so a _jan19
 cell is ALSO suppressed when the entrant cell behind it rests on 1 to 4
 employers, and then every cell that could rebuild it by adding up (the
 other sexes, the bands that sum to 31-69, the quartiles that sum to the
-rest, the quarters that sum to a period) is suppressed too. The "all"
-values are the ones already exported on 4 December.
+rest, the quarters that sum to a period or to two adjoining periods) is
+suppressed too. The "all" values are the ones already exported on
+4 December.
+
+SQL. None is expected. One exception, inherited from 110: if the caches
+L_counts_sex_2019 or _2020 have been retired, 110's loader pulls them
+again and caches them, as lane 41a would; the summary then says so.
 
 LATE-FAILURE RULE. Each step runs in its own guard, every file is
 written when its rows exist, and the summary is rewritten after every
 step.
 
-EXPORT (output_122): 122_summary.txt, levels_incumbents_periods.csv,
-levels_incumbents_quarterly.csv, entrants_first_month.csv.
+EXPORT (output_122): 122_summary.txt, levels_2019entry_periods.csv,
+levels_2019entry_quarterly.csv, entrants_first_month.csv.
 (122_log.txt and 110_cache_inventory.txt second tier.)
 
-    python 122_levels_incumbents.py
+    python 122_levels_2019_entry.py
 """
 
 import gc
@@ -134,8 +142,9 @@ T0 = time.time()
 
 READ_RULES = [
     "READ RULE, FIXED BEFORE THE RUN:",
-    "  Both sets (all employers of Table 1; those present in January 2019) are",
-    "  reported side by side. No verdict. A missing cell is a suppressed cell,",
+    "  Both sets (all employers of Table 1; those with a declared worker aged 22 to",
+    "  69 in January 2019) are reported side by side. No verdict. A missing cell",
+    "  is a suppressed cell,",
     "  never a zero.",
     f"  Gates: A {N_TABLE1:,} employers; B lane 41a's export cell by cell; C six",
     "  published entries of the appendix levels table to one decimal.",
@@ -155,11 +164,23 @@ def _mod(fname: str, name: str):
 # the two sets
 # ----------------------------------------------------------------------
 
-def incumbents_of(counts: pd.DataFrame, employers: set) -> set:
+def present_in_base(counts: pd.DataFrame, employers: set) -> set:
     """Employers of the headline set with at least one declared worker, in
     any age band the cache holds, in January 2019."""
     jan = counts[(counts["year_month"].astype(str) == BASE_MONTH) & (counts["n_emp"] > 0)]
     return set(jan["employer_id"].unique()) & employers
+
+
+def hide_small(col: pd.Series) -> pd.Series:
+    """Blank the counts of 1 to 4 in a column whose TOTAL is printed
+    elsewhere. The total minus the shown counts gives the sum of the
+    blanked ones, so the smallest shown count is blanked as well until that
+    sum is at least the floor (or nothing is left to show)."""
+    total = float(col.sum(skipna=True))
+    col = col.where(~((col > 0) & (col < FLOOR))).astype(float)
+    while col.notna().any() and 0 < total - float(col.sum(skipna=True)) < FLOOR:
+        col.loc[col.idxmin()] = np.nan
+    return col
 
 
 def first_month(counts: pd.DataFrame, entrants: set, fq: pd.Series) -> pd.DataFrame:
@@ -178,13 +199,8 @@ def first_month(counts: pd.DataFrame, entrants: set, fq: pd.Series) -> pd.DataFr
     t = (f.groupby(["first_month", "group"])["employer_id"].nunique()
          .unstack("group").reindex(columns=["top", "rest"]))
     # a month in which no entrant of a group first appears is left missing
-    t = t.where(~((t > 0) & (t < FLOOR)))
-    # the summary prints each group's total, so ONE blanked month could be
-    # rebuilt by subtraction: the smallest shown month is then blanked too
     for g_ in ("top", "rest"):
-        had = int(f.loc[f["group"] == g_, "first_month"].nunique())
-        if had - int(t[g_].notna().sum()) == 1 and t[g_].notna().any():
-            t.loc[t[g_].idxmin(), g_] = np.nan
+        t[g_] = hide_small(t[g_])
     t = t.reset_index().rename(columns={"top": "n_employers_top", "rest": "n_employers_rest"})
     t.to_csv(OUT / "entrants_first_month.csv", index=False)
     return t
@@ -198,7 +214,7 @@ def cells(s110, counts: pd.DataFrame, sexc, fq: pd.Series, employers: set,
           inc: set) -> tuple:
     """
     Person-months and employer counts per cell, split by whether the
-    employer is an incumbent. As 110's `levels` (same filters, same band
+    employer was present in January 2019. As 110's `levels` (same filters, same band
     map, same quarter and period labels), with one more key. ECONOMIC
     POINT: the cells add over employers, so 'all' is the sum of the two
     sets and the entrants' cell is the difference. Returns the unsuppressed
@@ -265,7 +281,7 @@ def cells(s110, counts: pd.DataFrame, sexc, fq: pd.Series, employers: set,
 
 def to_groups(c: pd.DataFrame) -> pd.DataFrame:
     """From cells by quartile and set to one row per (time, band, group,
-    sex) with the 'all', incumbent and entrant values side by side. An
+    sex) with the 'all', January-2019 and entrant values side by side. An
     employer has one quartile and is in one set, so both counts add."""
     c = c.copy()
     c["group"] = "Q" + c["fq"].astype(int).astype(str)
@@ -273,15 +289,16 @@ def to_groups(c: pd.DataFrame) -> pd.DataFrame:
                   ignore_index=True)
     g = c.groupby(KEYS + ["inc"], observed=True)[["n_emp", "n_employers"]].sum()
     # ZF: sums over the employers present in a cell, not a panel fill. A cell
-    # with no incumbent (or no entrant) employer holds zero person-months and
+    # with no January-2019 (or no entrant) employer holds zero person-months and
     # zero employers of that set, which is what the sum over an empty set is.
     w = g.unstack("inc", fill_value=0)
     out = pd.DataFrame(index=w.index)
     for col in ("n_emp", "n_employers"):
         a = w[col]
-        out[f"{col}_inc"] = a["inc"] if "inc" in a.columns else 0
-        out[f"{col}_ent"] = a["ent"] if "ent" in a.columns else 0
-        out[f"{col}_all"] = out[f"{col}_inc"] + out[f"{col}_ent"]
+        # ZF: as above: a set with no employer in any cell contributes zero
+        out[f"{col}_jan19"] = a["inc"] if "inc" in a.columns else 0
+        out[f"{col}_entrants"] = a["ent"] if "ent" in a.columns else 0
+        out[f"{col}_all"] = out[f"{col}_jan19"] + out[f"{col}_entrants"]
     return out.reset_index()
 
 
@@ -293,8 +310,9 @@ def families(t: pd.DataFrame, aligned: dict) -> list:
     """Sets of row positions whose values add up to one another, so that one
     suppressed member could be rebuilt from the rest: the sexes of a cell,
     the bands that sum to 31-69, the quartiles that sum to the rest, the
-    top quartile under its two names, and the quarters of a period made of
-    whole quarters. `aligned` maps such a period to its quarters."""
+    top quartile under its two names, and the quarters of a period (or of
+    adjoining periods) made of whole quarters. `aligned` maps such periods
+    to their quarters."""
     pos = {tuple(r): i for i, r in enumerate(t[KEYS].itertuples(index=False, name=None))}
     fams = []
 
@@ -312,21 +330,22 @@ def families(t: pd.DataFrame, aligned: dict) -> list:
             add([(time_, band, g_, gender) for g_ in ("Q1", "Q2", "Q3", "rest")])
         if group == "top":
             add([(time_, band, g_, gender) for g_ in ("Q4", "top")])
-        if time_ in aligned:
-            add([(x, band, group, gender) for x in [time_] + aligned[time_]])
+        for names, qs in aligned.items():
+            if time_ == names[0]:
+                add([(x, band, group, gender) for x in list(names) + qs])
     return fams
 
 
 def suppress(t: pd.DataFrame, aligned: dict) -> pd.DataFrame:
     """Apply the floor. 'all': as lane 41a did (the count and the value of a
-    cell under the floor). Incumbents: a cell is blanked when the incumbent
+    cell under the floor). January-2019 set: a cell is blanked when its own
     OR the entrant cell rests on 1 to 4 employers, and then, to a fixed
     point, every family that holds a blanked cell is blanked whole."""
     t = t.reset_index(drop=True).copy()
     small_all = (t["n_employers_all"] > 0) & (t["n_employers_all"] < FLOOR)
     hide = (small_all
-            | ((t["n_employers_inc"] > 0) & (t["n_employers_inc"] < FLOOR))
-            | ((t["n_employers_ent"] > 0) & (t["n_employers_ent"] < FLOOR))).to_numpy().copy()
+            | ((t["n_employers_jan19"] > 0) & (t["n_employers_jan19"] < FLOOR))
+            | ((t["n_employers_entrants"] > 0) & (t["n_employers_entrants"] < FLOOR))).to_numpy().copy()
     primary = int(hide.sum())
     fams = families(t, aligned)
     changed = True
@@ -336,31 +355,36 @@ def suppress(t: pd.DataFrame, aligned: dict) -> pd.DataFrame:
             if hide[m].any() and not hide[m].all():
                 hide[m] = True
                 changed = True
-    for col in ("n_emp_all", "n_employers_all", "n_emp_inc", "n_employers_inc",
-                "n_emp_ent", "n_employers_ent"):
+    for col in ("n_emp_all", "n_employers_all", "n_emp_jan19", "n_employers_jan19",
+                "n_emp_entrants", "n_employers_entrants"):
         t[col] = t[col].astype(float)
     t.loc[small_all, ["n_emp_all", "n_employers_all"]] = np.nan
-    t.loc[hide, ["n_emp_inc", "n_employers_inc", "n_emp_ent", "n_employers_ent"]] = np.nan
+    t.loc[hide, ["n_emp_jan19", "n_employers_jan19", "n_emp_entrants", "n_employers_entrants"]] = np.nan
     if primary:
         NOTES.append(f"{primary} cells under the floor of {FLOOR} employers; "
-                     f"{int(hide.sum())} incumbent cells suppressed with the "
+                     f"{int(hide.sum())} January-2019 cells suppressed with the "
                      f"cells that would rebuild them")
     # the entrants' person-months are never exported: the two published
     # columns give them wherever both are shown, and nowhere else
-    return t.drop(columns=["n_emp_ent"])
+    return t.drop(columns=["n_emp_entrants"])
 
 
 def aligned_periods(s110, quarters: list) -> dict:
-    """Periods made of whole quarters, mapped to those quarters."""
-    out = {}
+    """Every shortest run of adjoining periods that is made of whole
+    quarters, as (period, ...) -> those quarters. A period that is whole
+    quarters on its own is a run of one; the tightening and interim periods
+    (April 2022 to December 2023) are whole quarters only together."""
+    out, run = {}, []
     for name, lo, hi in s110.PERIODS:
-        ms = [f"{y}-{m:02d}" for y in range(int(lo[:4]), int(hi[:4]) + 1)
-              for m in range(1, 13) if lo <= f"{y}-{m:02d}" <= hi]
-        qs = sorted(set(s110.quarter_label(pd.Series(ms))))
-        full = all(sum(1 for x in ms if s110.quarter_label(pd.Series([x])).iloc[0] == q_) == 3
-                   for q_ in qs)
-        if full and all(q_ in quarters for q_ in qs):
-            out[name] = qs
+        run.append((name, lo, hi))
+        ms = [f"{y}-{m:02d}" for _, a, b_ in run for y in range(int(a[:4]), int(b_[:4]) + 1)
+              for m in range(1, 13) if a <= f"{y}-{m:02d}" <= b_]
+        lab = s110.quarter_label(pd.Series(ms))
+        if len(set(ms)) == len(ms) and bool((lab.value_counts() == 3).all()):
+            qs = sorted(set(lab))
+            if all(q_ in quarters for q_ in qs):
+                out[tuple(n_ for n_, _, _ in run)] = qs
+            run = []
     return out
 
 
@@ -375,24 +399,24 @@ def build_tables(s110, q: pd.DataFrame, p: pd.DataFrame, n_months: dict) -> tupl
     tq = (both[both["kind"] == "quarter"].drop(columns="kind")
           .rename(columns={"time": "quarter"})
           .sort_values(["gender", "band", "group", "quarter"]).reset_index(drop=True))
-    tq.to_csv(OUT / "levels_incumbents_quarterly.csv", index=False)
+    tq.to_csv(OUT / "levels_2019entry_quarterly.csv", index=False)
     tp = both[both["kind"] == "period"].drop(columns="kind").rename(columns={"time": "period"})
     span = {name: (lo, hi) for name, lo, hi in s110.PERIODS}
     order = {name: i for i, (name, _, _) in enumerate(s110.PERIODS)}
     tp["from"] = tp["period"].map(lambda k: span[k][0])
     tp["to"] = tp["period"].map(lambda k: span[k][1])
     tp["n_months"] = tp["period"].map(n_months)
-    for s_ in ("all", "inc"):
+    for s_ in ("all", "jan19"):
         tp[f"mean_monthly_{s_}"] = tp[f"n_emp_{s_}"] / tp["n_months"].clip(lower=1)
     tp = (tp.assign(_o=tp["period"].map(order))
           .sort_values(["gender", "band", "group", "_o"]).drop(columns="_o"))
     tp = tp[["period", "from", "to", "n_months", "band", "group", "gender",
              "n_emp_all", "mean_monthly_all", "n_employers_all",
-             "n_emp_inc", "mean_monthly_inc", "n_employers_inc",
-             "n_employers_ent"]].reset_index(drop=True)
-    tp.to_csv(OUT / "levels_incumbents_periods.csv", index=False)
+             "n_emp_jan19", "mean_monthly_jan19", "n_employers_jan19",
+             "n_employers_entrants"]].reset_index(drop=True)
+    tp.to_csv(OUT / "levels_2019entry_periods.csv", index=False)
     print(f"  {len(tq)} quarterly cells and {len(tp)} period cells written; "
-          f"whole-quarter periods: {', '.join(aligned) or 'none'}")
+          f"whole-quarter periods: {', '.join('+'.join(k) for k in aligned) or 'none'}")
     return tq, tp
 
 
@@ -426,13 +450,21 @@ def gate_b(tq: pd.DataFrame, tp: pd.DataFrame) -> bool:
             GATES.append(f"B  {name}: not on the share ({f}); SKIPPED, gate C stands in")
             continue
         old = pd.read_csv(f)
-        m = mine.merge(old, on=[key, "band", "group", "gender"], how="inner")
-        m = m[m["n_emp_all"].notna() & m["n_emp"].notna()]
+        k = [key, "band", "group", "gender"]
+        if old.duplicated(k).any() or mine.duplicated(k).any():
+            GATES.append(f"B  {name}: duplicate cells in one of the files: MISS")
+            ok = False
+            continue
+        have = mine[mine["n_emp_all"].notna()]
+        m = have.merge(old, on=k, how="inner")
+        m = m[m["n_emp"].notna()]
         d_emp = float((m["n_emp_all"] - m["n_emp"]).abs().max()) if len(m) else float("nan")
         d_n = float((m["n_employers_all"] - m["n_employers"]).abs().max()) if len(m) else float("nan")
-        good = len(m) > 0 and d_emp < 0.5 and d_n < 0.5
+        good = len(m) == len(have) and len(m) > 0 and d_emp < 0.5 and d_n < 0.5
         ok &= good
-        GATES.append(f"B  {name}: {len(m)} cells compared, largest difference "
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(f.stat().st_mtime))
+        GATES.append(f"B  {name} (file of {when}): {len(m)} of this run's {len(have)} "
+                     f"cells found and compared, largest difference "
                      f"{d_emp:.1f} person-months and {d_n:.0f} employers: "
                      f"{'PASS' if good else 'MISS'}")
     return ok
@@ -461,12 +493,12 @@ def panel_lines(tp: pd.DataFrame) -> list:
     rows[4:4] = [("26-30", "women"), ("26-30", "men")]
     for title, a, b_ in PANELS:
         L += [f"  {title}: per cent change in mean monthly head count,",
-              "  all employers / incumbents of January 2019",
+              "  all employers / employers present in January 2019",
               "    " + " " * 14 + "".join(f"{g_:>16}" for g_ in ("Q1", "Q2", "Q3", "Q4 = top", "rest"))]
         for band, gender in rows:
             vals = []
             for g_ in ("Q1", "Q2", "Q3", "top", "rest"):
-                x, y = pct(tp, "all", a, b_, band, g_, gender), pct(tp, "inc", a, b_, band, g_, gender)
+                x, y = pct(tp, "all", a, b_, band, g_, gender), pct(tp, "jan19", a, b_, band, g_, gender)
                 vals.append(f"{x:+7.1f} /{y:+6.1f}".replace("nan", "  .").rjust(16))
             L.append(f"    {band + ('' if gender == 'all' else ' ' + gender):<14}" + "".join(vals))
         L.append("")
@@ -475,7 +507,7 @@ def panel_lines(tp: pd.DataFrame) -> list:
 
 def index_lines(tq: pd.DataFrame) -> list:
     """Figure 1: each quarter as an index of the same quarter of 2019."""
-    L = ["  FIGURE 1, index (same quarter of 2019 = 100), all / incumbents:",
+    L = ["  FIGURE 1, index (same quarter of 2019 = 100), all / present in January 2019:",
          "    panel            group   2023Q1          2023Q4          2025Q2    largest gap (quarter)"]
     for band, gender in FIG1:
         for g_ in ("top", "rest"):
@@ -483,12 +515,12 @@ def index_lines(tq: pd.DataFrame) -> list:
             d["qtr"] = d["quarter"].str.slice(4)
             base = d[d["quarter"].str.slice(0, 4) == "2019"].set_index("qtr")
             idx = {}
-            for s_ in ("all", "inc"):
+            for s_ in ("all", "jan19"):
                 idx[s_] = 100 * d.set_index("quarter")[f"n_emp_{s_}"] / d["qtr"].map(base[f"n_emp_{s_}"]).to_numpy()
-            gap = (idx["all"] - idx["inc"]).dropna()
+            gap = (idx["all"] - idx["jan19"]).dropna()
             cells_ = []
             for qq in ("2023Q1", "2023Q4", "2025Q2"):
-                a_, i_ = idx["all"].get(qq, np.nan), idx["inc"].get(qq, np.nan)
+                a_, i_ = idx["all"].get(qq, np.nan), idx["jan19"].get(qq, np.nan)
                 cells_.append(f"{a_:6.1f} /{i_:6.1f}".replace("nan", "  ."))
             big = f"{gap.abs().max():.1f} ({gap.abs().idxmax()})" if len(gap) else "."
             L.append(f"    {band + ('' if gender == 'all' else ' ' + gender):<16} {g_:<5} "
@@ -501,10 +533,10 @@ def write_summary(finished: bool = False) -> None:
          "     EMPLOYERS THAT ENTER DURING 2019 (lane 57)", "=" * 66, ""]
     if "sets" in SUMMARY:
         s_ = SUMMARY["sets"]
-        L += [f"SETS. all {s_['all']:,} employers; incumbents (a declared worker in "
-              f"{BASE_MONTH}) {s_['inc']:,}; entrants {s_['ent']:,} "
+        L += [f"SETS. all {s_['all']:,} employers; present in {BASE_MONTH} (a declared "
+              f"worker aged 22 to 69) {s_['inc']:,}; entrants {s_['ent']:,} "
               f"({100 * s_['ent'] / max(s_['all'], 1):.1f} per cent)",
-              f"  top quartile: {s_['inc_top']:,} incumbents, {s_['ent_top']:,} entrants; "
+              f"  top quartile: {s_['inc_top']:,} present, {s_['ent_top']:,} entrants; "
               f"rest: {s_['inc_rest']:,} and {s_['ent_rest']:,}", ""]
     if "first" in SUMMARY:
         L += ["ENTRANTS BY THE MONTH THEY FIRST APPEAR (employers; top | rest; "
@@ -577,7 +609,7 @@ def main() -> int:
         gc.collect()
         ok = gate_a(len(employers))
 
-        inc = incumbents_of(counts, employers)
+        inc = present_in_base(counts, employers)
         ent = employers - inc
         top = set(fq.index[fq == 4])
         SUMMARY["sets"] = {"all": len(employers), "inc": len(inc), "ent": len(ent),
@@ -600,15 +632,20 @@ def main() -> int:
             SUMMARY["tables"] = build_tables(s110, q, p, n_months)
         guarded("tables", _tables)
 
+        NOTES.extend(n_ for n_ in s110.NOTES if n_ not in NOTES)   # a pull, if one was made
         if "tables" in SUMMARY:
             tq, tp = SUMMARY["tables"]
             ok &= gate_b(tq, tp)
             ok &= gate_c(tp)
-        else:
-            ok = False
+            # the verdict travels with the rows: a file exported alone shows it
+            verdict = "all gates pass" if ok else "A GATE MISSED: see 122_summary.txt"
+            tq.assign(gates=verdict).to_csv(OUT / "levels_2019entry_quarterly.csv", index=False)
+            tp.assign(gates=verdict).to_csv(OUT / "levels_2019entry_periods.csv", index=False)
+        if "tables" not in SUMMARY:
+            GATES.append("B, C  not run: the tables step failed")
         if not ok:
             FAILURES.append("A GATE MISSED: the 'all' set is not lane 41a's; read "
-                            "the incumbent columns only after that is explained")
+                            "the January-2019 columns only after that is explained")
             rc = 2
     except BaseException as ex:
         print(f"\n  122 STOPPED: {type(ex).__name__}: {ex}")
@@ -619,7 +656,7 @@ def main() -> int:
     print("\n" + (OUT / "122_summary.txt").read_text(encoding="utf-8"))
     if FAILURES and rc == 0:
         rc = 1
-    mc.runlog("122_levels_incumbents", rc, (time.time() - T0) / 60)
+    mc.runlog("122_levels_2019_entry", rc, (time.time() - T0) / 60)
     print(f"122 done, exit {rc}.")
     return rc
 
