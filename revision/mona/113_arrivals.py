@@ -164,6 +164,7 @@ def pulled_text(kind: str, t: int, fn, cols, conn_box) -> pd.DataFrame:
     if not conn_box:
         conn_box.append(s112.open_conn())
     c = fn(t, conn_box[0])
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     c["person_id"] = pd.to_numeric(c["person_id"], errors="coerce").fillna(0).astype("int64")
     for col in cols[1:]:
         c[col] = c[col].astype("string").fillna("")

@@ -351,6 +351,7 @@ def pulled(kind: str, y, f_, cols: list, text: tuple, conn_box: list, floats: tu
         elif col in floats:
             c[col] = pd.to_numeric(c[col], errors="coerce").astype("float64")
         else:
+            # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
             c[col] = pd.to_numeric(c[col], errors="coerce").fillna(0).astype("int64")
     mc.write_cache(c[cols], f)
     print(f"  {kind} {name}: {len(c):,} rows in {(time.time() - s) / 60:.1f} min, cached")
@@ -380,6 +381,7 @@ def month_frames(P: dict, top: pd.Series) -> dict:
         tot = p.groupby("person_id")["pay"].sum()
         mj = s112.main_job(p).set_index("person_id")["employer_id"]
         F["tot"][s], F["memp"][s] = tot, mj
+        # ZF: persons in the cohort: the zero is the stated outcome (not at a top employer, no prior student aid, not employed), not a missing value.
         F["mtop"][s] = mj.map(top).fillna(0).astype(int)
         by = p.drop_duplicates("person_id").set_index("person_id")["birth_year"]
         age = s[0] - by.reindex(tot.index)
@@ -445,6 +447,7 @@ def outcomes(t: int, st: pd.DataFrame, F: dict, epay: pd.Series, occ: dict, idx:
     """One row per member of the population of cohort t with every outcome (NaN where undefined)."""
     d = st.set_index("person_id")
     s0 = (t, "09")
+    # ZF: persons in the cohort: the zero is the stated outcome (not at a top employer, no prior student aid, not employed), not a missing value.
     p0 = F["tot"][s0].reindex(d.index).fillna(0)
     c0 = np.minimum(p0, F["cap"][s0])
     d["base_emp"] = (p0 > 0).astype(float)
@@ -459,6 +462,7 @@ def outcomes(t: int, st: pd.DataFrame, F: dict, epay: pd.Series, occ: dict, idx:
             d[f"link_{hz}"] = np.nan
             continue
         tot = F["tot"][s]
+        # ZF: persons in the September cohort: no pay record a year later is zero pay. A person who died or emigrated also gets zero (finding 3; bounded at 0.07 points on public statistics, internal ledger 12 Dec 2026).
         p1 = tot.reindex(d.index).fillna(0)
         c1 = np.minimum(p1, F["cap"][s])
         d[f"link_{hz}"] = d.index.isin(tot.index).astype(float)
@@ -468,6 +472,7 @@ def outcomes(t: int, st: pd.DataFrame, F: dict, epay: pd.Series, occ: dict, idx:
         for nm, k in (("dlog", 1), ("dlog50", 2)):
             ok = (p0 >= max(k * F["floor"][s0], 1)) & (p1 >= max(k * F["floor"][s], 1))
             d[f"{nm}_{hz}"] = np.where(ok, np.log(p1.where(ok, 1)) - np.log(p0.where(ok, 1)), np.nan)
+        # ZF: persons in the cohort: the zero is the stated outcome (not at a top employer, no prior student aid, not employed), not a missing value.
         d[f"at_top_{hz}"] = F["mtop"][s].reindex(d.index).fillna(0).astype(float)
         d[f"epay_{hz}"] = F["memp"][s].reindex(d.index).map(epay)
     s1 = (t + 1, "09")
@@ -520,9 +525,11 @@ def employer_matrix(D: pd.DataFrame) -> pd.DataFrame:
     (sums of shares and counts up to a few hundred thousand are exact enough)."""
     g = D.groupby(["employer_id", "t", "female"])[BOOT_VARS].agg(["sum", "count"])
     g.columns = [f"{v}|{'S' if s == 'sum' else 'N'}" for v, s in g.columns]
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     g = g.unstack(["t", "female"], fill_value=0)
     g.columns = [f"{t}|{f}|{vs}" for vs, t, f in g.columns]
     cols = [f"{t}|{f}|{v}|{lab}" for v in BOOT_VARS for t in COHORTS for f in (0, 1) for lab in ("S", "N")]
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     return g.reindex(columns=cols, fill_value=0).astype(np.float32)
 
 
@@ -879,6 +886,7 @@ def main() -> int:
                 if x["cov_t"].isna().all():
                     continue
                 cov = x.groupby(["female", "grp"])[["cov_t", "cov_t1"]].mean()
+                # ZF: a label or covariate, not a count: zero is the stated category for rows the rule does not apply to.
                 if (cov.fillna(0) == 0).any().any():
                     D.loc[D.t == t, list(OCC_VARS)] = np.nan
                     OCC_BLANKED.append(f"{band} {t}")

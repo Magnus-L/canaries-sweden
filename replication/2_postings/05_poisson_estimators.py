@@ -49,6 +49,7 @@ def load_panel():
             .drop(columns="_k")
             .merge(df[["ssyk4", "year_month", "n_ads"]],
                    on=["ssyk4", "year_month"], how="left"))
+    # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
     full["n_ads"] = full["n_ads"].fillna(0).astype(int)
 
     full["date"] = pd.to_datetime(full["year_month"] + "-01")

@@ -651,6 +651,7 @@ def young_inclusive(built: dict, s82) -> tuple:
     main, nfloor = built["exposure"], built["nfloor"]
     b = casc.copy()
     b["source_year"] = b["source_year"].astype(str)
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     b["n"] = pd.to_numeric(b["n"], errors="coerce").fillna(0).astype(int)
     b = b[(b["n"] > 0) & b["age_group"].notna()
           & b["age_group"].astype(str).isin(list(LEVEL_BANDS))]
@@ -1104,6 +1105,7 @@ def entrants(counts: pd.DataFrame, expo: pd.DataFrame) -> pd.DataFrame:
         band = d["age_group"].astype(str).map(LEVEL_BANDS).replace(
             {"31-49": "31-69", "50-69": "31-69"})
         q_ = d["employer_id"].map(fq)
+        # ZF: a label or covariate, not a count: zero is the stated category for rows the rule does not apply to.
         cls = np.where(q_.notna(), "scored Q" + q_.fillna(0).astype(int).astype(str),
                        np.where(d["employer_id"].isin(in2019), "in 2019, not scored",
                                 "entered after 2019"))

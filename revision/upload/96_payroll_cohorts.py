@@ -407,6 +407,7 @@ def skeleton_multi(counts: pd.DataFrame, young: list, j47,
                                       names=["employer_id", "age_group",
                                              "year_month"])
     bal = (p.groupby(["employer_id", "age_group", "year_month"], observed=True)
+           # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
            ["n_emp"].sum().reindex(full, fill_value=0).reset_index())
     bal["n_emp"] = bal["n_emp"].astype(int)
     bal = j47._drop_dead_cells(bal)
@@ -548,6 +549,7 @@ def part_d(pull, expo, s61, s78, j47) -> None:
                 vi, cpi, *pm, cohorts=f"{k}, {months[k]} months eligible")
         save()
     b["high_dose"] = b["high"] * b["age_group"].map(
+        # ZF: a label or covariate, not a count: zero is the stated category for rows the rule does not apply to.
         {k: m / 12.0 for k, m in months.items()}).fillna(0.0)
     b, t0 = s78.eq2_terms(b)
     b, t1 = s78.eq2_terms(b, "high_dose", "dose")

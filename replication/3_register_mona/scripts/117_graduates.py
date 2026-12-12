@@ -519,6 +519,7 @@ def pulled(kind: str, key, f_, conn_box: list, text: tuple = (), floats: tuple =
         elif col in floats:
             c[col] = pd.to_numeric(c[col], errors="coerce").astype("float64")
         else:
+            # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
             c[col] = pd.to_numeric(c[col], errors="coerce").fillna(0).astype("int64")
     if bad.any():
         NOTES.append(f"{kind} {name}: {fn(bad.sum())} rows with a malformed id dropped")
@@ -563,6 +564,7 @@ def employer_classes(E: pd.DataFrame, year: int, key: pd.DataFrame, fx_: pd.Data
                                                            how="left")
     size = m.groupby("employer_id")["n"].sum()
     mm = m[m["elo"].notna()]
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     coded = mm.groupby("employer_id")["n"].sum().reindex(size.index).fillna(0)
     expo = ((mm["elo"] * mm["n"]).groupby(mm["employer_id"]).sum()
             / mm.groupby("employer_id")["n"].sum()).reindex(size.index)
@@ -652,8 +654,9 @@ def graduates(G: dict, A: dict, P40s: dict, key: pd.DataFrame, fx_: pd.DataFrame
             FAILURES.append(f"gate 1: cohort {g}: {100 * miss.mean():.1f} per cent of candidates have no aid "
                             f"threshold for their level")
         d = d[~miss.to_numpy() & (d["aid_g"] < thr).to_numpy()]
+        # ZF: persons in the cohort: the zero is the stated outcome (not at a top employer, no prior student aid, not employed), not a missing value.
         prior = (A[g - 1].set_index("person_id")["aid"].reindex(d["person_id"]).fillna(0).to_numpy() > 0) | \
-                (A[g - 2].set_index("person_id")["aid"].reindex(d["person_id"]).fillna(0).to_numpy() > 0)
+                (A[g - 2].set_index("person_id")["aid"].reindex(d["person_id"]).fillna(0).to_numpy() > 0)  # ZF: as the line above
         d = d[prior]
         d = d[d["birth_year"].notna() & ((g + 2 - d["birth_year"]) <= AGE_MAX)]
         d = d.assign(niva=norm_code(d["niva"], 3), inr=norm_code(d["inr"], 4)).merge(key, on=["niva", "inr"],
@@ -698,6 +701,7 @@ def month_person(P: pd.DataFrame) -> tuple:
 def series_cells(d: pd.DataFrame, x: pd.DataFrame, cl: dict, cf: dict, top: set, y: int) -> pd.DataFrame:
     """B: month cells (sex x field x exact age) of the counts every LPM variant needs."""
     emp_id = x["emp"]
+    # ZF: persons in the cohort: the zero is the stated outcome (not at a top employer, no prior student aid, not employed), not a missing value.
     mpay = x["mpay"].fillna(0)
     cat = emp_id.map(cl["cat"])
     catf = emp_id.map(cf["cat"])
@@ -732,12 +736,16 @@ def stream(months_iter, Gr: pd.DataFrame, cand: pd.DataFrame, CL: dict, top: set
         live = [g for g in EARN_COHORTS if (y, m) in window(g)]
         if live:
             by["cat"] = by["employer_id"].map(cl["cat"]).fillna("uncl")
+            # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
             pc = by.pivot_table(index="person_id", columns="cat", values="pay", aggfunc="sum", fill_value=0)
+            # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
             pc = pc.reindex(columns=list(CATS), fill_value=0)
         for g in live:
             a = acc[g]
             x = mp.reindex(a.index)
+            # ZF: graduates in the cohort over their window months, all inside the loaded months: no record is zero earnings (finding 4, as 116).
             a["earn"] += x["tot"].fillna(0)
+            # ZF: as the line above (finding 4).
             p_ = pc.reindex(a.index).fillna(0)
             for c in CATS:
                 a[f"e_{c}"] += p_[c].to_numpy()
@@ -993,6 +1001,7 @@ def q4_series(S: pd.DataFrame) -> pd.DataFrame:
             P, K = x["priv5"].sum(), x["q45"].sum()
             c = x.groupby(["grp", "ab"])[["priv5", "q45"]].sum()
             c = c[c["priv5"] > 0]
+            # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
             wc = w.reindex(c.index).fillna(0)
             std = float((wc * c["q45"] / c["priv5"]).sum() / wc.sum()) if wc.sum() > 0 else np.nan
             rows.append({"y": int(y), "m": int(m), "cohort": int(x["cohort"].iloc[0]),
@@ -1022,6 +1031,7 @@ def merge_small(D: pd.DataFrame, col: str) -> dict:
     """Destinations failing the share rule in any cohort x sex are merged into 'combined_small'
     (with the smallest passing ones until it passes), so no complement reveals a cell [4.2, 4.3]."""
     d = D[D.g.isin(BEFORE + AFTER) & D[col].notna()]
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     cnt = d.groupby(["g", "female", col]).size().unstack(col, fill_value=0).reindex(columns=list(DESTS), fill_value=0)
     N = cnt.sum(axis=1)
 
@@ -1050,9 +1060,11 @@ def dest_matrix(D: pd.DataFrame, col: str, mp: dict) -> tuple:
     e = d.groupby(["grp", "g", "female"])[[f"e_{c}" for c in CATS]].sum()
     e = e.unstack(["g", "female"])
     e.columns = [f"{g}|{f}|{c[2:]}|e" for c, g, f in e.columns]
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     M = pd.concat(parts + [e], axis=1).fillna(0.0)
     cols = ([f"{g}|{f}|{k}|{x}" for g in BEFORE + AFTER for f in (0, 1) for k in labs for x in ("n", "s")]
             + [f"{g}|{f}|{c}|e" for g in BEFORE + AFTER for f in (0, 1) for c in CATS])
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     return M.reindex(columns=cols, fill_value=0.0), labs
 
 

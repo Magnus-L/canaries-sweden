@@ -156,6 +156,7 @@ def main():
     cmp = (win(fz)[["ssyk4", "year_month", "n_ads"]]
            .merge(win(rb)[["ssyk4", "year_month", "n_ads"]],
                   on=["ssyk4", "year_month"], how="outer",
+                  # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
                   suffixes=("_frozen", "_rebuilt")).fillna(0))
     cmp["diff"] = cmp["n_ads_rebuilt"] - cmp["n_ads_frozen"]
     bym = (cmp.groupby("year_month")[["n_ads_frozen", "n_ads_rebuilt", "diff"]]

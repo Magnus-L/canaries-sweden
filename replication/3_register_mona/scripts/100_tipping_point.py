@@ -425,6 +425,7 @@ def unlinked(years) -> pd.DataFrame:
                      f"employer id (cannot belong to a panel employer)")
     u["year_month"] = u["year_month"].astype(str).str.strip()
     for c in UNL_COLS[2:]:
+        # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
         u[c] = pd.to_numeric(u[c], errors="coerce").fillna(0).astype("int64")
     u["u_pooled"] = u["n_noreg"] + u["n_nobirth"]
     u["u_sex"] = u["u_pooled"] + u["n_nosex"]
@@ -496,6 +497,7 @@ def allocate(b: pd.DataFrame, target: np.ndarray, add: pd.Series) -> tuple:
     idx = pd.MultiIndex.from_arrays(
         [emp_int(b["employer_id"].iloc[rows]).to_numpy(),
          b["year_month"].astype(str).iloc[rows].to_numpy()])
+    # ZF: a label or covariate, not a count: zero is the stated category for rows the rule does not apply to.
     vals = add.reindex(idx).fillna(0.0).to_numpy(float)
     vec[rows] = vals
     return vec, float(vals.sum())
@@ -591,8 +593,10 @@ def design(b, terms, fes, j47, part, post, interim, target_young, ucol,
     di = dh[dh["year_month"].between(INTERIM_FROM, "2023-12")]
     r_f = (di.groupby("employer_id")[ucol].sum()
            / di.groupby("employer_id")["n_all"].sum().replace(0, np.nan)
+           # ZF: DEFECT (Low, zero-fill screen finding 2): an employer with no interim employment gets rate 0, so all its later unlinked person-months count as excess; this enlarges the allocation and is stated in the online appendix.
            ).fillna(0.0)
     dl = dh[dh["year_month"] >= POST_FROM].copy()
+    # ZF: as the line above (finding 2): employers absent from the interim rate map get 0, which enlarges the allocation.
     dl["exc"] = (dl[ucol] - dl["employer_id"].map(r_f).fillna(0.0)
                  * dl["n_all"]).clip(lower=0.0)
     add2 = dl.set_index(["employer_id", "year_month"])["exc"]

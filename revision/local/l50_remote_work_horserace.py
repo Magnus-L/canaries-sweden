@@ -510,6 +510,7 @@ def main():
          .merge(d[["ssyk4", "pctl_rank_genai", "exposure_quartile"]], on="ssyk4", how="left")
          .merge(occ, on="ssyk4", how="left")
          .merge(dn[["ssyk4", "teleworkable"]], on="ssyk4", how="left"))
+    # ZF: an occupation with no advertisements or no employment carries zero weight.
     o["n_ads_2122"] = o["n_ads_2122"].fillna(0).astype(int)
     o["high"] = o["exposure_quartile"].astype(str).str.startswith("Q4").astype(int)
     print(f"  occupations: {len(o)}; with 2021-22 ads: {(o['n_ads_2122'] > 0).sum()}; "
@@ -532,6 +533,7 @@ def main():
     corr = []
     def add_corr(lab, x, y, sub):
         sub = sub[sub[x].notna() & sub[y].notna()]
+        # ZF: an occupation with no advertisements or no employment carries zero weight.
         e = sub[sub["emp_2024"].fillna(0) > 0]
         corr.append({"pair": lab, "n_occ": len(sub),
                      "unweighted": wcorr(sub[x], sub[y]),
@@ -545,6 +547,7 @@ def main():
     ai_hi = o["pctl_rank_genai"] >= o["pctl_rank_genai"].median()
     rm_hi = o["remote_share"] >= o["remote_share"].median()
     off = ai_hi != rm_hi
+    # ZF: an occupation with no advertisements or no employment carries zero weight.
     ew = o["emp_2024"].fillna(0)
     corr.append({"pair": "off-diagonal share, median cuts DAIOE x remote",
                  "n_occ": len(o), "unweighted": off.mean(),
@@ -675,6 +678,7 @@ def main():
         bal = (pairs.assign(_k=1).merge(pd.DataFrame({"year_month": months, "_k": 1}), on="_k")
                .drop(columns="_k")
                .merge(cell, on=["orgnr", "exposure_quartile", "remote_high", "year_month"], how="left"))
+        # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
         bal["n_ads"] = bal["n_ads"].fillna(0).astype(int)
         bal["high"] = (bal["exposure_quartile"] == 4).astype(int)
         pr, pg = (bal["year_month"] >= RB_YM).astype(int), (bal["year_month"] >= GPT_YM).astype(int)

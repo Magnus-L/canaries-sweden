@@ -293,6 +293,7 @@ def gate(pulled: pd.DataFrame, years=None, label: str = "") -> None:
         frames.append(c.groupby(["period_label", "age_group"], observed=True)["n_emp"].sum())
     ref = pd.concat(frames).groupby(level=[0, 1]).sum()
     got = pulled.groupby(["period_label", "age_group"], observed=True)["n_emp"].sum()
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     both = pd.concat([ref.rename("l_counts"), got.rename("this_run")], axis=1).fillna(0)
     both["rel"] = (both["this_run"] - both["l_counts"]).abs() / both["l_counts"].clip(lower=1)
     bad = both[both["rel"] > GATE_TOL]

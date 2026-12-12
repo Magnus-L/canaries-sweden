@@ -208,6 +208,7 @@ def check_recomposes(fine: pd.DataFrame, coarse: pd.DataFrame) -> None:
     b = (coarse[coarse.age_group == "22-25"]
          .groupby(["employer_id", "year_month"], observed=True)["n_emp"]
          .sum().rename("coarse"))
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     j = pd.concat([a, b], axis=1).fillna(0)
     bad = j[j["fine"] != j["coarse"]]
     if len(bad):

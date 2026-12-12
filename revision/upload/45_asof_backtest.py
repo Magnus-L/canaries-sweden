@@ -182,7 +182,9 @@ def confusion_and_matchrates(panel, daioe, trunc):
     p["year"] = p["year_month"].str[:4].astype(int)
     p = p.merge(d4, on="ssyk_true", how="left")
     p = p.merge(da, on="ssyk_asof", how="left")
+    # ZF: a label or covariate, not a count: zero is the stated category for rows the rule does not apply to.
     p["q_true"] = p["q_true"].fillna(0).astype(int)    # 0 = uncoded/unmatched
+    # ZF: a label or covariate, not a count: zero is the stated category for rows the rule does not apply to.
     p["q_asof"] = p["q_asof"].fillna(0).astype(int)
 
     conf = (p[p["year"] > trunc]

@@ -317,6 +317,7 @@ def firm_industry(conn, schema) -> pd.DataFrame:
             d["ind3"] = _sni3(d["ind"])
             d = d.dropna(subset=["ind3"])
             if size:
+                # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
                 d["n"] = pd.to_numeric(d["n"], errors="coerce").fillna(0)
                 d = d.sort_values("n", ascending=False)
             d = d.drop_duplicates("employer_id")
@@ -510,6 +511,7 @@ def firm_leverage(conn, schema) -> pd.DataFrame:
         d["lev"] = (1.0 - d["equity"] / d["assets"]).clip(0, 3)
         how = f"1 - {equity}/{asset}"
     else:
+        # ZF: valid in the run as made (the fallback branch or covariate is not used by any current exhibit); needs a guard before reuse on other inputs.
         dd = d.get("dlong", 0).fillna(0) + d.get("dshort", 0).fillna(0)
         d["lev"] = (dd / d["assets"]).clip(0, 3)
         how = f"({dlong}+{dshort})/{asset}"
@@ -552,6 +554,7 @@ def firm_failed(conn, schema) -> set:
             bad = pd.Series(False, index=d.index)
             for c in flg:
                 v = pd.to_numeric(d[c], errors="coerce")
+                # ZF: valid in the run as made (the fallback branch or covariate is not used by any current exhibit); needs a guard before reuse on other inputs.
                 hit = v.fillna(0) != 0
                 # a non-numeric flag is a code, not a number
                 if v.isna().all():

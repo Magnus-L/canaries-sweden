@@ -190,6 +190,7 @@ def cascade() -> pd.DataFrame:
 def employer_mix(c: pd.DataFrame) -> pd.DataFrame:
     """Per employer: incumbents (31-69, Nov 2019), coded share, office and stem shares among coded."""
     c = c[c["age_group"].astype(str).isin(INCUMBENT_BANDS)].copy()
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     c["n"] = pd.to_numeric(c["n"], errors="coerce").fillna(0)
     code = c["ssyk3"].astype(str).str.strip()
     code = code.where(~code.str.fullmatch(r"\d{1,2}").fillna(False), code.str.zfill(3))   # 82's zero-padding

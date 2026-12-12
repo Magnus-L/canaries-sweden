@@ -197,6 +197,7 @@ def build_panel(frames: dict, expo: pd.DataFrame, young: str) -> pd.DataFrame:
     full = pd.MultiIndex.from_product([emp["employer_id"].to_numpy(), bands, months],
                                       names=["employer_id", "age_group", "year_month"])
     bal = (panel.groupby(["employer_id", "age_group", "year_month"], observed=True)
+           # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
            ["n_emp"].sum().reindex(full, fill_value=0).reset_index()
            .merge(emp, on="employer_id", how="left"))
     bal["n_emp"] = bal["n_emp"].astype(int)

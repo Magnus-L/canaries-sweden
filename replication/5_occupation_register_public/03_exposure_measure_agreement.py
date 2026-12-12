@@ -67,6 +67,7 @@ def load_register() -> pd.DataFrame:
                 rows.append((o, a, s, v[k]))
                 k += 1
     e = pd.DataFrame(rows, columns=["ssyk4", "age", "sex", "n"])
+    # ZF: as revision/local/l40: the 2024 file has no suppressed cell.
     e["n"] = pd.to_numeric(e["n"], errors="coerce").fillna(0.0)
     e["ssyk4"] = e["ssyk4"].astype(str).str.zfill(4)
     return e
@@ -86,6 +87,7 @@ def scores() -> pd.DataFrame:
 
 def weighted(m: pd.DataFrame, w: pd.Series, label: str) -> dict:
     """Employment-weighted agreement on the top-quartile classification."""
+    # ZF: an occupation with no advertisements or no employment carries zero weight.
     emp = m["ssyk4"].map(w).fillna(0.0)
     total = float(emp.sum())
     same = float(emp[m.high_exposure == m.high_exposure_eloundou].sum())
@@ -137,6 +139,7 @@ def main() -> int:
               f"both {k['both_top']:.3f}; of DAIOE-top also Eloundou-top "
               f"{k['daioe_top_also_eloundou_top']:.3f}")
 
+    # ZF: an occupation with no advertisements or no employment carries zero weight.
     emp = m["ssyk4"].map(w_all).fillna(0.0)
     dis = m.assign(employees_2024=emp)[hd != he].sort_values(
         "employees_2024", ascending=False).head(8)

@@ -227,6 +227,7 @@ def pulled(kind: str, t: int, fn, cols, conn_box) -> pd.DataFrame:
     s = time.time()
     c = fn(t, conn_box[0])
     for col in cols:
+        # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
         c[col] = pd.to_numeric(c[col], errors="coerce").fillna(0).astype("int64")
     mc.write_cache(c[cols], f)
     print(f"  {kind} {t}: {len(c):,} rows in {(time.time() - s) / 60:.1f} min, cached")
@@ -300,6 +301,7 @@ def destinations(t, base, out, study, fq_head, fq_all) -> pd.DataFrame:
     b["new_fq"] = b["person_id"].map(newq)
     b["has_job"] = b["person_id"].isin(set(out["person_id"]))
     sm = study.groupby("person_id")["studmed"].max() if study is not None else None
+    # ZF: persons in the cohort: the zero is the stated outcome (not at a top employer, no prior student aid, not employed), not a missing value.
     b["study_any"] = (b["person_id"].map(sm).fillna(0) > 0).astype(float) if sm is not None else np.nan
     d = np.select(
         [b["is_same"], b["has_job"] & (b["new_fq"] == 4), b["has_job"] & b["new_fq"].notna(),

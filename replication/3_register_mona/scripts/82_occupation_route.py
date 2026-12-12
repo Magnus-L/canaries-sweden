@@ -855,6 +855,7 @@ def cascade_audit(casc: pd.DataFrame) -> None:
         return
     a = casc.groupby(["employer_id", "age_group"], observed=True)["n"].sum()
     b = ref.groupby(["employer_id", "age_group"], observed=True)["n"].sum()
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     j = pd.concat([a.rename("casc"), b.rename("ref")], axis=1).fillna(0)
     bad = int((j["casc"] != j["ref"]).sum())
     msg = (f"cascade audit: {len(j):,} employer-band cells, {bad:,} disagree "
@@ -966,6 +967,7 @@ def build_book3(casc: pd.DataFrame, daioe: pd.DataFrame) -> tuple:
     and nothing is discarded at all.
     """
     b = casc.copy()
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     b["n"] = pd.to_numeric(b["n"], errors="coerce").fillna(0).astype(int)
     raw = b["ssyk4"].astype(str).str.strip()
     b = b[(raw.str.len() == 4) & (b["source_year"].astype(str)
@@ -1104,6 +1106,7 @@ def incumbent_frame(casc: pd.DataFrame, daioe: pd.DataFrame,
     """
     b = casc.copy()
     b["source_year"] = b["source_year"].astype(str)
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     b["n"] = pd.to_numeric(b["n"], errors="coerce").fillna(0).astype(int)
     b = b[b["age_group"].astype(str).isin(j47.INCUMBENT_BANDS) & (b["n"] > 0)]
     return classify_codes(b, daioe, book)
@@ -1152,6 +1155,7 @@ def occ_route_exposure(inc: pd.DataFrame, nfloor: pd.Series,
         add = (u[mask].groupby("employer_id", observed=True)["n"].sum()
                .rename(name))
         fy = fy.merge(add, on="employer_id", how="left")
+        # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
         fy[name] = fy[name].fillna(0)
     fy = fy.merge(tot, on="employer_id", how="left")
     fy = fy.merge(nfloor.rename("n"), on="employer_id", how="left")
@@ -1354,6 +1358,7 @@ def coverage_by_band(casc: pd.DataFrame, daioe: pd.DataFrame,
     """
     b = classify_codes(casc.copy(), daioe, book)
     b["source_year"] = b["source_year"].astype(str)
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     b["n"] = pd.to_numeric(b["n"], errors="coerce").fillna(0).astype(int)
     b = b[b["age_group"].notna() & (b["n"] > 0)]
     arms = {"2019_only": [str(BASE_YEAR)],
@@ -1397,14 +1402,18 @@ def loss_rows(panel: str, emp_ids, inc: pd.DataFrame, nfloor: pd.Series,
     on trust.
     """
     ids = pd.Index(sorted(set(emp_ids)))
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     nf = nfloor.reindex(ids).fillna(0)
     sc = (inc[inc["scorable"] == 1]
           .groupby(["employer_id", "source_year"], observed=True)["n"].sum()
+          # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
           .unstack(fill_value=0))
     back = [str(y) for y in CASCADE_BACK if str(y) in sc.columns]
     c19 = (sc[str(BASE_YEAR)] if str(BASE_YEAR) in sc.columns
+           # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
            else pd.Series(0, index=sc.index)).reindex(ids).fillna(0)
     cbk = (sc[back].sum(axis=1) if back
+           # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
            else pd.Series(0, index=sc.index)).reindex(ids).fillna(0)
     old = pd.Series(ids.isin(list(scored_old)), index=ids)
     new = pd.Series(ids.isin(list(scored_new)), index=ids)

@@ -122,6 +122,7 @@ def build_panel(cube, daioe, outcome="ads", drop_staffing_public=False,
            .drop(columns="_k")
            .merge(cell, on=["orgnr", "exposure_quartile", "year_month"],
                   how="left"))
+    # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
     bal["n_ads"] = bal["n_ads"].fillna(0).astype(int)
     bal["high"] = (bal["exposure_quartile"] == 4).astype(int)
     bal["post_rb"] = (bal["year_month"] >= RB_YM).astype(int)
@@ -197,6 +198,7 @@ def _balance(emp_q, firm):
            .drop(columns="_k")
            .merge(cell, on=["orgnr", "exposure_quartile", "year_month"],
                   how="left"))
+    # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
     bal["n_ads"] = bal["n_ads"].fillna(0).astype(int)
     bal["high"] = (bal["exposure_quartile"] == 4).astype(int)
     bal["post_rb"] = (bal["year_month"] >= RB_YM).astype(int)

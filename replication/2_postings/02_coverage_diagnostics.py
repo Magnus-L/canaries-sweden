@@ -62,6 +62,7 @@ def main():
             .drop(columns="_k")
             .merge(merged[["ssyk4", "year_month", "n_ads"]],
                    on=["ssyk4", "year_month"], how="left"))
+    # ZF: every occupation-month of the scored grid: a zero cell is a month without advertisements, the quantity this diagnostic measures.
     full["n_ads"] = full["n_ads"].fillna(0)
     zero = (full.assign(zero=lambda d: (d["n_ads"] == 0).astype(int))
             .groupby(["year_month", "exposure_quartile"])

@@ -293,6 +293,7 @@ def pulled(kind: str, t: int, fn, cols, conn_box) -> pd.DataFrame:
     s = time.time()
     c = fn(t, conn_box[0])
     for col in cols:
+        # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
         c[col] = pd.to_numeric(c[col], errors="coerce").fillna(0).astype("int64")
     mc.write_cache(c[cols], f)
     print(f"  {kind} {t}: {len(c):,} rows in {(time.time() - s) / 60:.1f} min, cached")
@@ -401,8 +402,10 @@ def employer_matrix(E: pd.DataFrame, N: pd.DataFrame, ST0: pd.DataFrame):
     x = x.assign(col=x["t"].astype(str) + "|" + x["female"].astype(str) + "|" + x["comp"])
     s = ST0.assign(col=ST0["t"].astype(str) + "|" + ST0["female"].astype(str) + "|N0")
     z = pd.concat([x[["employer_id", "col"]], s[["employer_id", "col"]]])
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     M = z.groupby(["employer_id", "col"]).size().unstack(fill_value=0)
     cols = [f"{t}|{f}|{k}" for t in TRANS for f in (0, 1) for k in COMPS + ["N0"]]
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     M = M.reindex(columns=cols, fill_value=0)
     return M
 

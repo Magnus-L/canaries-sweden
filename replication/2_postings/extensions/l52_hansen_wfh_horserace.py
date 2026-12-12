@@ -225,6 +225,7 @@ def correlations(o):
     rows = []
     def add(lab, x, y):
         s = o[o[x].notna() & o[y].notna()]
+        # ZF: an occupation with no advertisements or no employment carries zero weight.
         e = s[s["emp_2024"].fillna(0) > 0]
         rows.append({"pair": lab, "n_occ": len(s), "unweighted": wcorr(s[x], s[y]),
                      "ad_weighted_2122": wcorr(s[x], s[y], s["n_ads_2122"]),
@@ -242,6 +243,7 @@ def correlations(o):
         rows.append({"pair": f"off-diagonal share, median cuts DAIOE x Hansen {hl}",
                      "n_occ": len(s), "unweighted": off.mean(),
                      "ad_weighted_2122": np.average(off, weights=s["n_ads_2122"]),
+                     # ZF: an occupation with no advertisements or no employment carries zero weight.
                      "employment_weighted_2024": np.average(off, weights=s["emp_2024"].fillna(0)),
                      "spearman": np.nan})
     s = o[o["h1"].notna()]
@@ -402,6 +404,7 @@ def main():
         bal = (pairs.assign(_k=1).merge(pd.DataFrame({"year_month": months, "_k": 1}), on="_k")
                .drop(columns="_k")
                .merge(cell, on=["orgnr", "exposure_quartile", "remote_high", "year_month"], how="left"))
+        # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
         bal["n_ads"] = bal["n_ads"].fillna(0).astype(int)
         bal["high"] = (bal["exposure_quartile"] == 4).astype(int)
         pr, pg = (bal["year_month"] >= RB_YM).astype(int), (bal["year_month"] >= GPT_YM).astype(int)

@@ -253,6 +253,7 @@ def build_exposure(base: pd.DataFrame, daioe: pd.DataFrame,
     """
     b = base.copy()
     b["ssyk4"] = b["ssyk4"].astype(str).str.zfill(4)
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     b["n"] = pd.to_numeric(b["n"], errors="coerce").fillna(0).astype(int)
     b = b[b["age_group"].notna() & (b["n"] > 0)]
     total = (b.groupby(["employer_id", "age_group"], observed=True)["n"]
@@ -296,6 +297,7 @@ def build_panel(counts: pd.DataFrame, expo: pd.DataFrame,
          np.tile(np.array(months), len(cells))],
         names=["employer_id", "age_group", "year_month"])
     bal = (p.groupby(["employer_id", "age_group", "year_month"], observed=True)
+           # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
            ["n_emp"].sum().reindex(full, fill_value=0).reset_index()
            .merge(cells, on=["employer_id", "age_group"], how="left"))
     bal["n_emp"] = bal["n_emp"].astype(int)
@@ -317,6 +319,7 @@ def build_panel(counts: pd.DataFrame, expo: pd.DataFrame,
                             * (bal["age_group"] == a).astype(int))
     if tax is not None:
         bal = bal.merge(tax, on=["employer_id", "age_group"], how="left")
+        # ZF: valid in the run as made (the fallback branch or covariate is not used by any current exhibit); needs a guard before reuse on other inputs.
         bal["taxshare"] = bal["taxshare"].fillna(0.0)
         bal["post_tax"] = (bal["year_month"] >= TAX_YM).astype(int)
         bal["post_tax_x_taxshare"] = bal["post_tax"] * bal["taxshare"]

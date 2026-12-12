@@ -610,6 +610,7 @@ def balance_panel(sub: pd.DataFrame, all_months) -> pd.DataFrame:
                 .merge(cell,
                        on=["employer_id", "exposure_quartile", "year_month"],
                        how="left"))
+    # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
     balanced["n_emp"] = balanced["n_emp"].fillna(0).astype(int)
     return balanced
 

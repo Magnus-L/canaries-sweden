@@ -81,6 +81,7 @@ def occupation_exposure(base: pd.DataFrame, daioe: pd.DataFrame,
     b["ssyk4"] = b["ssyk4"].astype(str).str.zfill(4)
     b = b[b["age_group"].astype(str).isin(incumbent_bands)]
     b = b[b["ssyk4"] != "____"].merge(daioe, on="ssyk4", how="inner")
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     b["n"] = pd.to_numeric(b["n"], errors="coerce").fillna(0).astype(int)
     b = b[b["n"] > 0]
     if b.empty:

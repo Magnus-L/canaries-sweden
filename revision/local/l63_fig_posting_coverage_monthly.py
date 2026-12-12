@@ -87,6 +87,7 @@ def main() -> int:
     grid = pd.MultiIndex.from_product([sorted(scored), ms],
                                       names=["ssyk4", "year_month"])
     full = (p.set_index(["ssyk4", "year_month"])["n_ads"]
+            # ZF: every occupation-month of the scored grid: a zero cell is a month without advertisements, the quantity this diagnostic measures.
             .reindex(grid, fill_value=0).reset_index())
     full["zero"] = (full["n_ads"] == 0).astype(int)
     zero_all = full.groupby("year_month")["zero"].mean()

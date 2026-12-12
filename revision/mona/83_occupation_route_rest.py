@@ -1186,6 +1186,7 @@ def reliability_rows(inc: pd.DataFrame, occ: pd.DataFrame, s82) -> tuple:
     var_within = float((w * (u["score"] - u["mix"]) ** 2).sum()
                        / max(tot, 1.0))
     f = occ[occ["employer_id"].isin(set(u["employer_id"]))].copy()
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     f["n_coded"] = pd.to_numeric(f["n_coded"], errors="coerce").fillna(0)
     f = f[f["n_coded"] > 0]
     fw = f["n_coded"].astype(float)
@@ -1369,6 +1370,7 @@ def part_d(counts, occ, inc, nfloor, s61, s78, s82, j47) -> tuple:
     # scored employers and unweighted, so each tercile holds a third of
     # the employers. Pre-treatment by construction: the count is the 2019
     # one the score itself was built from.
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     n_inc = pd.to_numeric(occ["n_nov"], errors="coerce").fillna(0)
     cuts = [float(n_inc.quantile(q)) for q in (1 / 3, 2 / 3)]
     terc = np.searchsorted(np.asarray(cuts), n_inc.to_numpy(),

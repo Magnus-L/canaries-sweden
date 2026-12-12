@@ -71,6 +71,7 @@ def load() -> pd.DataFrame:
                 rows.append((o, a, s, v[k]))
                 k += 1
     e = pd.DataFrame(rows, columns=["ssyk4", "age", "sex", "n"])
+    # ZF: as revision/local/l40: the 2024 file has no suppressed cell.
     e["n"] = pd.to_numeric(e["n"], errors="coerce").fillna(0.0)
     e["sex"] = e["sex"].map({"1": "men", "2": "women"})
     e["ssyk4"] = e["ssyk4"].astype(str).str.zfill(4)

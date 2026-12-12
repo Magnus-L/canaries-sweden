@@ -61,6 +61,7 @@ def main() -> int:
     print(f"  export {d().name}")
     r = pd.read_csv(need("measurement_reconciliation.csv"))
     n_rows, n_suppressed = len(r), int(r.person_months.isna().sum())
+    # ZF: cells SCB suppressed (1 to 4 person-months) are set to zero as the docstring states; bounded at 4 per cell and gated against the summary.
     r["pm"] = r.person_months.fillna(0.0)
     if sorted(r.year.unique()) != YEARS:
         raise SystemExit(f"  the export covers {sorted(r.year.unique())}, not {YEARS}")
@@ -71,6 +72,7 @@ def main() -> int:
 
     def share(num: pd.Series, den: pd.Series | None = None) -> pd.Series:
         den_s = tot if den is None else r[den].groupby("year").pm.sum()
+        # ZF: cells SCB suppressed (1 to 4 person-months) are set to zero as the docstring states; bounded at 4 per cell and gated against the summary.
         return 100.0 * r[num].groupby("year").pm.sum().reindex(YEARS).fillna(0) / den_s
 
     said = {}
@@ -80,6 +82,7 @@ def main() -> int:
     if sorted(said) != YEARS:
         raise SystemExit("  99_summary.txt: part D does not list every year")
     all_ages = share(nocode)
+    # ZF: cells SCB suppressed (1 to 4 person-months) are set to zero as the docstring states; bounded at 4 per cell and gated against the summary.
     supp = r[r.person_months.isna()].groupby("year").size().reindex(YEARS).fillna(0)
     for y in YEARS:
         # Each suppressed cell held at most four person-months, so the

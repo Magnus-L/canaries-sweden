@@ -190,6 +190,7 @@ def all_band_skeleton(counts: pd.DataFrame) -> pd.DataFrame:
                                       names=["employer_id", "age_group",
                                              "year_month"])
     bal = (p.groupby(["employer_id", "age_group", "year_month"], observed=True)
+           # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
            ["n_emp"].sum().reindex(full, fill_value=0).reset_index())
     bal["n_emp"] = bal["n_emp"].astype(int)
 
@@ -325,6 +326,7 @@ def part_b(counts, l47, j47, sink):
     bal = l47.build_panel(counts, expo, tax=pay)
     if bal is None or bal.empty:
         print("  B: panel empty"); FAILURES.append("B/empty"); return
+    # ZF: valid in the run as made (the fallback branch or covariate is not used by any current exhibit); needs a guard before reuse on other inputs.
     bal["taxshare"] = bal["taxshare"].fillna(0.0)
     ym = bal["year_month"].astype(str)
     bal["post_tax"] = (ym >= l47.TAX_YM).astype(int)

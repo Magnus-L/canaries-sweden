@@ -127,6 +127,7 @@ def three_band_skeleton(counts: pd.DataFrame) -> pd.DataFrame:
                                       names=["employer_id", "age_group",
                                              "year_month"])
     bal = (p.groupby(["employer_id", "age_group", "year_month"], observed=True)
+           # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
            ["n_emp"].sum().reindex(full, fill_value=0).reset_index())
     bal["n_emp"] = bal["n_emp"].astype(int)
     alive = bal.groupby(["employer_id", "age_group"], observed=True)["n_emp"] \

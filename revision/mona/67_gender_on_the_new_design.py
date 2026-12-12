@@ -225,6 +225,7 @@ def build_skeleton_sex(counts: pd.DataFrame, young: str, j47,
         names=["employer_id", "age_group", "gender", "year_month"])
     bal = (p.groupby(["employer_id", "age_group", "gender", "year_month"],
                      observed=True)[value].sum()
+           # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
            .reindex(full, fill_value=0).reset_index())
     bal = bal.rename(columns={value: "n_emp"})
     bal["n_emp"] = bal["n_emp"].astype(int)

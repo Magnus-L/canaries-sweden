@@ -339,6 +339,7 @@ def compare_cells(new: pd.DataFrame, old: pd.DataFrame, keys: list,
     j = a.rename("new").to_frame().join(b.rename("old"), how="outer")
     only_new = int(j["old"].isna().sum())
     only_old = int(j["new"].isna().sum())
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     j = j.fillna(0)
     diff = (j["new"] - j["old"]).abs()
     r = {"label": label, "cells": int(len(j)),

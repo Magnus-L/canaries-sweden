@@ -478,6 +478,7 @@ def expected(an: pd.DataFrame, flag: str, genders: tuple) -> pd.Series:
     split = (a[a["gender"].isin(genders)].groupby(KEYS, observed=True)
              ["n_emp"].sum())
     once = a[a["gender"] == "all"].groupby(KEYS, observed=True)["n_emp"].sum()
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     return split.sub(once, fill_value=0)
 
 
@@ -486,6 +487,7 @@ def classify(label: str, gap: pd.Series, exp: pd.Series, an: pd.DataFrame,
     """Gap cells against the expected gap; the unexplained cross-tabbed
     against the other candidate causes. Aggregates only."""
     j = gap.rename("gap").to_frame().join(exp.rename("exp"), how="outer")
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     j = j.fillna(0)
     diff = j[(j["gap"] != 0) | (j["exp"] != 0)]
     expl = diff[diff["gap"] == diff["exp"]]
@@ -502,6 +504,7 @@ def classify(label: str, gap: pd.Series, exp: pd.Series, an: pd.DataFrame,
     if len(unex):
         a = an.groupby(KEYS, observed=True)[["multibirth", "multigender"]] \
             .max()
+        # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
         u = unex.join(a, how="left").fillna(0)
         r["unexplained_with_multibirth"] = int((u["multibirth"] > 0).sum())
         r["unexplained_with_multigender"] = int((u["multigender"] > 0).sum())
@@ -521,6 +524,7 @@ def classify(label: str, gap: pd.Series, exp: pd.Series, an: pd.DataFrame,
 def compare(label: str, new: pd.Series, old: pd.Series) -> dict:
     j = new.rename("new").to_frame().join(old.rename("old"), how="outer")
     one = int(j["new"].isna().sum() + j["old"].isna().sum())
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     j = j.fillna(0)
     d = (j["new"] - j["old"]).abs()
     r = {"cells": int(len(j)), "cells_identical": int((d == 0).sum()),
@@ -552,6 +556,7 @@ def part_r(years, anoms: dict, rawpool: dict) -> None:
             KEYS, observed=True)["n_emp"].sum()
         an = norm(anoms[y], f"P_anom_{y}")
         for f in ("multisex", "multigender", "multibirth"):
+            # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
             an[f] = pd.to_numeric(an[f], errors="coerce").fillna(0).astype(int)
         est("R", f"anomalous_{y}", "multisex_person_months",
             float(an.loc[(an["multisex"] == 1) & (an["gender"] == "all"),
@@ -560,6 +565,7 @@ def part_r(years, anoms: dict, rawpool: dict) -> None:
             float(an.loc[(an["multibirth"] == 1) & (an["gender"] == "all"),
                          "n_emp"].sum()), status="count")
         # (ii) - (i): the sex-split sum against the distinct pooled count
+        # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
         classify(f"sexsum_minus_pooled_{y}", Sc.sub(Pc, fill_value=0),
                  expected(an, "multisex", ("1", "2")), an)
         # (iii) against (i): the independent pooled rebuild
@@ -570,6 +576,7 @@ def part_r(years, anoms: dict, rawpool: dict) -> None:
                             require=SEX_COLS)
         if R99 is not None:
             classify(f"raw99sum_minus_pooled_{y}",
+                     # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
                      cells(R99, f"R_counts_raw_{y}").sub(Pc, fill_value=0),
                      expected(an, "multigender", ("0", "1", "2")), an)
         del P, S, Pc, Sc
@@ -594,10 +601,13 @@ def panel_check(expo, anoms, s61, s78, j47) -> None:
         d["year_month"] = d["year_month"].astype(str)
         d["age_group"] = d["age_group"].astype(str)
     a = bp.set_index(KEYS)["n_emp"]
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     gap = bs.set_index(KEYS)["n_emp"].sub(a, fill_value=0)
     an = pd.concat([norm(anoms[y], f"P_anom_{y}") for y in s61.PANEL_YEARS])
     for f in ("multisex", "multigender", "multibirth"):
+        # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
         an[f] = pd.to_numeric(an[f], errors="coerce").fillna(0).astype(int)
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     exp = expected(an, "multisex", ("1", "2")).reindex(gap.index).fillna(0)
     classify("estimation_panel_22_25", gap, exp, an)
     # retention: headline count positive and every FE group with a
@@ -615,6 +625,7 @@ def panel_check(expo, anoms, s61, s78, j47) -> None:
         int(inp.sum()), status="count")
     est("R", "estimation_panel_22_25", "differing_cells_retained_by_fit",
         n_ret, status="count")
+    # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
     zero = int((a.reindex(dcells).fillna(0) == 0).sum())
     est("R", "estimation_panel_22_25", "differing_cells_headline_zero", zero,
         status="count")
@@ -642,6 +653,7 @@ def part_f(expo, anoms, rawpool, s61, s67, s78, j47) -> None:
     years = s61.PANEL_YEARS
     an = pd.concat([norm(anoms[y], f"P_anom_{y}") for y in years])
     for f in ("multisex", "multigender", "multibirth"):
+        # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
         an[f] = pd.to_numeric(an[f], errors="coerce").fillna(0).astype(int)
     P = norm(pd.concat([mc.read_cache(CACHE / f"L_counts_{y}.parquet",
                                       require=COUNT_COLS) for y in years]),
@@ -680,6 +692,7 @@ def part_f(expo, anoms, rawpool, s61, s67, s78, j47) -> None:
           .groupby(KEYS, observed=True)["n_emp"].sum())
     if mb.sum() > 0:
         Pi = P.groupby(KEYS, observed=True)["n_emp"].sum()
+        # ZF: a cell without anomalous persons loses nothing in the robustness refit.
         P2 = Pi.sub(mb, fill_value=0).clip(lower=0).reset_index()
         b = s78.with_exposure(s61.build_skeleton(P2, BAND, j47), expo)
         b, terms = s78.eq2_terms(b)
@@ -712,6 +725,7 @@ def part_f(expo, anoms, rawpool, s61, s67, s78, j47) -> None:
           .groupby(KEYS + ["gender"], observed=True)["n_emp"].sum())
     if ms.sum() > 0:
         Si = S.groupby(KEYS + ["gender"], observed=True)["n_emp"].sum()
+        # ZF: a cell without anomalous persons loses nothing in the robustness refit.
         S2 = Si.sub(ms, fill_value=0).clip(lower=0).reset_index()
         b = s78.with_exposure(s67.build_skeleton_sex(S2, BAND, j47, "n_emp"),
                               expo)

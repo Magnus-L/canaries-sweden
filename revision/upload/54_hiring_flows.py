@@ -193,6 +193,7 @@ def q_flows(year: int, conn) -> pd.DataFrame:
     df["year_month"] = df["year_month"].astype(str)
     df["age_group"] = df["age_group"].astype(str)
     for c in ("n_hire", "n_sep"):
+        # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
         df[c] = df[c].fillna(0).astype("int32")
     return df[FLOW_COLS]
 
@@ -230,6 +231,7 @@ def build_panel(flows: pd.DataFrame, expo: pd.DataFrame,
         names=["employer_id", "age_group", "year_month"])
     bal = (p.groupby(["employer_id", "age_group", "year_month"],
                      observed=True)[["n_hire", "n_sep"]].sum()
+           # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
            .reindex(full, fill_value=0).reset_index()
            .merge(cells, on=["employer_id", "age_group"], how="left"))
     for c in ("n_hire", "n_sep"):

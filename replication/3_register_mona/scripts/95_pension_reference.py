@@ -440,6 +440,7 @@ def compare_with_lcounts(six: pd.DataFrame, s82, s61) -> None:
                        age_group=old["age_group"].astype(str))
         k = ["employer_id", "year_month", "age_group"]
         j = a.groupby(k)["n_emp"].sum().rename("new").to_frame().join(
+            # ZF: a reconciliation or gate, not an outcome: a cell absent from one source is zero in the comparison by definition.
             b.groupby(k)["n_emp"].sum().rename("old"), how="outer").fillna(0)
         bad = int((j["new"] != j["old"]).sum())
         tot_bad += bad

@@ -482,6 +482,7 @@ def compact(df: pd.DataFrame) -> pd.DataFrame:
         df = df[~bad]
         emp = emp[~bad]
     df["employer_id"] = emp.astype("int64")
+    # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
     df["n_emp"] = pd.to_numeric(df["n_emp"], errors="coerce").fillna(0).astype("int32")
     return df
 
@@ -519,6 +520,7 @@ class ScoreBook:
         df["niva"] = norm_code(df["niva"])
         df["inr"] = norm_code(df["inr"])
         df["ssyk4"] = df["ssyk4"].astype(str).str.zfill(4)
+        # ZF: type coercion of a count or key, not a panel fill: the key is filtered IS NOT NULL or n > 0 and a null count means no record on this row.
         df["n"] = pd.to_numeric(df["n"], errors="coerce").fillna(0).astype(int)
         df = df[df["n"] > 0]
         df = df.merge(self.key, on=["niva", "inr"], how="left")
@@ -735,6 +737,7 @@ def fast_balance(sub: pd.DataFrame, all_months) -> pd.DataFrame:
          np.repeat(emp_q["exposure_quartile"].astype(int).to_numpy(), M),
          np.tile(months.to_numpy().astype(str), P)],
         names=["employer_id", "exposure_quartile", "year_month"])
+    # ZF: employer-months while the employer files declarations. Rows outside it (after exit, gaps, before entry) are all-zero employer-by-month groups, which the Poisson fit removes (fixest fixef.rm = perfect), so no invented zero reaches a coefficient.
     bal = cell.reindex(full, fill_value=0).reset_index()
     bal["n_emp"] = bal["n_emp"].astype(int)
     return bal

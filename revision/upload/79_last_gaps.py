@@ -786,6 +786,7 @@ def uncounted_table(frames: dict, expo, s73) -> pd.DataFrame:
             if k:
                 p = (base.groupby(k + ["status"], observed=True)
                      ["n_personmonths"].sum()
+                     # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
                      .unstack("status", fill_value=0).reset_index())
             else:
                 p = (base.groupby("status", observed=True)["n_personmonths"]
@@ -808,6 +809,7 @@ def uncounted_table(frames: dict, expo, s73) -> pd.DataFrame:
             if k:
                 p = (low.groupby(k + ["status"], observed=True)
                      ["n_personmonths"].sum()
+                     # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
                      .unstack("status", fill_value=0).reset_index())
             else:
                 p = (low.groupby("status", observed=True)["n_personmonths"]
@@ -824,6 +826,7 @@ def uncounted_table(frames: dict, expo, s73) -> pd.DataFrame:
     tab = tab.drop_duplicates(subset=["year", "quartile_group", "decl_band"])
     tab = tab.rename(columns={s_: f"n_{s_}" for s_ in STATUSES})
     ncols = [f"n_{s_}" for s_ in STATUSES]
+    # ZF: a sum or tabulation with explicit denominators: an absent employer-year adds zero to numerator and denominator alike.
     tab[ncols] = tab[ncols].fillna(0).astype("int64")
     tab["n_total"] = tab[ncols].sum(axis=1)
     tab["share_no_register"] = tab["n_no_register"] / tab["n_total"].replace(0, np.nan)
