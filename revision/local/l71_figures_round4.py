@@ -1,7 +1,7 @@
 """Draft Figures 1 and 2 (and the bounds plot) for the second revision (EL67898R1), for the 7 Dec meeting.
 
-Figure 1 (levels): head counts at the headline panel's employers, each quarter as an
-index of the same quarter of 2019 (= 100). Indexing on the same quarter removes the
+Figure 1 (levels): head counts at the headline panel's employers that were present in
+January 2019 (lane 57), each quarter as an index of the same quarter of 2019 (= 100). Indexing on the same quarter removes the
 summer-job cycle without smoothing. Four panels: ages 22-25, young women, young men,
 ages 31-69; in each, the most exposed employers (top quartile) against the rest.
 Purely descriptive: the two lines are not a difference-in-differences estimate.
@@ -28,8 +28,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
-L41A = OUT / "round4_20261204-2052-lane41a"
 L41C = OUT / "round4_20261204-lane41c"
+L57 = OUT / "round4_20261216-lane57"     # head counts with and without the 2019 entrants
 L32 = OUT / "round3_20260923-1234-lane32"
 FIG = OUT / "round4_figures"
 
@@ -67,8 +67,28 @@ def headroom(axes, share: float = 0.13) -> None:
 TEXTWIDTH_IN = 390 / 72
 
 
+def levels_quarterly_jan19() -> pd.DataFrame:
+    """Quarterly head counts on the employers of Table 1 that already had a declared
+    worker aged 22 to 69 in January 2019 (98,532 of the 104,217; lane 57, script 122).
+
+    WHY THIS SET. Figure 1 divides each quarter by the same quarter of 2019. An employer
+    that first appears later in 2019 (founded during the year, seasonal, or filing late)
+    has no workers in the quarters before, so its 2019 base is too low and its arrival
+    is counted as growth. Lane 57 measured how far such employers raise the lines. Every
+    head-count comparison with 2019 is therefore made on the employers that were there in
+    January 2019. (Figure 2 has its own, larger sample, which also starts in January 2019.) The
+    export carries both sets; lane 57's gate B showed its all-employer column equal to
+    lane 41a's export in every cell."""
+    q = pd.read_csv(L57 / "levels_2019entry_quarterly.csv")
+    if not (q["gates"] == "all gates pass").all():
+        raise RuntimeError("lane 57 export: a gate did not pass, do not draw from it")
+    if q[["n_emp_jan19", "n_employers_jan19"]].isna().any().any():
+        raise RuntimeError("lane 57 export: a suppressed cell, the index would have a hole")
+    return q.rename(columns={"n_emp_jan19": "n_emp"})[["quarter", "band", "group", "gender", "n_emp"]]
+
+
 def figure_levels() -> pd.DataFrame:
-    q = pd.read_csv(L41A / "levels_quarterly.csv")
+    q = levels_quarterly_jan19()
     q = q[q.group.isin(["top", "rest"])].copy()
     q["qtr"] = q.quarter.str[-2:]
     base = q[q.quarter.str[:4] == "2019"][["band", "group", "gender", "qtr", "n_emp"]]

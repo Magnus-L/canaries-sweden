@@ -14,6 +14,7 @@ here and never committed; the paper repo is private.
     tableA_step2023.tex          the 2023Q1 step in older employment, and what it changes
 
 Inputs (MONA exports, filed under revision/output/):
+    round4_20261216-lane57/        levels_2019entry_periods.csv (Panel C of the levels table)
     round4_20261204-2052-lane41a/  levels_periods.csv, levels_quarterly.csv, monetary.csv,
                                    monetary_sex.csv, monetary_crosstab.csv, young_*.csv
     round4_20261204-lane41b/       gate_sex.csv
@@ -35,6 +36,7 @@ OUT = ROOT / "output"
 L41A = OUT / "round4_20261204-2052-lane41a"
 L41B = OUT / "round4_20261204-lane41b"
 L41C = OUT / "round4_20261204-lane41c"
+L57 = OUT / "round4_20261216-lane57"     # head counts with and without the 2019 entrants
 HD = OUT / "round4_honestdid"
 TAB = ROOT.parents[1] / "canaries-sweden-paper" / "tables"
 
@@ -71,17 +73,33 @@ def levels() -> pd.DataFrame:
             ("31-49", "all", "Ages 31--49"), ("50-69", "all", "Ages 50--69"),
             ("31-69", "all", "Ages 31--69")]
     groups = ["Q1", "Q2", "Q3", "Q4", "rest"]
-    panels = [("later", "interim", "A. Later period against interim period"),
-              ("later", "reference", "B. Later period against the months before the rate rise"),
-              ("interim", "2019", "C. Interim period against 2019")]
+    # Panel C compares with 2019, so it is computed on the employers that were present in
+    # January 2019 (lane 57): an employer that first appears later in 2019 has a 2019 mean
+    # that is too low, and its arrival would be counted as growth. Panels A and B do not
+    # involve 2019 and stay on all the employers of Table 1.
+    e = pd.read_csv(L57 / "levels_2019entry_periods.csv")
+    if not (e["gates"] == "all gates pass").all():
+        raise RuntimeError("lane 57 export: a gate did not pass, do not build from it")
+    key = ["band", "gender", "group", "period"]
+    # every cell of lane 57 must be found in lane 41a with the same all-employer mean
+    # (lane 41a also splits the older bands by sex, which lane 57 does not)
+    both = lp.merge(e, on=key, validate="1:1")
+    if len(both) != len(e) or (both["mean_monthly"] - both["mean_monthly_all"]).abs().max() > 1e-6:
+        raise RuntimeError("lane 57's all-employer counts are not lane 41a's: the two exports disagree")
+    if e[["mean_monthly_all", "mean_monthly_jan19"]].isna().any().any():
+        raise RuntimeError("lane 57 export: a suppressed cell, Panel C would have a hole")
+    mj = e.pivot_table(index=["band", "gender", "group"], columns="period", values="mean_monthly_jan19")
+    panels = [("later", "interim", "A. Later period against interim period", m),
+              ("later", "reference", "B. Later period against the months before the rate rise", m),
+              ("interim", "2019", "C. Interim period against 2019, employers present in January 2019", mj)]
     lines = []
-    for a, b, title in panels:
+    for a, b, title, src in panels:
         lines.append(f"\\multicolumn{{6}}{{@{{}}l}}{{\\textit{{{title}}}}} \\\\")
         for band, sex, lab in rows:
             cells = []
             for g in groups:
                 try:
-                    v = m.loc[(band, sex, g), a] / m.loc[(band, sex, g), b] - 1
+                    v = src.loc[(band, sex, g), a] / src.loc[(band, sex, g), b] - 1
                     cells.append(pct(v))
                 except KeyError:
                     cells.append("")
@@ -93,6 +111,15 @@ def levels() -> pd.DataFrame:
         "\\cmidrule(lr){2-5}\n & 1 & 2 & 3 & 4 (most exposed) & 1 to 3 \\\\\n\\midrule\n"
         + "\n".join(lines[:-1]) + "\n\\bottomrule\n\\end{tabular}\n")
     write("tableA_levels_quartile.tex", body)
+    # the two numbers the table note quotes about the choice of employers
+    ma = e.pivot_table(index=["band", "gender", "group"], columns="period", values="mean_monthly_all")
+    cells = [(band, sex, g) for band, sex, _ in rows for g in groups]
+    gap = max(abs(100 * (mj.loc[k, a] / mj.loc[k, b] - ma.loc[k, a] / ma.loc[k, b]))
+              for a, b in (("later", "interim"), ("later", "reference")) for k in cells)
+    k = ("31-69", "all", "Q4")
+    print(f"  levels: Panels A and B differ by at most {gap:.2f} points on the January-2019 employers; "
+          f"Panel C, 31-69 top: {100 * (mj.loc[k, 'interim'] / mj.loc[k, '2019'] - 1):+.1f} "
+          f"(all employers {100 * (ma.loc[k, 'interim'] / ma.loc[k, '2019'] - 1):+.1f})")
     return m
 
 
