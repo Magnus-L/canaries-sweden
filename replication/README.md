@@ -1,4 +1,4 @@
-# Replication package for "Same Storm, Different Boats: Generative AI and the Age Gradient Within Firms"
+# Replication package for "Same Storm, Different Boats: Generative AI and the Age Gradient in Hiring"
 
 Magnus Lodefalk, Lydia Löthman, Michael Koch and Erik Engberg. Revised version submitted to
 *Economics Letters* (EL67898R1), 30 September 2026. Corresponding

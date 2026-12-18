@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Replication package for 'Same Storm, Different Boats: Generative AI and the Age Gradient Within Firms'"
+title: "Replication package for 'Same Storm, Different Boats: Generative AI and the Age Gradient in Hiring'"
 message: "If you use this package, please cite the paper and the package."
 type: software
 # The paper's four authors, in the paper's order. Only ORCID iDs verified against
@@ -45,7 +45,7 @@ date-released: "2026-09-30"
 #   doi: "10.5281/zenodo.<to be assigned on deposit>"
 references:
   - type: article
-    title: "Same Storm, Different Boats: Generative AI and the Age Gradient Within Firms"
+    title: "Same Storm, Different Boats: Generative AI and the Age Gradient in Hiring"
     authors:
       - family-names: Lodefalk
         given-names: Magnus
