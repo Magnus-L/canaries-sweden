@@ -77,7 +77,8 @@ TAIL = ("Declaration of competing interest", "Funding", "Data availability",
 MARKS = {"add": True, "lydadd": True, "mladd": True,
          "del": False, "lyddel": False, "mldel": False,
          "rem": False}
-_MARK = re.compile(r"\\(" + "|".join(sorted(MARKS, key=len, reverse=True)) + r")\{")
+# A mark may be written with a space before its brace ("\\lyddel {...}"); LaTeX reads it the same way.
+_MARK = re.compile(r"\\(" + "|".join(sorted(MARKS, key=len, reverse=True)) + r")\s*\{")
 
 
 def strip(t: str, cmd: str, keep: bool) -> str:
