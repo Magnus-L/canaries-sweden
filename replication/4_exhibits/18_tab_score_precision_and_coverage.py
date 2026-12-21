@@ -9,8 +9,9 @@ age band, the share coded from the 2019 register alone, the share coded with
 the carry-back to 2018-2015, and the share the DAIOE index scores; the
 employers scored at floors of one, three and five person-months; and the share
 of employers that change quartile, with the rank correlation of the firm
-scores, when the three-digit book is replaced by four digits where usable or by
-four digits only (script 82, part A). The rows are read from the backward
+scores, when the three-digit group means are replaced by four digits where usable or
+by four digits only (script 82, part A), with the step from the tightening
+months at ages 22 to 25 under each rule (script 82, part B). The rows are read from the backward
 (reported) arm of occ_route_coverage.csv, not from the forward arm the
 appendix export labels "used".
 
@@ -126,26 +127,46 @@ def coverage() -> None:
         star = " (reported)" if f_ == 5 else ""
         tex.append(f"\\quad scored at a floor of {lab}{star} & "
                    f"{n(fl.loc[f'floor_{f_}'])} & & & \\\\")
+    # The last block. The reported score gives every incumbent the mean score
+    # of their three-digit occupation group. Two alternatives score at four
+    # digits: where the code has four digits (mixed43), or only then
+    # (four_only). For each, the block reports how many employers land in
+    # another exposure quartile, how closely the two employer scores agree,
+    # and what the change does to the estimate itself: the step from the
+    # tightening months at ages 22 to 25 (the later-period term of the
+    # cumulative form, script 82 part B), beside the reported one.
+    head = pd.read_csv(S83 / "occ_route_headline.csv")
+    head = head[(head.young_band == "22-25") & (head.outcome == "stock")
+                & (head.arm == "backward") & (head.floor == 5)
+                & (head.term == TERM) & (head.status == "ok")].set_index("level")
+    for level in ("uniform3", "mixed43", "four_only"):
+        if level not in head.index or head.loc[[level]].shape[0] != 1:
+            raise SystemExit(f"  occ_route_headline.csv: no single row for {level}")
+    step = {k: (float(head.loc[k, "coef"]), float(head.loc[k, "se"])) for k in head.index}
     tex += [r"\addlinespace[3pt]", r"\midrule",
-            r"\multicolumn{5}{l}{\textit{What the scoring level changes}} "
-            r"\\"]
-    for m, lab in (("quartile_changed_vs_mixed43",
-                    r"Employers moving quartile against "
-                    r"four-digits-where-usable (\%)"),
-                   ("spearman_uniform3_mixed43",
-                    r"\quad rank correlation of the two employer scores"),
-                   ("quartile_changed_vs_four_only",
-                    r"Employers moving quartile against four-digits-only "
-                    r"(\%)"),
-                   ("spearman_uniform3_four_only",
-                    r"\quad rank correlation of the two employer scores")):
-        if m not in arm.index:
-            continue
-        r = arm.loc[m]
-        v = (f"{float(r['share']) * 100:.1f}" if "quartile" in m
-             else f"{float(r['value']):+.3f}")
-        tex.append(f"\\multicolumn{{4}}{{l}}{{{lab}}} & {v} \\\\")
-    note = r"Incumbents are the employees aged 31 to 69 on the employer's 2019 payroll, the workers the score averages over. A code is taken from the 2019 register and otherwise from 2018 back to 2015, the carry-back column; 2.5 percent of resolved codes come from those earlier years, and none from a later file. The average employer draws 7.4 percent of its codes from them, because small employers depend more on the older files. Scored is the share the DAIOE index can price. Every incumbent is scored from the three-digit book, and the last block reports what scoring at four digits changes."
+            r"\multicolumn{5}{l}{\textit{The reported score against a score "
+            r"at four digits}} \\",
+            r"\multicolumn{4}{l}{Reported: every incumbent given the mean "
+            r"score of their three-digit group} & \\",
+            r"\multicolumn{4}{l}{\quad step from the tightening months at "
+            f"22--25 (SE)}} & ${step['uniform3'][0]:+.4f}$ ({step['uniform3'][1]:.4f}) \\\\"]
+    for level, lab in (("mixed43", "Four-digit score where the code has four digits"),
+                       ("four_only", "Four-digit score only")):
+        moved = arm.loc[f"quartile_changed_vs_{level}"]
+        rho = arm.loc[f"spearman_uniform3_{level}"]
+        tex += [f"\\multicolumn{{4}}{{l}}{{{lab}}} & \\\\",
+                r"\multicolumn{4}{l}{\quad employers in another quartile "
+                f"than under the reported score (\\%)}} & {float(moved['share']) * 100:.1f} \\\\",
+                r"\multicolumn{4}{l}{\quad rank correlation with the "
+                f"reported employer score}} & {float(rho['value']):+.3f} \\\\",
+                r"\multicolumn{4}{l}{\quad step from the tightening months at "
+                f"22--25 (SE)}} & ${step[level][0]:+.4f}$ ({step[level][1]:.4f}) \\\\"]
+    note = (r"\textit{Notes:} Incumbents are the employees aged 31 to 69 on the employer's 2019 payroll. "
+            r"A code is taken from the 2019 register and otherwise from 2018 back to 2015 (the carry-back column); "
+            r"2.5 percent of the codes come from those earlier years, and none from a later file. "
+            r"The average employer draws 7.4 percent of its codes from them, because small employers depend more on the older files. "
+            r"Scored is the share whose occupation the DAIOE index covers. "
+            r"The step from the tightening months is $\beta_L-\beta_R$ in the notation of the paper, with standard errors clustered by employer.")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
             note, r"\end{minipage}", r"\end{table}"]
