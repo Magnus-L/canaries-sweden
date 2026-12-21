@@ -25,11 +25,13 @@ current numbers.
   export folder (`CANARIES_EXPORTS_R2`), not in the public repository. `23` now checks the agreement
   statistics against the run's own summary instead of against typed numbers, and both builders
   refuse an export that is not the run on the completed rating.
-- PENDING: the adoption table (`4_exhibits/29`). Lane 59 stopped at the database connection: script
-  108 connects with the ODBC driver string alone, which the batch servers have refused since
-  November 2026. Wrapper 124 now gives it the connection of scripts 112 to 117 (driver string, then
-  the named data source); it is to be run again. `MANIFEST.csv`, `MAPPING.csv`, `SCRIPTS.csv` and
-  `FILES.csv` follow at the release gate.
+- Register part, lane 59 (second run, 21 December): wrapper 124 gives script 108 the connection of
+  scripts 112 to 117 (the ODBC driver string, then the named data source; the first run stopped at
+  the driver string, which the batch servers have refused since November 2026). `4_exhibits/29`
+  reads the adoption table from that run. On the completed rating the two rankings are told apart
+  in the business survey of research and development (7.3 points, SE 1.8) and in the worker survey
+  of 2024 (30.5, SE 12.6), and not in the firm surveys of 2019, 2021 and 2023.
+- PENDING at the release gate: `MANIFEST.csv`, `MAPPING.csv`, `SCRIPTS.csv` and `FILES.csv`.
 
 ## 2026-09-28: the package brought to the manuscript of 28 September
 

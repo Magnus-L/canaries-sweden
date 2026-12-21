@@ -3,7 +3,10 @@
 29_tab_adoption_by_index.py: Online Appendix Table A27 (Section III.2), which
 exposure index picks out the employers that report using AI: the paper's
 DAIOE classification against the Eloundou rating, on the employers both
-indices score (script 108, lane 39d).
+indices score (script 108, run through wrapper 124 on the Eloundou rating with
+the 2018 SOC step, eloundou_ssyk4_v2.dta, lane 59 of 21 December 2026; the
+September run on the first rating file, which lacked the software and ICT
+occupations, is in exports/2026-09-27_1009_s108/ and is no longer the default).
 
 Each row is one Statistics Sweden survey and outcome, the waves of OA
 Figure A4 plus the two 2019-21 research-and-development surveys and the 2019
@@ -18,11 +21,11 @@ joint fit is identified from those on which they disagree.
 
 Nothing is written unless every printed coefficient and standard error
 reproduces the run's own summary (108_summary.txt, parts A1 and A3) to two
-decimals, the difference equals DAIOE minus Eloundou in the joint fit, and
-the run's gate passed.
+decimals, the difference equals DAIOE minus Eloundou in the joint fit, the
+run's gate passed, and the summary names the 425-occupation rating.
 
-Export read: 3_register_mona/exports/2026-09-27_1009_s108/
-  adoption_by_index.csv, 108_summary.txt
+Export read (EXPORTS_R2, not in the public repository):
+  round4_20261221-lane58-60/output_124/  adoption_by_index.csv, 108_summary.txt
 Output: output/tables/tableA_adoption_by_index.tex (a bare tabular and
         note; the appendix supplies the float and caption)
 
@@ -36,9 +39,9 @@ import pandas as pd
 
 PACKAGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE))
-from config import EXPORTS, TABLES  # noqa: E402
+from config import EXPORTS_R2, TABLES  # noqa: E402
 
-DEFAULT = EXPORTS / "2026-09-27_1009_s108"
+DEFAULT = EXPORTS_R2 / "round4_20261221-lane58-60" / "output_124"
 
 # (source, outcome, label), in the order printed: pre-ChatGPT first
 ROWS = [
@@ -74,6 +77,9 @@ def summary(path: Path) -> tuple:
             a1[(m.group(1), m.group(2))] = [float(x) for x in m.group(3, 4, 5, 6)] + [int(m.group(7).replace(",", ""))]
         elif m and part == "A3":
             a3[(m.group(1), m.group(2))] = [float(x) for x in m.group(3, 4, 5, 6, 7, 8, 9)] + [int(m.group(10).replace(",", ""))]
+    if "eloundou_ssyk4_v2.dta, 425 occupations" not in text[:400] or "Eloundou 425 codes" not in text:
+        raise SystemExit("  108_summary.txt: not the run on the rating with the 2018 SOC step "
+                         "(eloundou_ssyk4_v2.dta, 425 occupations); nothing is written")
     return a1, a3, "GATE: PASSES" in text
 
 
