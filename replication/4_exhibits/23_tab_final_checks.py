@@ -456,14 +456,38 @@ def panel_g() -> list:
 def panel_h() -> list:
     """The headline design on the Eloundou classification (script 103): DAIOE
     and Eloundou on the employers both indices score, for tau at 22-25 (both
-    clusterings on Eloundou), the female differential and tau at 26-30; each
-    row checked against the run's summary and the agreement statistics."""
+    clusterings on Eloundou), the female differential and tau at 26-30, and
+    under each of the three the same contrast for beta_L, the later period
+    against the months before the rate rise (script 121's block of the same
+    run); each row checked against the run's summary and the agreement
+    statistics."""
     d = rows_ok(need(S103, "eloundou_classification.csv"))
     text = need(S103, "103_summary.txt").read_text(encoding="utf-8", errors="replace")
     agree_ = pd.read_csv(need(S103, "classification_agreement.csv"))
     said = re.findall(r"(DAIOE, common employers|Eloundou, same employers)\s+tau ([-+][0-9.]+)\s+SE ([0-9.]+) by employer(?:, ([0-9.]+) by industry)?", text)
     if len(said) != 6:
         raise SystemExit(f"  103_summary.txt: expected six estimate lines, found {len(said)}")
+    # The summary's beta_L block: one line per fit and term, for example
+    #   "  E eloundou               22-25 hy   -0.0587 (0.0188)".
+    said_l = {(m.group(1), m.group(2), m.group(3)): (float(m.group(4)), float(m.group(5)))
+              for m in re.finditer(r"^\s+[GDE] (\S+)\s+(\d\d-\d\d) (hyf?)\s+([-+][0-9.]+) \(([0-9.]+)\)\s*$",
+                                   text, flags=re.M)}
+
+    def later(spec: str, band: str, stem: str, what: str) -> tuple[float, float]:
+        """beta_L for one fit: the export's row, which must be the sum of the
+        tightening-months and later-period coefficients of the same fit and
+        must equal the summary's line to its four decimals."""
+        r = pick(d, "eloundou_classification.csv", spec=spec, young_band=band,
+                 term=f"{stem}_later_vs_reference")
+        rb = pick(d, "eloundou_classification.csv", spec=spec, young_band=band, term=f"{stem}_rb")
+        post = pick(d, "eloundou_classification.csv", spec=spec, young_band=band, term=f"{stem}_post")
+        if abs(float(rb.coef) + float(post.coef) - float(r.coef)) > 1e-9:
+            raise SystemExit(f"  {what}: beta_L is not the sum of its two coefficients")
+        if (spec, band, stem) not in said_l:
+            raise SystemExit(f"  {what}: the summary has no beta_L line for {spec} {band} {stem}")
+        agree(what, (float(r.coef), float(r.se)), said_l[(spec, band, stem)])
+        return float(r.coef), float(r.se)
+
     rows, firms = [], {}
     for k, (label, band, term, spec_d, spec_e, spec_ei) in enumerate((
             ("$\\tau$ at 22--25", "22-25", "hy_tau", "daioe_common", "eloundou", "eloundou_indcl"),
@@ -489,6 +513,18 @@ def panel_h() -> list:
         else:
             cell_e = est(float(re_.coef), float(re_.se))
         rows.append(f"{label}, {thousands(firms[band])} employers & & {cell_d} & {cell_e} \\\\")
+        # The same contrast against the months before the rate rise.
+        stem = term[:-len("_tau")]
+        ld = later(spec_d, band, stem, f"Panel H {label} beta_L DAIOE")
+        le = later(spec_e, band, stem, f"Panel H {label} beta_L Eloundou")
+        if spec_ei:
+            li = later(spec_ei, band, stem, f"Panel H {label} beta_L Eloundou industry")
+            if abs(li[0] - le[0]) > 1e-9:
+                raise SystemExit(f"  Panel H {label}: beta_L differs between the two clusterings")
+            cell_le = est2(le[0], le[1], li[1])
+        else:
+            cell_le = est(*le)
+        rows.append(f"\\quad the same, $\\beta_L$ & & {est(*ld)} & {cell_le} \\\\")
     top = agree_[(agree_.population == "all_scored_employers")
                  & (agree_.statistic == "share_top_daioe_also_top_eloundou")].value.iloc[0]
     top_w = agree_[(agree_.population == "all_scored_employers")
@@ -558,13 +594,13 @@ def main() -> int:
             r"rating in place of DAIOE, on the employers both indices score}} \\"]
     tex += h
     note = (
-        r"$\tau$ is $\beta_L-\beta_I$ in the notation of the paper, the later-period coefficient minus the interim one from the same Poisson fit, and the female differential is $\beta^W-\beta^M$ on the same comparison. Every check in this table except the $\beta_L$ rows of Panel~A is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Every fit reproduces Table~1 of the paper on its own sample before any check is run. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49; $\beta_L$ is the later period against the months before the rate rise and was not estimated against 31--59; the rows for women minus men come from Equation~(2) on the same employers. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
+        r"$\tau$ is $\beta_L-\beta_I$ in the notation of the paper, the later-period coefficient minus the interim one from the same Poisson fit, and the female differential is $\beta^W-\beta^M$ on the same comparison. Every check in this table except the $\beta_L$ rows of Panels~A and~H is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Every fit reproduces Table~1 of the paper on its own sample before any check is run. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49; $\beta_L$ is the later period against the months before the rate rise and was not estimated against 31--59; the rows for women minus men come from Equation~(2) on the same employers. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
         + f"{medians['22-25']:.3f} at 22--25, {medians['26-30']:.3f} at 26--30"
         + r"); the rows are the terms of one fit. Panel~E: the drift is the monthly trend on the young $\times$ exposed $\times$ female term with calendar-quarter terms; a third-quarter term absorbs a seasonal dip ("
         + f"${q3[0]:+.3f}$, SE {q3[1]:.3f}"
         + r"). Panel~F: the score's baseline standard deviation is "
         + f"{sd:.1f}" + r" percentile points. Panel~G: the month-of-year terms, December omitted, are interacted with exposure and the young band (and with sex on the sex panel), everything else as in Equations~(1) and~(2) of the paper; the two columns come from separate fits, so the difference between them carries no standard error of its own. Panel~H: employers re-scored through the same chain (2019 codes of incumbents aged 31--69, three-digit group means, incumbent floor, employment-weighted quartile cut) with the Eloundou rating as the occupation score, each index keeping its own top quartile; "
-        + f"{100 * top:.1f} percent of DAIOE's top-quartile employers ({100 * top_w:.1f} percent by incumbent employment) are in the Eloundou top quartile, and the employer scores correlate at {rho:.2f} (Spearman); the Eloundou cells give the employer-clustered standard error and, at 22--25, the industry-clustered one; separate fits, so the differences carry no standard error.")
+        + f"{100 * top:.1f} percent of DAIOE's top-quartile employers ({100 * top_w:.1f} percent by incumbent employment) are in the Eloundou top quartile, and the employer scores correlate at {rho:.2f} (Spearman); $\\beta_L$ is the later period against the months before the rate rise; the Eloundou cells give the employer-clustered standard error and, at 22--25, the industry-clustered one; separate fits, so the differences carry no standard error.")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
             note, r"\end{minipage}"]

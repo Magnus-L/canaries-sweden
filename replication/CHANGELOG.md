@@ -32,6 +32,10 @@ current numbers.
   in the business survey of research and development (7.3 points, SE 1.8) and in the worker survey
   of 2024 (30.5, SE 12.6), and not in the firm surveys of 2019, 2021 and 2023.
 - PENDING at the release gate: `MANIFEST.csv`, `MAPPING.csv`, `SCRIPTS.csv` and `FILES.csv`.
+- Panel H of the table of final checks reports both comparisons (21 December): under each of its
+  three rows, `23` adds the same contrast for the later period against the months before the rate
+  rise, read from the same export of lane 58 (script 121's block). Each new cell must be the sum of
+  the fit's two coefficients and must equal the run's summary to four decimals.
 
 ## 2026-09-28: the package brought to the manuscript of 28 September
 

@@ -476,3 +476,20 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - **Manuscript (local branch `eloundou-register-2026-12-21`, second commit, not pushed).** The rebuilt table and the adoption paragraph of the appendix, marked: DAIOE is told apart from the Eloundou ranking in two surveys, not in "most". The appendix builds with no unresolved reference.
 - **OPEN.** As in the previous entry, items (2) to (4); the reply to Reviewer 1 (R1.6) also quotes the adoption reading and waits with the rest of the response document.
 
+## 2026-12-21 — Panel H reports both comparisons
+
+- **What changed.** `4_exhibits/23` adds three rows to Panel H: the later period against the months before the
+  rate rise, on DAIOE and on the Eloundou classification, for the pooled contrast at 22-25 (-0.0419, SE 0.0189,
+  against -0.0587, SE 0.0188 by employer and 0.0344 by industry), women minus men (-0.0915 against -0.0741) and
+  26-30 (-0.0298 against -0.0365). Source: lane 58's export, the block script 121 writes. The DAIOE cells
+  reproduce column 1 of Table 1 (the run's own gate).
+- **Checks built in.** Each cell must equal the sum of the fit's tightening-months and later-period coefficients
+  and the run's summary line to four decimals. Tested in both directions on a scratch copy of the export: the
+  clean copy passes; a changed summary coefficient, a changed export row and a swapped industry-clustered
+  standard error each stop the builder.
+- **A defect of my own, caught at the build.** The first version of the note wrote `\beta` inside an ordinary
+  string, which puts a backspace in the table; the appendix did not compile. Fixed; no built table holds a
+  control character.
+- **Manuscript.** Table, the paragraph beside it and the response (E4c, R1.6) on a local branch of the paper
+  repository; appendix, paper and response build with no unresolved reference.
+
