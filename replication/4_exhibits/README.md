@@ -77,6 +77,7 @@ Exhibit numbers are those of the online appendix as compiled on 28 September
 | `33_tab_arrivals.py` | OA arrivals by sex, occupation and education | round 2: lane 44 | `tableA_arrivals.tex` | 1 s |
 | `34_tab_sep_mirror.py` | OA separations of the young, raw totals | `2026-09-29_1317_s109` | `tableA_sep_mirror.tex` | 1 s |
 | `35_tab_round2b.py` | OA margins, stock account, pay, office channel, graduate benchmark | round 2: lanes 45, 45b, 46, 47, 50, 51 | `tableA_margins.tex`, `tableA_account.tex`, `tableA_pay.tex`, `tableA_office.tex`, `tableA_graduates.tex` | 1 s |
+| `36_tab_further_checks.py` | OA summary of the five further checks at ages 22 to 25 (no new estimate: each row read from an export or from the table that reports it) | `2026-09-25_1832_s95-s96-s98`, `2026-09-25_2250_s97`, `2026-09-26_2324_s106`; the tables of `09` and `10` | `tableA_further_checks.tex` | 1 s |
 
 Builders 30 to 35 read the exports of chapter 11 (the second revision) from `config.EXPORTS_R2`
 (environment variable `CANARIES_EXPORTS_R2`). Those exports are not in the public repository;
