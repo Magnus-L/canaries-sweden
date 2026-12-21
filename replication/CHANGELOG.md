@@ -18,7 +18,7 @@ current numbers.
   first file against the register run's own number (0.87 across 393).
 - PENDING: the register results on the Eloundou rating (the reclassification of employers, the
   adoption table, the table on recent graduates) are still those of the first file. Lanes 58 to 60
-  (`revision/mona/TRIP_58-60_eloundou_v2.md`) rerun them; `4_exhibits/23`, `29` and `35`, `MANIFEST.csv`,
+  (the wrappers 123 to 125 in `revision/mona/`) rerun them; `4_exhibits/23`, `29` and `35`, `MANIFEST.csv`,
   `MAPPING.csv` and `FILES.csv` follow when the exports arrive.
 
 ## 2026-09-28: the package brought to the manuscript of 28 September
