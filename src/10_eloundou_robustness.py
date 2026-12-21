@@ -10,6 +10,14 @@ GPT-4 ratings of task-level exposure (E1 + 0.5×E2).
 Crosswalk chain: O*NET-SOC 2019 → SOC 2010 (strip suffix) → ISCO-08 (BLS)
                  → SSYK 2012 (SCB). Many-to-many links handled by averaging.
 
+SUPERSEDED FOR THE CROSSWALK (21 December 2026). Stripping the suffix gives a
+2018 SOC code, not a 2010 one, so the chain above drops every occupation whose
+code the 2018 revision changed (112 of 798, all software and ICT occupations
+among them). This script is kept as it ran for the first submission. The rating
+the paper uses is built by replication/1_data_public/07_eloundou_score.py, which
+adds the BLS 2010-2018 crosswalk, and the posting table by
+replication/2_postings/20_eloundou_postings.py.
+
 Produces:
   - data/processed/eloundou_ssyk_matched.csv  (crosswalked scores)
   - tables/eloundou_robustness.tex            (LaTeX comparison table)
