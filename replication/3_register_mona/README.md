@@ -42,8 +42,8 @@ authors will help with the application. The access for P1207 runs to 31 December
 
 ## The inputs
 
-The scripts read five small files from the project's input folder (`SHARE` in
-`mona_common.py`, `<project>\input`). Four are public and ship in `inputs/`; each is
+The scripts read six small files from the project's input folder (`SHARE` in
+`mona_common.py`, `<project>\input`). Five are public and ship in `inputs/`; each is
 checked against a pinned SHA-256 before any register is read, and the copies here carry
 exactly those hashes.
 
@@ -52,9 +52,10 @@ exactly those hashes.
 | `daioe_quartiles.dta` | DAIOE generative-AI exposure and its quartile, 423 SSYK 2012 four-digit occupations | `e217df0d…41bbb` | `1_data_public/04`, `data/processed/daioe_quartiles.csv` |
 | `dingel_neiman_ssyk4.dta` | Dingel and Neiman (2020) teleworkability mapped to 423 SSYK occupations | `a63bf527…868a58` | the SOC 2010 to ISCO-08 to SSYK 2012 route of `2_postings/12` applied to `data/raw/dingel_neiman_telework.csv` |
 | `eloundou_ssyk4.dta` | Eloundou et al. (2024) exposure score and high-exposure flag for 394 SSYK occupations | `d47b771e…eda93` | the same route applied to the authors' `occ_level.csv` (MIT licence); `2_postings/20` reads this file for OA Table A6 and checks its hash |
+| `eloundou_ssyk4_v2.dta` | the same rating with the 2018-to-2010 SOC step, 425 SSYK occupations (software and ICT occupations, physicians and personal care among the 31 gained) | `b65791bb…df6839` | `1_data_public/07`; read by `2_postings/20` and by the register wrappers 123, 124 and 125 (lanes 58 to 60, December 2026) |
 | `zens_ssyk3.dta` | monetary-policy sensitivity of 145 SSYK 2012 three-digit occupations (chapter 11) | `fd496620…5d06d94` | `1_data_public/05` (shares) and `06` (score) from the occupation-level responses of Zens, Böck and Zörner (2020), which their authors have published; `06` downloads them, checks their hashes and rebuilds this file's contents exactly |
 
-The fourth, `utb_grupp2_sun2020_niva3_inr4_nyckel.dta`, maps SUN 2020 education codes
+The sixth, `utb_grupp2_sun2020_niva3_inr4_nyckel.dta`, maps SUN 2020 education codes
 (level at three digits, field at four) to the education groups that define the
 education-based exposure score and the fields of education in Section 3. It is
 unpublished work by a co-author and is not distributed; it is available from the
@@ -81,7 +82,7 @@ beside the scripts.
 ## How to run it
 
 1. Copy the contents of `scripts/` and `master.py` into the project folder on the MONA
-   share, and the five inputs into its `input` subfolder. If the project folder is not
+   share, and the six inputs into its `input` subfolder. If the project folder is not
    the one named in `mona_common.py` (`PROJECT`), change that one line.
 2. `python master.py --list` prints every job with its settings, its approximate run
    time and the exhibits it produces. Nothing runs without `--run`, and `--run` refuses

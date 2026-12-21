@@ -1,6 +1,6 @@
 # Pack 1: public data
 
-These four scripts turn the public sources into the files every posting estimate starts
+These scripts turn the public sources into the files every posting estimate starts
 from. Nothing here needs a permission of any kind. Paths are set in `../config.py`; the
 large Platsbanken archives are located through `CANARIES_JOBADS_DIR`.
 
@@ -14,6 +14,7 @@ large Platsbanken archives are located through `CANARIES_JOBADS_DIR`.
 | `04_merge_and_classify.py` | `daioe_quartiles.csv` (the 2023 DAIOE generative-AI percentile and its quartile for 423 occupations) and the posting counts matched to it, 369 occupations | the exposure quartile of every posting estimate | seconds |
 | `05_zens_crosswalk.py` | the share of each SSYK 2012 three-digit occupation in each of the 32 occupation groups of Zens, Böck and Zörner (2020), through occ1990dd, O*NET-SOC, SOC 2010 and ISCO-08 with Webb's 2010 labour-supply weights; the shares ship in `data/raw/zens_crosswalk/`, and rebuilding them needs Webb's two files (his data page asks users to register) | the monetary-sensitivity score (06) | seconds |
 | `06_zens_scores.py` | downloads the authors' published occupation-level responses, checks their hashes, and rebuilds `3_register_mona/inputs/zens_ssyk3.dta` (the rise in the unemployment rate, in percentage points, two years after a tightening), checking that the contents equal the file MONA read | chapter 11 of the register analysis (script 110, parts M and X) | seconds |
+| `07_eloundou_score.py` | the GPT-exposure rating of Eloundou et al. (2024) by SSYK 2012 occupation, `3_register_mona/inputs/eloundou_ssyk4_v2.dta` (425 occupations), through 2018 SOC, 2010 SOC, ISCO-08 and SSYK 2012; checks that without the 2018-to-2010 step it reproduces the file of the first two submissions (394 occupations, no software or ICT occupation) exactly, and reports what the step changes | every result on the Eloundou rating | seconds |
 
 Runtimes were measured on an Apple M2 laptop with 16 GB of memory.
 

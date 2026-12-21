@@ -15,16 +15,23 @@ weighting each occupation by its employees in Statistics Sweden's
 occupational register (table YREG54BAS, 2024), the share of employment whose
 occupation falls on the same side of the top-quartile cut on both measures
 and the share of the employment DAIOE places in the top quartile that the
-Eloundou score places there too. The correlation is checked against the one
-the register run computed inside MONA on the same two files (script 63,
-measure_correlation.csv), and nothing is written if they differ.
+Eloundou score places there too.
+
+TWO VERSIONS OF THE ELOUNDOU FILE. The score of the first two submissions
+(eloundou_ssyk4.dta, 394 occupations) lacked the occupations whose US code
+changed in the 2018 SOC; 1_data_public/07 adds the missing crosswalk step
+(eloundou_ssyk4_v2.dta, 425 occupations). The numbers written are on the
+second file. As a check that this script computes what the register run
+computed, the correlation on the FIRST file is compared with the one script
+63 exported from MONA (measure_correlation.csv, 0.87 on 393 occupations),
+and nothing is written if they differ.
 
 The agreement is between occupation rankings. The employer classification
 itself, which averages the score over an employer's incumbents, exists only
-inside MONA and was not rebuilt on the Eloundou score.
+inside MONA (script 103).
 
-INPUTS   3_register_mona/inputs/daioe_quartiles.dta and eloundou_ssyk4.dta,
-         the two score files the register scripts read;
+INPUTS   3_register_mona/inputs/daioe_quartiles.dta, eloundou_ssyk4_v2.dta
+         and (for the check) eloundou_ssyk4.dta;
          data/raw/scb_yreg54bas_ssyk4_age_sex_2024.json, the saved response
          of the Statistics Sweden API (see 02_occupation_mix_by_sex.py);
          3_register_mona/exports/2026-09-20_2148_s61-s63/
@@ -32,7 +39,6 @@ INPUTS   3_register_mona/inputs/daioe_quartiles.dta and eloundou_ssyk4.dta,
 OUTPUTS  output/results/exposure_measure_agreement.csv,
          exposure_measure_agreement.txt
 SERVES   Online Appendix I, the data section's sentence on the two measures
-         (0.87; 393 occupations; 83 and 73 per cent)
 RUNTIME  seconds
 
     python 5_occupation_register_public/03_exposure_measure_agreement.py
@@ -73,9 +79,9 @@ def load_register() -> pd.DataFrame:
     return e
 
 
-def scores() -> pd.DataFrame:
+def scores(eloundou_file: str = "eloundou_ssyk4_v2.dta") -> pd.DataFrame:
     d = pd.read_stata(INPUTS / "daioe_quartiles.dta")
-    e = pd.read_stata(INPUTS / "eloundou_ssyk4.dta")
+    e = pd.read_stata(INPUTS / eloundou_file)
     for t in (d, e):
         t["ssyk4"] = t["ssyk4"].astype(int).astype(str).str.zfill(4)
     m = d[["ssyk4", "pctl_rank_genai", "high_exposure"]].merge(
@@ -100,21 +106,25 @@ def weighted(m: pd.DataFrame, w: pd.Series, label: str) -> dict:
 
 
 def main() -> int:
+    # The check: on the file of the first two submissions, the correlation
+    # the register run computed inside MONA (script 63).
+    m1, _, n_e1 = scores("eloundou_ssyk4.dta")
+    r1 = float(m1.pctl_rank_genai.corr(m1.eloundou_score))
+    s63 = pd.read_csv(S63)
+    row = s63[(s63.a == "daioe") & (s63.b == "eloundou")]
+    if len(row) != 1 or int(row.n_occ.iloc[0]) != len(m1) \
+            or abs(float(row["corr"].iloc[0]) - r1) > 5e-4:
+        raise SystemExit(f"  the correlation {r1:.4f} on {len(m1)} occupations does not "
+                         f"reproduce the register run's {row.to_dict('records')}; "
+                         "nothing is written")
+    print(f"  first file ({n_e1} occupations): Pearson {r1:.3f} on {len(m1)}, "
+          "the correlation the register run exported (script 63)")
+
     m, n_d, n_e = scores()
     r = float(m.pctl_rank_genai.corr(m.eloundou_score))
     rho = float(m.pctl_rank_genai.corr(m.eloundou_score, method="spearman"))
     print(f"  occupations scored by both measures: {len(m)} "
           f"(DAIOE {n_d}, Eloundou {n_e}); Pearson {r:.3f}, Spearman {rho:.3f}")
-
-    # The register run computed the same correlation on the same two files.
-    s63 = pd.read_csv(S63)
-    row = s63[(s63.a == "daioe") & (s63.b == "eloundou")]
-    if len(row) != 1 or int(row.n_occ.iloc[0]) != len(m) \
-            or abs(float(row["corr"].iloc[0]) - r) > 5e-4:
-        raise SystemExit(f"  the correlation {r:.4f} on {len(m)} occupations does not "
-                         f"reproduce the register run's {row.to_dict('records')}; "
-                         "nothing is written")
-    print("  reproduces the correlation the register run exported (script 63)")
 
     hd, he = m.high_exposure, m.high_exposure_eloundou
     unweighted = {"sample": "occupations, unweighted", "employment": float(len(m)),
@@ -151,7 +161,8 @@ def main() -> int:
         "DAIOE AND THE ELOUNDOU SCORE: AGREEMENT ON WHICH OCCUPATIONS ARE EXPOSED",
         "=" * 72, "",
         f"occupations scored by both: {len(m)} (DAIOE {n_d}, Eloundou {n_e})",
-        f"Pearson r {r:.3f} (equals the register run's, script 63); Spearman {rho:.3f}",
+        f"Pearson r {r:.3f}; Spearman {rho:.3f}",
+        f"(on the Eloundou file of the first two submissions: {r1:.3f} on {len(m1)}, the register run's own number)",
         "", "agreement on the top-quartile cut (each measure's own quartile):"]
     for k in rows:
         txt.append(f"  {k['sample']:28s} same class {k['same_class']:.3f}; of DAIOE-top "
@@ -160,8 +171,7 @@ def main() -> int:
             dis[["ssyk4", "pctl_rank_genai", "eloundou_score", "high_exposure",
                  "high_exposure_eloundou", "employees_2024"]].to_string(index=False),
             "", "The employer classification averages the score over an employer's 2019",
-            "incumbents inside MONA and was not rebuilt on the Eloundou score; the",
-            "age profile on the Eloundou score is OA Table A25 (script 63)."]
+            "incumbents inside MONA (script 103)."]
     (config.RESULTS / "exposure_measure_agreement.txt").write_text(
         "\n".join(txt) + "\n", encoding="utf-8")
     print(f"\n  wrote {csv_out.name} and exposure_measure_agreement.txt")

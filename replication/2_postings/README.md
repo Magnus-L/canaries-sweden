@@ -31,7 +31,7 @@ them in this order. Exhibit numbers are those of the online appendix as compiled
 | `17_accounting_to_june_2026.py` | the accounting and coverage carried to June 2026, after four checks against 01, 02 and 03 | Tables A10, A11; the coverage files of II.8 | 3 min |
 | `18_figures.py` | Figure 1; the posting-context and entry-level event-study figures, which moved to the offline appendix on 26 September 2026 | Figure 1 | 5 s |
 | `19_telework_split_extended.py` | 12's split on the current window, January 2020 to June 2026, through 12's own functions; draws panel (b) of Figure A2 from that run | II.6; Figure A2, panel (b); column (1) of Table A9 | 6 s |
-| `20_eloundou_postings.py` | Equation (1) with the Eloundou et al. (2024) score in place of DAIOE, all occupations and the common sample of 341 | II.2; Table A6 | 9 s |
+| `20_eloundou_postings.py` | Equation (1) with the Eloundou et al. (2024) score in place of DAIOE, on the 369 occupations of the posting data, all of which both measures score | the table of postings under the two exposure measures | 9 s |
 | `21_posting_robustness.py` | Equation (1) under six variations of the construction (positions advertised as the outcome, no pandemic months, terciles, no ICT occupations, a balanced panel), with the Poisson and month-of-year rows carried from 03 and 06 | II.2; Table A5 | 25 s (streams the two 2026 archives once) |
 | `22_tab_remote_measures.py` | the table of three remote-work measures against AI exposure, from 19 and from the result files of the two estimation scripts in `extensions/` | II.6; Table A9 | 1 s |
 | `23_fig_posting_coverage_monthly.py` | the monthly coverage series: valid-code share by channel, active occupations, zero cells on the scored grid | II.8; Figure A3 | 3 s |

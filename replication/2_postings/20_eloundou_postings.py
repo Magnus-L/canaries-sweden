@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 20_eloundou_postings.py: Equation (1) with the GPT-exposure score of
-Eloundou et al. (2024) in place of DAIOE, on the window to June 2026, and
-on the common occupation sample (Online Appendix Table A6).
+Eloundou et al. (2024) in place of DAIOE, on the window to June 2026
+(Online Appendix, the table of postings under the two exposure measures).
 
 WHAT IT ESTIMATES
 ln(postings), zero cells dropped, occupation and month effects, PostRB x
@@ -11,25 +11,30 @@ the top quartile of each measure as the submitted version defined it: DAIOE
 Q4 from daioe_quartiles.csv; the Eloundou beta score above its 75th
 percentile across the SSYK codes the crosswalk scores (unweighted). The
 crosswalked Eloundou score is read from 3_register_mona/inputs/
-eloundou_ssyk4.dta, the file the register scripts also read, checked against
-its pinned SHA-256; it was built from the authors' occ_level.csv through
-the SOC 2010 -> ISCO-08 -> SSYK 2012 route of 12. The quartile assignment
-is NOT recomputed on the common sample, so the common-sample columns differ
-from the full-sample columns only by which occupations enter. Three
+eloundou_ssyk4_v2.dta, the file the register scripts also read, checked
+against its pinned SHA-256; 1_data_public/07 builds it from the authors'
+occ_level.csv through 2018 SOC -> 2010 SOC -> ISCO-08 -> SSYK 2012. Three
 columns per measure: Equation (1); a linear time trend interacted with
 High; month effects replaced by SSYK one-digit group x month effects.
+
+THE SAMPLE. Until December 2026 the score lacked the occupations whose US
+code changed in the 2018 SOC (all software and ICT occupations among them),
+it covered 341 of the 369 occupations in the posting data, and the table
+carried a third block, DAIOE on those 341. With 1_data_public/07 the score
+covers all 369, so both measures are estimated on the same occupations and
+the table has two blocks. The script stops if that is not so.
 
 CHECK
 The DAIOE full-sample baseline must reproduce the OLS baseline of 03
 (postings_extended_did.csv) to 1e-8 in both coefficients and standard errors.
 
 INPUTS   data/processed/postings_daioe_merged_extended.csv (03);
-         3_register_mona/inputs/eloundou_ssyk4.dta;
+         3_register_mona/inputs/eloundou_ssyk4_v2.dta (1_data_public/07);
          output/results/postings_extended_did.csv (03)
 OUTPUTS  output/results/eloundou_postings_extended.csv;
          output/tables/tableA_eloundou_postings.tex
-SERVES   Online Appendix II.2 (Table A6; the 341 occupations, -0.135 and
-         -0.094 of the text) and Section 3 of the paper
+SERVES   Online Appendix, postings under the two exposure measures (the
+         table and the coefficients its text quotes)
 RUNTIME  about 30 seconds
 """
 
@@ -45,8 +50,8 @@ import pandas as pd  # noqa: E402
 import pyfixest as pf  # noqa: E402
 
 PROCESSED, RESULTS, TABLES = config.PROCESSED, config.RESULTS, config.TABLES
-ELOUNDOU = config.PACKAGE / "3_register_mona" / "inputs" / "eloundou_ssyk4.dta"
-ELOUNDOU_SHA256 = "d47b771e2f75a6166f3a855a3ba181e51a8510d8c9d07c82ebceb9e2f68eda93"
+ELOUNDOU = config.PACKAGE / "3_register_mona" / "inputs" / "eloundou_ssyk4_v2.dta"
+ELOUNDOU_SHA256 = "b65791bb6f9cd1656735bcf68db0983a952195b2eb3d630e10b81ec819df6839"
 RB = pd.Timestamp(config.RIKSBANKEN_HIKE)
 GPT = pd.Timestamp(config.CHATGPT_LAUNCH)
 
@@ -64,7 +69,7 @@ def eloundou_classification() -> pd.DataFrame:
     # codes, each counting once; recomputed here as a check on the file.
     q75 = e["eloundou_score"].quantile(0.75)
     if not ((e["eloundou_score"] > q75).astype(int) == e["high_exposure_eloundou"]).all():
-        raise SystemExit("  eloundou_ssyk4.dta: the high-exposure flag is not the top "
+        raise SystemExit(f"  {ELOUNDOU.name}: the high-exposure flag is not the top "
                          "quartile of the score")
     return e[["ssyk4", "eloundou_score", "high_exposure_eloundou"]]
 
@@ -110,8 +115,9 @@ def cell(v, p):
 
 
 def write_tex(res: pd.DataFrame):
-    cols = [("full", "DAIOE"), ("common", "DAIOE"), ("full", "Eloundou")]
+    cols = [("full", "DAIOE"), ("full", "Eloundou")]
     specs = ["base", "trend", "grp"]
+    n_col = len(cols) * len(specs)
 
     def get(s, m, sp):
         return res[(res["sample"] == s) & (res.measure == m) & (res.spec == sp)].iloc[0]
@@ -119,29 +125,27 @@ def write_tex(res: pd.DataFrame):
     L = [r"\begin{table}[htbp]", r"\centering",
          r"\caption{Postings with DAIOE and \citet{eloundou2024gpts} exposure, January 2020 to June 2026}",
          r"\label{tab:eloundou_postings}", r"\footnotesize", r"\setlength{\tabcolsep}{3pt}",
-         r"\resizebox{\linewidth}{!}{\begin{tabular}{l" + "c" * 9 + "}", r"\hline\hline",
-         r" & \multicolumn{3}{c}{DAIOE, all occupations} & \multicolumn{3}{c}{DAIOE, common sample}"
-         r" & \multicolumn{3}{c}{Eloundou $\beta$, common sample} \\",
-         r"\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}",
-         " & " + " & ".join(f"({i})" for i in range(1, 10)) + r" \\", r"\hline"]
+         r"\begin{tabular}{l" + "c" * n_col + "}", r"\hline\hline",
+         r" & \multicolumn{3}{c}{DAIOE} & \multicolumn{3}{c}{Eloundou $\beta$} \\",
+         r"\cmidrule(lr){2-4} \cmidrule(lr){5-7}",
+         " & " + " & ".join(f"({i})" for i in range(1, n_col + 1)) + r" \\", r"\hline"]
     for term, lab in (("rb", r"Post-RB $\times$ High"), ("gpt", r"Post-GPT $\times$ High")):
         L.append(lab + "".join(" & " + cell(get(s, m, sp)[term], get(s, m, sp)["p_" + term])
                                for s, m in cols for sp in specs) + r" \\")
         L.append("".join(f" & ({get(s, m, sp)['se_' + term]:.3f})" for s, m in cols for sp in specs)
                  + (r" \\[3pt]" if term == "rb" else r" \\"))
     L += [r"\hline",
-          r"Linear trend $\times$ High" + " & & Yes & " * 3 + r"\\",
-          r"Group $\times$ month FE" + " & & & Yes" * 3 + r" \\"]
+          r"Linear trend $\times$ High" + " & & Yes & " * len(cols) + r"\\",
+          r"Group $\times$ month FE" + " & & & Yes" * len(cols) + r" \\"]
     L.append("Occupations" + "".join(f" & \\multicolumn{{3}}{{c}}{{{get(s, m, 'base')['n_occ']}}}"
                                      for s, m in cols) + r" \\")
     L.append("Observations" + "".join(f" & \\multicolumn{{3}}{{c}}{{{get(s, m, 'base')['n_obs']:,}}}"
                                       for s, m in cols) + r" \\")
-    L += [r"\hline\hline", r"\end{tabular}}",
+    L += [r"\hline\hline", r"\end{tabular}",
           r"\par\smallskip\parbox{\linewidth}{\scriptsize \textit{Notes:} Equation~(\ref{eq:postings}) on ln postings, "
           r"occupation-by-month cells with at least one advertisement. High is the top quartile of the "
-          r"respective measure across all occupations it scores; it is not re-cut on the common sample. The "
-          r"common sample keeps the 341 occupations observed in the posting data and scored by both measures. "
-          r"Columns (2), (5) and (8) add a linear time trend interacted with High; columns (3), (6) and (9) "
+          r"respective measure across all occupations it scores. Both measures score every occupation in the "
+          r"posting data. Columns (2) and (5) add a linear time trend interacted with High; columns (3) and (6) "
           r"replace month fixed effects with SSYK 1-digit group $\times$ month fixed effects. Standard errors "
           r"clustered by occupation. $^{***}p<0.01$, $^{**}p<0.05$, $^{*}p<0.10$.}",
           r"\end{table}"]
@@ -171,9 +175,13 @@ def main():
             raise SystemExit(f"  the DAIOE baseline {t} {b[k]:.6f} ({b['se_' + k]:.6f}) is not "
                              f"03's {ref['coef']:.6f} ({ref['se']:.6f})")
     print(f"  CHECK: DAIOE full-sample baseline = 03's ({b['rb']:.4f}, {b['gpt']:.4f})")
+    # Both measures on the same occupations: the two-block table and its note
+    # ("both measures score every occupation in the posting data") rest on it.
     n_common = int(res[(res["sample"] == "common") & (res.spec == "base")].n_occ.iloc[0])
-    if n_common != 341:
-        raise SystemExit(f"  the common sample holds {n_common} occupations; the note says 341")
+    n_full = int(res[(res["sample"] == "full") & (res.measure == "DAIOE") & (res.spec == "base")].n_occ.iloc[0])
+    if n_common != n_full or n_full != 369:
+        raise SystemExit(f"  the Eloundou score covers {n_common} of the {n_full} occupations in the "
+                         "posting data; the table assumes all 369")
     res.insert(0, "panel", f"{ext.year_month.min()} to {ext.year_month.max()}")
     out = RESULTS / "eloundou_postings_extended.csv"
     res.to_csv(out, index=False)

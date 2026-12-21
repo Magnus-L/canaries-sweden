@@ -4,6 +4,23 @@ Exhibit numbers in each entry are those of the online appendix on the entry's da
 appendix was renumbered on 28 September 2026, and `README.md` and `MAPPING.csv` give the
 current numbers.
 
+## 2026-12-21: the Eloundou rating completed (public part; register part pending)
+
+- The rating file of the first two submissions (`3_register_mona/inputs/eloundou_ssyk4.dta`, 394
+  occupations) matched the authors' 2018 SOC codes to the 2010 SOC list as they stood, so every
+  occupation whose code the 2018 revision changed had no rating: all software and ICT occupations
+  (SSYK 2511 to 2519, 3511 to 3515), physicians and personal care. `1_data_public/07` adds the BLS
+  2010-2018 crosswalk and writes `eloundou_ssyk4_v2.dta` (425 occupations); without the step it
+  reproduces the first file exactly. The first file stays in the package.
+- `2_postings/20` reads the new file: both measures now score all 369 occupations of the posting
+  data, so the table has two blocks instead of three. `5_occupation_register_public/03` reports the
+  agreement of the two rankings on the new file (0.88 across 423 occupations) and still checks the
+  first file against the register run's own number (0.87 across 393).
+- PENDING: the register results on the Eloundou rating (the reclassification of employers, the
+  adoption table, the table on recent graduates) are still those of the first file. Lanes 58 to 60
+  (`revision/mona/TRIP_58-60_eloundou_v2.md`) rerun them; `4_exhibits/23`, `29` and `35`, `MANIFEST.csv`,
+  `MAPPING.csv` and `FILES.csv` follow when the exports arrive.
+
 ## 2026-09-28: the package brought to the manuscript of 28 September
 
 - Exhibit numbers follow the reordered online appendix everywhere they appear: `MANIFEST.csv`
