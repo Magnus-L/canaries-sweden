@@ -16,10 +16,20 @@ current numbers.
   data, so the table has two blocks instead of three. `5_occupation_register_public/03` reports the
   agreement of the two rankings on the new file (0.88 across 423 occupations) and still checks the
   first file against the register run's own number (0.87 across 393).
-- PENDING: the register results on the Eloundou rating (the reclassification of employers, the
-  adoption table, the table on recent graduates) are still those of the first file. Lanes 58 to 60
-  (the wrappers 123 to 125 in `revision/mona/`) rerun them; `4_exhibits/23`, `29` and `35`, `MANIFEST.csv`,
-  `MAPPING.csv` and `FILES.csv` follow when the exports arrive.
+- Register part, lanes 58 and 60 (run and exported 21 December): `4_exhibits/23` reads Panel H of
+  the robustness table from the rerun (wrapper 123), and `4_exhibits/35` reads Panels A and B of the
+  table on recent graduates from the rerun (wrapper 125). On the completed rating both indices
+  score all 104,217 employers of the panel; the estimate at 22-25 on the Eloundou classification is
+  -0.0459 (SE 0.0100), against -0.0243 (0.0191) on the first file, and the difference between young
+  women and young men is -0.0622 (0.0108), against -0.0710. The exports are in the second-revision
+  export folder (`CANARIES_EXPORTS_R2`), not in the public repository. `23` now checks the agreement
+  statistics against the run's own summary instead of against typed numbers, and both builders
+  refuse an export that is not the run on the completed rating.
+- PENDING: the adoption table (`4_exhibits/29`). Lane 59 stopped at the database connection: script
+  108 connects with the ODBC driver string alone, which the batch servers have refused since
+  November 2026. Wrapper 124 now gives it the connection of scripts 112 to 117 (driver string, then
+  the named data source); it is to be run again. `MANIFEST.csv`, `MAPPING.csv`, `SCRIPTS.csv` and
+  `FILES.csv` follow at the release gate.
 
 ## 2026-09-28: the package brought to the manuscript of 28 September
 

@@ -203,14 +203,23 @@ def office() -> list:
 
 
 # ---------------------------------------------------------------- graduates (117)
-def recent_share() -> tuple:
+# Script 117 run through wrapper 125 on the Eloundou rating with the 2018 SOC step
+# (eloundou_ssyk4_v2.dta, 425 occupations; lane 60, 21 December 2026). The rating enters
+# Panels A and B (which employers and which fields count as most exposed). Panel C uses the
+# paper's own most exposed employers (DAIOE) and must come out as in the run of 6 December on
+# the first rating file (lane 50), which graduates() checks.
+GRAD = "round4_20261221-lane58-60/output_125"
+GRAD_FIRST_RATING = "round4_20261206-lane50/output_117"
+
+
+def recent_share(folder: str = GRAD) -> tuple:
     """Women-men change in moves from less exposed headline employers into the most exposed ones,
     May account (115) against the part due to recent graduates (degree in t-2 or t-1), after
     (2022, 2023) minus before (2019-2021). Same arithmetic as l77."""
     a = pd.read_csv(OUT / "round4_20261206-lane47/account_may.csv")
     a["t"] = a.transition.str[4:8].astype(int)
     a = a[a.group == "top"]
-    g = pd.read_csv(OUT / "round4_20261206-lane50/output_117/grad_account.csv")
+    g = pd.read_csv(OUT / folder / "grad_account.csv")
     g = g[(g.end == "may") & (g.top == 1) & (g.side == "joining") & (g.status == "graduated_t1_t2")
           & (g.comp == "from_rest")]
     gg = g.groupby(["t", "sex"]).n.sum()
@@ -226,7 +235,11 @@ def recent_share() -> tuple:
 
 
 def graduates() -> list:
-    src = OUT / "round4_20261206-lane50/output_117"
+    src = OUT / GRAD
+    head = (src / "117_summary.txt").read_text(encoding="utf-8", errors="replace")
+    if "eloundou_ssyk4_v2.dta, 425 occupations" not in head[:400] or "Eloundou 425 codes" not in head:
+        raise SystemExit("graduates: the export is not the run on the rating with the 2018 SOC "
+                         "step (eloundou_ssyk4_v2.dta, 425 occupations); nothing is written")
     l = pd.read_csv(src / "grad_q4_lpm.csv")
     l = l[(l.y == 2025) & (l.m == 6)].set_index(["variant", "sample"])
     s = pd.read_csv(src / "grad_slopes.csv")
@@ -234,7 +247,7 @@ def graduates() -> list:
     sm = ["all", "women", "men", "women-men"]
     L = ["\\multicolumn{5}{@{}l}{\\textit{A. Share of recent graduates at the most exposed private employers, June 2025 against January 2023, pp}} \\\\"]
     for v, lab in (("main", "Their specification"), ("thr6000", "Employment threshold 6{,}000 SEK"),
-                   ("frozen2019", "Employer classes frozen in 2019"),
+                   ("frozen2019", "Employer classes fixed in 2019"),
                    ("headline_top_of_employed", "Our most exposed employers, share of employed")):
         L.append(f"{lab} & " + " & ".join(est(100 * l.loc[(v, x), "coef_rel_jan2023"], 100 * l.loc[(v, x), "se"], 1)
                                           for x in sm) + " \\\\")
@@ -249,6 +262,12 @@ def graduates() -> list:
                 cells.append(est(100 * r.slope, 100 * se, 1))
             L.append(f"{lab}, outcome year {y} & " + " & ".join(cells) + " \\\\")
     acc, grd = recent_share()
+    if (OUT / GRAD_FIRST_RATING / "grad_account.csv").exists():
+        acc0, grd0 = recent_share(GRAD_FIRST_RATING)
+        if abs(acc - acc0) > 1e-9 or abs(grd - grd0) > 1e-9:
+            raise SystemExit(f"graduates: Panel C is {acc:+.1f} and {grd:+.1f}, against {acc0:+.1f} and "
+                             f"{grd0:+.1f} in the run on the first rating file; the rating does not "
+                             "enter this panel, so the two must agree; nothing is written")
     L += ["\\addlinespace",
           "\\multicolumn{5}{@{}l}{\\textit{C. Women minus men, moves from less exposed into the most exposed employers, ages 22 to 25, persons a year}} \\\\",
           f"Change in the account & \\multicolumn{{4}}{{l}}{{{num(acc, 0)}}} \\\\",

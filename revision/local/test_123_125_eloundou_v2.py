@@ -22,6 +22,14 @@ wrapper adds:
   A REFUSED RUN IS RERUN. main() with a wrong file writes the summary the
   lane runner looks for, with a FAILED line the runner reads as unfinished.
   THE SUMMARY NAMES THE LANE AND THE RATING.
+  THE DATABASE CONNECTION (124 only; added 21 December 2026). The first run
+  of lane 59 stopped at the connection: the batch server refused the ODBC
+  driver string with IM002, and 108 has no other route. The dry run of 108
+  replaces the connection, so it could not see this. Here the server's
+  answer is reproduced (the driver string raises the error MONA returned,
+  the data source DSN=P1207 answers): 108's own connection fails with the
+  line that came back from MONA, the wrapper's connection runs main() to
+  the end and names its route, and an error other than IM002 is not hidden.
 
     python3 revision/local/test_123_125_eloundou_v2.py          (all three parts)
     python3 revision/local/test_123_125_eloundou_v2.py 123      (one part)
@@ -61,6 +69,104 @@ _pd.DataFrame({"ssyk4": [1111], "not_the_score": [0.0]}).to_stata(
 '''
 
 
+def connection_checks(ns: dict) -> None:
+    """124 only: the batch server's answer to the two ways of connecting,
+    reproduced. The driver string raises the error lane 59 brought back on
+    21 December 2026; the data source DSN=P1207 returns the dry run's
+    stand-in connection. Three worlds: 108's own connection (the planted
+    defect, which must fail as MONA did), the wrapper's connection (which
+    must finish), and a different error (which must not be hidden)."""
+    import types
+    check, mc, wrap, s108 = ns["check"], ns["mc"], ns["WRAP"], ns["s108"]
+    stand_in = s108.open_conn            # the dry run's connection: accepts close()
+    summary = s108.OUT / "108_summary.txt"
+
+    class InterfaceError(Exception):     # pyodbc's class of the same name
+        pass
+
+    calls = []
+
+    def driver_refused():
+        calls.append("driver string")
+        raise InterfaceError("IM002", "[IM002] [Microsoft][ODBC Driver Manager] Data source name "
+                             "not found and no default driver specified (0) (SQLDriverConnect)")
+
+    def login_refused():
+        calls.append("driver string")
+        raise InterfaceError("28000", "[28000] Login failed for user")
+
+    def dsn_connect(conn_string):
+        calls.append(conn_string)
+        return stand_in()
+
+    fake = types.ModuleType("pyodbc")
+    fake.connect = dsn_connect
+    real_connect, real_pyodbc = mc.connect, sys.modules.get("pyodbc")
+    sys.modules["pyodbc"] = fake
+
+    def run_main():
+        s108.NOTES.clear(); s108.FAILURES.clear(); calls.clear()
+        if summary.exists():
+            summary.unlink()
+        stdout = sys.stdout
+        rc = wrap.main()
+        sys.stdout = stdout
+        return rc, (summary.read_text(encoding="utf-8") if summary.exists() else "")
+
+    try:
+        # World 1, the planted defect: 108's own connection, as it ran on MONA.
+        mc.connect = driver_refused
+        s108.open_conn = lambda: mc.connect()
+        rc, txt = run_main()
+        check("124: with 108's own connection the run fails as it did on MONA "
+              "(FAILED: main/InterfaceError ... IM002, no estimates)",
+              rc == 1 and "FAILED: main/InterfaceError" in txt and "IM002" in txt
+              and "NO ESTIMATES" in txt and calls == ["driver string"], f"rc {rc} {calls}")
+        # World 2: the wrapper's connection on the same server.
+        s108.open_conn = wrap.open_conn
+        rc, txt = run_main()
+        check("124: with the wrapper's connection the same server is reached through DSN=P1207 "
+              "and main() finishes with the gate passing",
+              rc == 0 and "GATE: PASSES" in txt and "FAILED" not in txt
+              and calls == ["driver string", "DSN=P1207"], f"rc {rc} {calls}")
+        check("124: the summary says which route the connection took",
+              "SQL connection: DSN=P1207 (driver string gave IM002)" in txt)
+        check("124: the connection through the data source carries the one-hour timeout",
+              getattr(wrap.open_conn(), "timeout", None) == 3600)
+        # World 3: an error that is not IM002 is raised, and the data source is not tried.
+        mc.connect = login_refused
+        calls.clear()
+        try:
+            wrap.open_conn()
+            raised = ""
+        except InterfaceError as ex:
+            raised = str(ex)
+        check("124: an error other than IM002 is raised as it is, and DSN=P1207 is not tried",
+              "28000" in raised and calls == ["driver string"], f"{raised[:60]} {calls}")
+        # World 4: a server that accepts the driver string.
+        mc.connect = stand_in
+        s108.NOTES.clear(); calls.clear()
+        wrap.open_conn()
+        check("124: where the driver string works it is used, and the note says so",
+              s108.NOTES == ["SQL connection: driver string"] and calls == [], f"{s108.NOTES} {calls}")
+        # and the wrapper installs its connection in 108 when it is loaded
+        fresh = ns["fx"].load("124_adoption_v2.py", "s124_fresh")
+        check("124: on loading, the wrapper puts its connection in place of 108's",
+              fresh.s108.open_conn is fresh.open_conn)
+    finally:
+        mc.connect = real_connect
+        s108.open_conn = stand_in
+        s108.NOTES.clear(); s108.FAILURES.clear()
+        if real_pyodbc is None:
+            sys.modules.pop("pyodbc", None)
+        else:
+            sys.modules["pyodbc"] = real_pyodbc
+        # leave the summary of a finished run behind for the checks that follow
+        stdout = sys.stdout
+        wrap.main()
+        sys.stdout = stdout
+
+
 def run_part(part: str) -> None:
     import pandas as pd
     p = PARTS[part]
@@ -86,6 +192,9 @@ def run_part(part: str) -> None:
           summ[:80])
     check(f"{part}: the banner is there once, however often the summary was rewritten",
           summ.count(p["lane"]) == 1)
+
+    if part == "124":
+        connection_checks(ns)
 
     # ---- the input check and the frame check, on the real files
     v2.SHA256, v2.N_CODES, v2.MUST_HAVE = ns["_REAL"]

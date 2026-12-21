@@ -19,6 +19,15 @@ exports under the same names:
   output_124/108_summary.txt, adoption_by_index.csv, adoption_counts.csv.
 Nothing in 108, 103 or 71 is edited.
 
+THE DATABASE CONNECTION (added 21 December 2026, after the first run of
+lane 59 stopped there). Script 108 is from September and connects with the
+ODBC driver string alone. Since November the batch servers refuse that
+string with error IM002 (driver not found) and accept the named data source
+DSN=P1207. Scripts 112 to 117 already try the string and fall back to the
+data source; this wrapper gives 108 the same connection, the lines of 112's
+open_conn, and the summary's notes say which route was used. The queries,
+the survey tables and the estimates are 108's and 71's, unchanged.
+
 WHY IT MATTERS HERE MORE THAN ELSEWHERE. The first file gave no rating to
 software and ICT occupations, the occupations where reported AI use is
 highest. The comparison of the two rankings was therefore run against an
@@ -76,8 +85,27 @@ def write_summary(t, c) -> None:
     v2.prepend_banner(s108.OUT / "108_summary.txt", LANE)
 
 
+def open_conn():
+    """112's connection, for 108: the driver string first; if the server
+    answers IM002 (driver not found), the data source DSN=P1207. Any other
+    error is raised as it is. The route taken goes into the summary."""
+    try:
+        conn = mc.connect()
+        s108.NOTES.append("SQL connection: driver string")
+        return conn
+    except Exception as e:  # noqa: BLE001
+        if "IM002" not in str(e):
+            raise
+        import pyodbc
+        conn = pyodbc.connect("DSN=P1207")
+        conn.timeout = 3600
+        s108.NOTES.append("SQL connection: DSN=P1207 (driver string gave IM002)")
+        return conn
+
+
 s108.load_modules = load_modules
 s108.write_summary = write_summary
+s108.open_conn = open_conn
 
 
 def main() -> int:

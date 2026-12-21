@@ -32,26 +32,30 @@ terms in place of the three calendar-quarter terms, each beside the same
 run's gate on Table 1's specification, standard errors by employer and by
 industry (script 102, parts G and M). Panel H: the headline design with employers
 classified by the Eloundou et al. (2024) rating through the same chain, on the
-employers both indices score, DAIOE beside Eloundou (script 103, parts D and E).
+employers both indices score, DAIOE beside Eloundou (script 103, parts D and E,
+run through wrapper 123 on the rating with the 2018 SOC step, eloundou_ssyk4_v2.dta,
+lane 58 of 21 December 2026; the September run on the first rating file, which
+lacked the software and ICT occupations, is in exports/2026-09-26_1527_s103/
+and is no longer read).
 
 Nothing is written unless every exported standard error of a derived tau is
 the square root of the exported variance of the difference, every count the
 panel titles state is the one the export holds, and every estimate agrees to
 its printed decimals with the summary its own run printed (95_summary.txt,
 96_summary.txt, 97_summary.txt, 102_summary.txt, 103_summary.txt). The note's median leverage (0.693, 0.689),
-third-quarter term and score standard deviation (17.6) are read from the
-exports and the summaries too.
+third-quarter term, score standard deviation (17.6) and the agreement of the two
+classifications (Panel H) are read from the exports and the summaries too.
 
 Exports read (3_register_mona/exports/):
   2026-09-25_1832_s95-s96-s98/  pension_reference.csv, 95_summary.txt,
       payroll_cohorts.csv, 96_summary.txt
   2026-09-25_2250_s97/  headline_checks.csv, 97_summary.txt
   2026-09-26_1208_s102/  month_of_year.csv, 102_summary.txt
-  2026-09-26_1527_s103/  eloundou_classification.csv, classification_agreement.csv,
-      103_summary.txt
 Second-revision exports (EXPORTS_R2, not in the public repository):
   round4_20261211-lane55/  older_reference.csv, older_reference_sex.csv,
       120_summary.txt (part P), vcov_s120_s_*_22_25.csv
+  round4_20261221-lane58-60/output_123/  eloundou_classification.csv,
+      classification_agreement.csv, 103_summary.txt
 Output: output/tables/tableA_final_checks.tex (a bare tabular and note; the
         appendix supplies the float and caption)
 
@@ -71,7 +75,7 @@ from config import EXPORTS, EXPORTS_R2, TABLES  # noqa: E402
 S95 = EXPORTS / "2026-09-25_1832_s95-s96-s98"
 S97 = EXPORTS / "2026-09-25_2250_s97"
 S102 = EXPORTS / "2026-09-26_1208_s102"
-S103 = EXPORTS / "2026-09-26_1527_s103"
+S103 = EXPORTS_R2 / "round4_20261221-lane58-60" / "output_123"
 L55 = EXPORTS_R2 / "round4_20261211-lane55"
 
 RE_EST = r"([-+][0-9.]+) \(([0-9.]+)\)"
@@ -491,8 +495,18 @@ def panel_h() -> list:
                    & (agree_.statistic == "employment_share_top_daioe_also_top_eloundou")].value.iloc[0]
     rho = agree_[(agree_.population == "all_scored_employers")
                  & (agree_.statistic == "spearman_employer_scores")].value.iloc[0]
-    if round(100 * float(top), 1) != 92.5 or round(100 * float(top_w), 1) != 91.8 or round(float(rho), 2) != 0.91:
-        raise SystemExit("  Panel H: the agreement statistics do not reproduce the summary's 0.925 / 0.918 / 0.91")
+    # The run's summary prints the same three statistics for all scored
+    # employers; the export must agree with it to the summary's three decimals.
+    m = re.search(r"all_scored_employers:.*?of DAIOE's top ([0-9.]+) also Eloundou's "
+                  r"\(by employment ([0-9.]+)\).*?Spearman ([0-9.]+)", text, flags=re.S)
+    if not m:
+        raise SystemExit("  103_summary.txt: the agreement lines for all scored employers are missing")
+    if (round(float(top), 3), round(float(top_w), 3), round(float(rho), 3)) != tuple(float(x) for x in m.groups()):
+        raise SystemExit(f"  Panel H: the agreement statistics {float(top):.3f} / {float(top_w):.3f} / "
+                         f"{float(rho):.3f} do not reproduce the summary's {' / '.join(m.groups())}")
+    if "eloundou_ssyk4_v2.dta, 425 occupations" not in text[:400] or "Eloundou 425 codes" not in text:
+        raise SystemExit("  Panel H: the export is not the run on the rating with the 2018 SOC step "
+                         "(eloundou_ssyk4_v2.dta, 425 occupations)")
     return ([r" & & DAIOE, common employers & Eloundou rating \\"] + rows,
             (float(top), float(top_w), float(rho)))
 
