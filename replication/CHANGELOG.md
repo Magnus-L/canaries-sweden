@@ -4,6 +4,24 @@ Exhibit numbers in each entry are those of the online appendix on the entry's da
 appendix was renumbered on 28 September 2026, and `README.md` and `MAPPING.csv` give the
 current numbers.
 
+## 2026-12-21: one notation in the appendix tables
+
+No estimate, sample or export is touched; eight builders in `4_exhibits/` change the symbols and words they print.
+
+- Rows and notes now use the paper's symbols throughout: `beta_L - beta_I` for `tau`; `beta_R`,
+  `beta_I - beta_R` and `beta_L - beta_R` for the terms of the cumulative form (`gamma-hat`); `beta_R`,
+  `beta_I`, `beta_L` for `b_R`, `b_I`, `b_L` (`07_`, `09_`, `10_`, `14_`, `22_`, `23_`, `36_`). The
+  cumulative form is still what several fits were run in, and the notes say which rows are measured
+  against the tightening months.
+- `36_tab_further_checks.py` reads two rows of other tables by their labels; the labels it looks for
+  follow the new ones.
+- `07_tab_prepath.py`: the two placebo rows drop the symbol (the note defines the placebo), so the
+  table keeps its width.
+- `19_tab_register_coverage.py`: the backtest note says "the estimate of the occupation-classified
+  design" for an undefined symbol.
+- `23_tab_final_checks.py`: two phrases about procedure leave the note.
+- `18_` and `24_`, whose tables are not in the appendix, are unchanged.
+
 ## 2026-12-21: exhibit labels brought in line with the manuscript
 
 No estimate, sample or export is touched; eight builders in `4_exhibits/` change the words they print.

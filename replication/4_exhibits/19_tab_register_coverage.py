@@ -219,7 +219,7 @@ def t3():
               f"artifact {af.gamma2 - tr.gamma2:+.4f}")
     L += [r"\bottomrule", r"\end{tabular}",
           r"\begin{minipage}{0.90\textwidth}\footnotesize\vspace{4pt}"
-          r"The coefficient is the occupation-classified design's $\hat\gamma_2$ on "
+          r"The coefficient is the estimate of the occupation-classified design on "
           r"2019--2023, years in which the completed register is available. "
           r"The second column re-estimates it after truncating the register "
           r"at the stated year and rebuilding the fallback to earlier registers "

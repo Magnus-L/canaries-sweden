@@ -97,9 +97,9 @@ def main() -> None:
 
     # 1. Industry x age x month effects: a shock to young workers that is specific
     #    to an industry is absorbed, so only employers within an industry are compared.
-    i0, i0_se = map(float, table_row(T_INDUSTRY, r"$\tau$, baseline on the same employers",
+    i0, i0_se = map(float, table_row(T_INDUSTRY, r"$\beta_L-\beta_I$, baseline on the same employers",
                                      NUM + " " + SE))
-    i1, i1_se = map(float, table_row(T_INDUSTRY, r"$\tau$ with industry $\times$ age $\times$ month",
+    i1, i1_se = map(float, table_row(T_INDUSTRY, r"$\beta_L-\beta_I$ with industry $\times$ age $\times$ month",
                                      NUM + " " + SE))
     n_ind = int(table_row(T_INDUSTRY, "Employers", r"& ([0-9{},]+) &")[0].replace("{,}", ""))
 
@@ -118,7 +118,7 @@ def main() -> None:
 
     # 5. Standard errors clustered by three-digit industry: the estimate is the
     #    same, only its standard error changes.
-    c, c_emp, c_ind = map(float, table_row(T_CLUSTER, r"Later minus interim, $\tau$",
+    c, c_emp, c_ind = map(float, table_row(T_CLUSTER, r"Later minus interim, $\beta_L-\beta_I$",
                                            NUM + r" & " + SE + r"(?:\$\^\{\*\}\$)? & " + SE))
     clusters = table_row(T_CLUSTER, r"\multicolumn{4}{l}{\textit{Panel A.", r"(\d+) industry clusters")[0]
 
@@ -158,7 +158,7 @@ def main() -> None:
             tex.append(r"\addlinespace[3pt]")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"\textit{Notes:} The later period against the interim period ($\tau$ in the tables cited). "
+            r"\textit{Notes:} The later period against the interim period ($\beta_L-\beta_I$). "
             r"``Without the change'' is the design of Table~1 of the paper on the employers of the row. "
             r"Standard errors in parentheses, clustered by employer except where the last row says otherwise "
             f"({clusters} industries). At the more leveraged half of employers the estimate differs from that "

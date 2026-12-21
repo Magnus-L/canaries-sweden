@@ -209,7 +209,7 @@ def main() -> int:
 
     rows = [
         r"\multicolumn{3}{l}{\textit{Panel A. Step from the tightening months "
-        r"to the later period ($\hat\gamma_2$)}} \\",
+        r"to the later period ($\beta_L-\beta_R$)}} \\",
         line("Ages 22--25, against the older bands pooled", g2,
              se_ind(clind, "22-25", TERM, g2[0])),
         line("Ages 26--30, against the older bands pooled", g2_26,
@@ -229,8 +229,8 @@ def main() -> int:
         r"tightening months}} \\",
         line("Hires", hires),
         line("Separations", seps),
-        line("Hires, later minus interim ($\\tau$)", tau_flow["hires"], flow_ind["hires"]),
-        line("Separations, later minus interim ($\\tau$)", tau_flow["seps"], flow_ind["seps"]),
+        line("Hires, later minus interim ($\\beta_L-\\beta_I$)", tau_flow["hires"], flow_ind["hires"]),
+        line("Separations, later minus interim ($\\beta_L-\\beta_I$)", tau_flow["seps"], flow_ind["seps"]),
         r"\addlinespace[3pt]",
         r"\multicolumn{3}{l}{\textit{Panel E. The sexes at 22--25, step from "
         r"the tightening months}} \\",
@@ -255,7 +255,7 @@ def main() -> int:
     tex += rows
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"Poisson with the effects and calendar terms of Equation~(1) of the paper (Panel~E: Equation~(2)), exposure the employer's 2019 occupation mix, clustered by employer and, in the second column, by three-digit industry. Panels A, D and E report the cumulative parameterization, the step from April to November 2022 to January 2024 to June 2025: $\hat\gamma_2 = \beta_L-\beta_R$ in the notation of the paper, a different contrast from either comparison of Table~1 of the paper. In Panel~D, $\tau$ is $\beta_L-\beta_I$. The period coefficients are in Table~\ref{tab:window}. The drift is a linear monthly trend. Hires and separations are relative counts, not hazards. The within-track row is the difference between young women and young men, $\beta^W-\beta^M$, estimated within each broad field of the worker's own education and weighted by young women's track shares (Table~\ref{tab:gender_split}).",
+            r"Poisson with the effects and calendar terms of Equation~(1) of the paper (Panel~E: Equation~(2)), exposure the employer's 2019 occupation mix, clustered by employer and, in the second column, by three-digit industry. Panels A, D and E report the step from April to November 2022 to January 2024 to June 2025, $\beta_L-\beta_R$, a different contrast from either comparison of Table~1 of the paper. The last two rows of Panel~D report $\beta_L-\beta_I$. The period coefficients are in Table~\ref{tab:window}. The drift is a linear monthly trend. Hires and separations are relative counts, not hazards. The within-track row is the difference between young women and young men, $\beta^W-\beta^M$, estimated within each broad field of the worker's own education and weighted by young women's track shares (Table~\ref{tab:gender_split}).",
             r"\end{minipage}", r"\end{table}"]
     TABLES.mkdir(parents=True, exist_ok=True)
     out = TABLES / "tableA_headline_components.tex"

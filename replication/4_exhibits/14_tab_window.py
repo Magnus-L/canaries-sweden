@@ -41,11 +41,11 @@ TIGHT = "rbw_x_high_x_young"
 INTERIM = "interim_x_high_x_young"
 POST = "post_x_high_x_young"
 FITTED = [
-    (TIGHT, r"Tightening months, April to November 2022 ($b_R$)"),
-    (INTERIM, r"Interim period ($b_I$)"),
-    (POST, r"Later period ($b_L$)"),
+    (TIGHT, r"Tightening months, April to November 2022 ($\beta_R$)"),
+    (INTERIM, r"Interim period ($\beta_I$)"),
+    (POST, r"Later period ($\beta_L$)"),
 ]
-DERIVED_LABEL = r"Later minus interim ($\tau$)"
+DERIVED_LABEL = r"Later minus interim ($\beta_L-\beta_I$)"
 SE_DP = 6                       # the covariance check, decimals
 CELL = re.compile(r"^\$([-+][0-9.]+)(\^\{\*\})?\$ \(([0-9.]+)\)$")
 
@@ -186,7 +186,7 @@ def main() -> int:
     tex += rows
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.88\textwidth}\footnotesize\vspace{4pt}",
-            r"Poisson with employer-by-month, employer-by-age and month-by-age effects and the calendar-quarter terms; exposure is the employer's 2019 occupation mix; standard errors clustered by employer. The three period indicators are mutually exclusive, so each row is a level against January 2021 to March 2022. The cumulative parameterization of Table~\ref{tab:headline_components} describes the same fitted means. In the notation of the paper, $b_R$, $b_I$, $b_L$ and $\tau$ are $\beta_R$, $\beta_I$, $\beta_L$ and $\beta_L-\beta_I$, and the third and fourth rows are the two comparisons of Table~1 of the paper. Each band is fitted on its own panel. $^{*}$ $p<0.05$.",
+            r"Poisson with employer-by-month, employer-by-age and month-by-age effects and the calendar-quarter terms; exposure is the employer's 2019 occupation mix; standard errors clustered by employer. The three period indicators are mutually exclusive, so each row is a level against January 2021 to March 2022. The cumulative parameterization of Table~\ref{tab:headline_components} describes the same fitted means. The third and fourth rows are the two comparisons of Table~1 of the paper. Each band is fitted on its own panel. $^{*}$ $p<0.05$.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

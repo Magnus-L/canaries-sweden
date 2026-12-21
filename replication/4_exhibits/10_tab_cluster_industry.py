@@ -49,9 +49,9 @@ FEMALE = "post_x_high_x_young_x_female"
 # Row label, term. The step is built from two of these and inserted where
 # the None stands.
 ROWS = [
-    (r"Tightening months ($\hat\gamma_1$)", RB),
-    (r"Interim, through 2023 ($\hat\gamma_0$)", INTER),
-    (r"Later period, from 2024 ($\hat\gamma_2$)", POST),
+    (r"Tightening months ($\beta_R$)", RB),
+    (r"Interim, through 2023 ($\beta_I-\beta_R$)", INTER),
+    (r"Later period, from 2024 ($\beta_L-\beta_R$)", POST),
     ("STEP", None),
     ("Quarter 1", "q1_x_high_x_young"),
     ("Quarter 2", "q2_x_high_x_young"),
@@ -59,9 +59,9 @@ ROWS = [
 ]
 # Panel C: the sex split at 22-25. The sum is built last.
 SEX_ROWS = [
-    (r"Young men, tightening months ($\hat\gamma_1$)", RB),
-    (r"Young men, interim through 2023 ($\hat\gamma_0$)", INTER),
-    (r"Young men, later period from 2024 ($\hat\gamma_2$)", POST),
+    (r"Young men, tightening months ($\beta^M_R$)", RB),
+    (r"Young men, interim through 2023 ($\beta^M_I-\beta^M_R$)", INTER),
+    (r"Young men, later period from 2024 ($\beta^M_L-\beta^M_R$)", POST),
     (r"Young women minus young men, tightening months",
      "rb_x_high_x_young_x_female"),
     (r"Young women minus young men, interim through 2023",
@@ -203,7 +203,7 @@ def pooled_panel(band: str) -> tuple[str, int, int, list]:
                          coef_cell(f"{band} beta_L", bl),
                          se_cell(f"{band} beta_L, employer", bl, se_sum(ve, RB, POST)),
                          se_cell(f"{band} beta_L, industry", bl, se_sum(vi, RB, POST))))
-            rows.append((r"Later minus interim, $\tau$",
+            rows.append((r"Later minus interim, $\beta_L-\beta_I$",
                          coef_cell(f"{band} step", step),
                          se_cell(f"{band} step, employer", step,
                                  se_diff(ve, POST, INTER)),
@@ -293,7 +293,7 @@ def main() -> int:
             print(f"    {label[:44]:44s} {c:>12s}  {emp:>14s}  {ind:>14s}")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.9\textwidth}\footnotesize\vspace{4pt}",
-            r"Equation~(1) of the paper (Panels~A and~B) and Equation~(2) (Panel~C), in the cumulative form of Table~\ref{tab:periods}, with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. In the notation of the paper, $\hat\gamma_1 = \beta_R$, $\hat\gamma_0 = \beta_I-\beta_R$, $\hat\gamma_2 = \beta_L-\beta_R$, so that the long comparison, the later period against the months before the rate rise, is $\beta_L = \hat\gamma_1+\hat\gamma_2$, and $\tau = \beta_L-\beta_I$. Panel~C: the young men rows are these terms for $\beta^M$, and the rows for young women minus young men are the same terms for $\beta^W-\beta^M$; the rows for young women add the two. Stars mark $p<0.05$ under the clustering in whose column they stand.",
+            r"Equation~(1) of the paper (Panels~A and~B) and Equation~(2) (Panel~C), with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. The fits are in the cumulative form of Table~\ref{tab:periods}, so the interim and later rows are measured against the tightening months; the long comparison, the later period against the months before the rate rise, is $\beta_L$, the sum of the first and third rows. Panel~C: the rows for young women minus young men are the same terms for $\beta^W-\beta^M$, and the rows for young women add the two. Stars mark $p<0.05$ under the clustering in whose column they stand.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

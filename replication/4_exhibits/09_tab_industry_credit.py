@@ -308,10 +308,10 @@ def main() -> int:
         return f"{label} & " + " & ".join(values) + r" \\"
 
     print("  Panel A. An industry-specific age shock")
-    rows_a = [row(r"$\tau$, baseline on the same employers", "tau_base", a),
-              row(r"$\tau$ with industry $\times$ age $\times$ month",
+    rows_a = [row(r"$\beta_L-\beta_I$, baseline on the same employers", "tau_base", a),
+              row(r"$\beta_L-\beta_I$ with industry $\times$ age $\times$ month",
                   "tau_ind", a),
-              plain(r"Retained, $\tau$ (percent)",
+              plain(r"Retained, $\beta_L-\beta_I$ (percent)",
                     [f"{a[band]['kept_tau']:.0f}" for band in BANDS]),
               row("Step from the tightening months, baseline", "base", a),
               row(r"Step from the tightening months, with industry $\times$ "
@@ -364,7 +364,7 @@ def main() -> int:
     tex += [
         r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}",
         r"\begin{minipage}{0.9\textwidth}\footnotesize\vspace{4pt}",
-        r"Poisson with the paper's three fixed effects, exposure the employer's 2019 occupation mix, clustered by employer. Panel~A carries the interim and calendar-quarter terms of Equation~(1) of the paper, so both $\tau$ ($\beta_L-\beta_I$ in the notation of the paper) and the step from the tightening months ($\beta_L-\beta_R$) are reported. Panel~B carries neither: its step is at January 2024 against the April 2022 to December 2023 average, without the calendar cycle removed, so each row reads against the baseline in its own panel. Panel~A: industry is the employer's three-digit NACE in 2019 (under 2 percent coded from another year), interacted with age band and month, on the employers that carry a code. Panel~B: leverage is one minus equity over assets on the 2019 balance sheet, split at the median, for the limited companies that file one (85 percent of each panel); the averaged step is the first plus half the second credit row. $^{*}$ $p<0.05$.",
+        r"Poisson with the paper's three fixed effects, exposure the employer's 2019 occupation mix, clustered by employer. Panel~A carries the interim and calendar-quarter terms of Equation~(1) of the paper, so both $\beta_L-\beta_I$ and the step from the tightening months ($\beta_L-\beta_R$) are reported. Panel~B carries neither: its step is at January 2024 against the April 2022 to December 2023 average, without the calendar cycle removed, so each row reads against the baseline in its own panel. Panel~A: industry is the employer's three-digit NACE in 2019 (under 2 percent coded from another year), interacted with age band and month, on the employers that carry a code. Panel~B: leverage is one minus equity over assets on the 2019 balance sheet, split at the median, for the limited companies that file one (85 percent of each panel); the averaged step is the first plus half the second credit row. $^{*}$ $p<0.05$.",
         r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

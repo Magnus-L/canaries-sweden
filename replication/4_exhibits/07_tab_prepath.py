@@ -293,9 +293,9 @@ def longer_panel() -> list[str]:
             + " & ".join(cell_dp(f"{b} carried", d19[b][0] * CARRY, d19[b][1] * CARRY, 4) for b in BANDS) + r" \\",
             "Linear trend per month, from January 2020 & "
             + cell_dp("22-25 trend 2020", *d20, 5) + r" & \\",
-            r"Placebo $\tau$, boundaries moved back 36 months (2021--22 against 2020) & "
+            r"Placebo, boundaries moved back 36 months (2021--22 against 2020) & "
             + cell_dp("placebo 36", *p36, 4) + r" & \\",
-            r"Placebo $\tau$, boundaries moved back 24 months (2022 against 2021) & "
+            r"Placebo, boundaries moved back 24 months (2022 against 2021) & "
             + " & ".join(cell_dp(f"{b} placebo 24", *p24[b], 4) for b in BANDS) + r" \\",
             "Employers, panels from January 2019 & "
             + " & ".join(thousands(firms[b]) for b in BANDS) + r" \\"]
@@ -420,7 +420,7 @@ def main() -> int:
             r"calendar terms, 2022Q1 the reference; standard errors clustered by employer;",
             r"$^{*}$ $p<0.05$. Lower panel: a separate fit of a linear monthly trend on",
             r"January 2021 to November 2022, with the calendar terms and the tightening",
-            r"window in; the second row scales it to the twenty-three months. The last row reports whether a zero trend is rejected at two standard errors, which does not establish a flat pre-period. Bottom panel: the same drift test on the pre-launch months from January 2019 and from January 2020, on panels that begin in those months; and the paper's Equation~(1) with every boundary moved back 36 or 24 months and the panel cut at November 2022, so that no month after the launch enters, $\tau$ the later-minus-interim contrast of that shifted design ($\beta_L-\beta_I$ in the notation of the paper) (for 36 months the reference is January to March 2019, where the panel begins; the 24-month ``later'' window holds the real tightening months).",
+            r"window in; the second row scales it to the twenty-three months. The last row reports whether a zero trend is rejected at two standard errors, which does not establish a flat pre-period. Bottom panel: the same drift test on the pre-launch months from January 2019 and from January 2020, on panels that begin in those months; and the paper's Equation~(1) with every boundary moved back 36 or 24 months and the panel cut at November 2022, so that no month after the launch enters, and the placebo is $\beta_L-\beta_I$ of that shifted design (for 36 months the reference is January to March 2019, where the panel begins; the 24-month ``later'' window holds the real tightening months).",
             r"\end{minipage}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

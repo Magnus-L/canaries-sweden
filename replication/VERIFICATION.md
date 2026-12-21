@@ -525,3 +525,20 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
   the interim period was written and then withdrawn: it holds on the base of Table 1 (+8.2 and +6.7 percent,
   derived from OA Table A10) but no exhibit prints it, and against 2019 the same table reads differently.
 
+## 2026-12-21 — appendix tables in the paper's notation; appendix wording
+
+- **Scope.** Eight exhibit builders print the paper's symbols in place of tau, gamma-hat and b_R, b_I, b_L
+  (CHANGELOG, same date). Paper repository, local branch `oa-wording-2026-12-21`: the rebuilt tables, three
+  sentences on notation, and about thirty marked wording changes in the appendix.
+- **Check on the tables.** Each rebuilt table compared with the one it replaces after removing the symbols:
+  the sequence of numbers is identical in all eight (from 29 numbers in the backtest table to 242 in the table
+  of robustness checks). Every builder passed its own checks against the exports before writing.
+- **Wording.** One clean-context reader listed stand-alone hedges (10), sentences that narrate procedure (23)
+  and causal wording about AI (12) in the appendix and its table notes. Applied: 8, 14 and 11. Declined, with
+  reasons: statements that a test or family of contrasts was fixed in advance (they bear on inference), the
+  disclosure of AI use, one sentence of a co-author that the paper also carries, one roadmap sentence and one sentence describing a table's panels, the
+  drift caveat in the note to the drift table (kept once, cut from the text), and "cannot separate the rate
+  rise from the launch of ChatGPT", which is the paper's own sentence. The reader was not tested on a planted
+  and a clean copy (V16).
+- **Builds.** Marked: appendix 69 pages, paper 20, response 29. Clean: 58, 18, 26. No unresolved reference.
+

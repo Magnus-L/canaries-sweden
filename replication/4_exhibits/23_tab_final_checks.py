@@ -161,7 +161,7 @@ def panel_a() -> tuple[list, dict]:
             raise SystemExit(f"  Panel A {band}: one employer count expected, "
                              f"{firms[band]}")
         n = firms[band].pop()
-        rows.append(f"{band.replace('-', '--')}, $\\tau$ ({thousands(n)} employers) & "
+        rows.append(f"{band.replace('-', '--')}, $\\beta_L-\\beta_I$ ({thousands(n)} employers) & "
                     + " & ".join(cells) + r" \\")
         rows.append(panel_a_long(band, n))
     rows += panel_a_sex(firms_e49=98508)
@@ -199,7 +199,7 @@ def panel_a_sex(firms_e49: int) -> list:
     terms = {"later_vs_reference": {"rb": 1, "post": 1},
              "tau": {"post": 1, "interim": -1}}
     out = []
-    for q, label in (("later_vs_reference", r"$\beta_L$"), ("tau", r"$\tau$")):
+    for q, label in (("later_vs_reference", r"$\beta_L$"), ("tau", r"$\beta_L-\beta_I$")):
         cells = {}
         for step, ref, vfile in (("S2", "31-69", "vcov_s120_s_r69_e49_22_25.csv"),
                                  ("S1", "31-49", "vcov_s120_s_r49_22_25.csv")):
@@ -294,9 +294,9 @@ def panel_d(said_text: str) -> tuple[list, dict]:
                          r"^\s*(\d\d-\d\d (?:base_balance_sheet|leverage)\s+"
                          r"\w+)\s+" + RE_EST)
     said = {re.sub(r"\s+", " ", k): v for k, v in said.items()}
-    spec_term = [("Same-sample $\\tau$", "base_balance_sheet", "hy_tau"),
-                 ("$\\tau$, less leveraged half", "leverage", "hy_tau"),
-                 ("Additional $\\tau$, more leveraged half", "leverage", "hy_x_lev_tau"),
+    spec_term = [("Same-sample $\\beta_L-\\beta_I$", "base_balance_sheet", "hy_tau"),
+                 ("$\\beta_L-\\beta_I$, less leveraged half", "leverage", "hy_tau"),
+                 ("Additional $\\beta_L-\\beta_I$, more leveraged half", "leverage", "hy_x_lev_tau"),
                  ("Young $\\times$ leverage, all employers", "leverage",
                   "young_x_lev_tau")]
     cells, firms, medians = {}, {}, {}
@@ -356,7 +356,7 @@ def panel_e(said_text: str) -> tuple[list, tuple[float, float]]:
         raise SystemExit("  Panel E: the drift does not match 97_summary.txt")
     q3 = pick(d, "headline_checks.csv", part="P", spec="drift",
               young_band="22-25", term="q3_x_hyf")
-    rows = [f"Same-sample $\\tau$, {thousands(int(base.n_firms))} employers with an "
+    rows = [f"Same-sample $\\beta_L-\\beta_I$, {thousands(int(base.n_firms))} employers with an "
             f"industry code & & & {est(float(base.coef), float(base.se))} \\\\",
             f"With industry $\\times$ age $\\times$ sex $\\times$ month effects & & & "
             f"{est(float(ind.coef), float(ind.se))} \\\\",
@@ -421,7 +421,7 @@ def panel_g() -> list:
         raise SystemExit("  102_summary.txt: expected four movement lines")
     rows, firms = [], set()
     for label, term, part_e, part_i, si in (
-            ("$\\tau$ at 22--25", "hy_tau", ("gate", "month_of_year"),
+            ("$\\beta_L-\\beta_I$ at 22--25", "hy_tau", ("gate", "month_of_year"),
              ("gate_indcl", "month_of_year_indcl"), 0),
             ("Young women minus young men at 22--25", "hyf_tau",
              ("sex_gate", "sex_month_of_year"),
@@ -490,9 +490,9 @@ def panel_h() -> list:
 
     rows, firms = [], {}
     for k, (label, band, term, spec_d, spec_e, spec_ei) in enumerate((
-            ("$\\tau$ at 22--25", "22-25", "hy_tau", "daioe_common", "eloundou", "eloundou_indcl"),
+            ("$\\beta_L-\\beta_I$ at 22--25", "22-25", "hy_tau", "daioe_common", "eloundou", "eloundou_indcl"),
             ("Young women minus young men at 22--25", "22-25", "hyf_tau", "sex_daioe_common", "sex_eloundou", "sex_eloundou_indcl"),
-            ("$\\tau$ at 26--30", "26-30", "hy_tau", "daioe_common", "eloundou", None))):
+            ("$\\beta_L-\\beta_I$ at 26--30", "26-30", "hy_tau", "daioe_common", "eloundou", None))):
         rd = pick(d, "eloundou_classification.csv", part="D", spec=spec_d, young_band=band, term=term)
         re_ = pick(d, "eloundou_classification.csv", part="E", spec=spec_e, young_band=band, term=term)
         for what, r in (("DAIOE", rd), ("Eloundou", re_)):
@@ -560,12 +560,12 @@ def main() -> int:
     print("  every panel reproduces its run's own summary")
 
     tex = [r"\begin{tabular}{lccc}", r"\toprule",
-           r"\multicolumn{4}{l}{\emph{Panel A. $\beta_L$ and $\tau$ with the older reference "
+           r"\multicolumn{4}{l}{\emph{Panel A. $\beta_L$ and $\beta_L-\beta_I$ with the older reference "
            r"restricted, common sample}} \\",
            r"Reference band & 31--69 & 31--59 & 31--49 \\", r"\midrule"]
     tex += a
     tex += [r"\midrule",
-            r"\multicolumn{4}{l}{\emph{Panel B. $\tau$ for each band against "
+            r"\multicolumn{4}{l}{\emph{Panel B. $\beta_L-\beta_I$ for each band against "
             r"41--49, one panel of 104{,}333 employers}} \\"]
     tex += b
     tex += [r"\midrule",
@@ -574,7 +574,7 @@ def main() -> int:
             + thousands(n_c) + r" employers}} \\"]
     tex += c
     tex += [r"\midrule",
-            r"\multicolumn{4}{l}{\emph{Panel D. The credit test on $\tau$, "
+            r"\multicolumn{4}{l}{\emph{Panel D. The credit test on $\beta_L-\beta_I$, "
             r"employers with a 2019 balance sheet}} \\"]
     tex += dd
     tex += [r"\midrule",
@@ -594,12 +594,12 @@ def main() -> int:
             r"rating in place of DAIOE, on the employers both indices score}} \\"]
     tex += h
     note = (
-        r"$\tau$ is $\beta_L-\beta_I$ in the notation of the paper, the later-period coefficient minus the interim one from the same Poisson fit, and young women minus young men is $\beta^W-\beta^M$ on the same comparison. Every check in this table except the $\beta_L$ rows of Panels~A and~H is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Every fit reproduces Table~1 of the paper on its own sample before any check is run. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49; $\beta_L$ is the later period against the months before the rate rise and was not estimated against 31--59; the rows for women minus men come from Equation~(2) on the same employers. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
+        r"$\beta_L-\beta_I$ is the later-period coefficient minus the interim one from the same Poisson fit, and young women minus young men is $\beta^W-\beta^M$ on the same comparison. Every check in this table except the $\beta_L$ rows of Panels~A and~H is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49; $\beta_L$ is the later period against the months before the rate rise and was not estimated against 31--59; the rows for women minus men come from Equation~(2) on the same employers. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
         + f"{medians['22-25']:.3f} at 22--25, {medians['26-30']:.3f} at 26--30"
         + r"); the rows are the terms of one fit. Panel~E: the drift is the monthly trend on the young $\times$ exposed $\times$ female term with calendar-quarter terms; a third-quarter term absorbs a seasonal dip ("
         + f"${q3[0]:+.3f}$, SE {q3[1]:.3f}"
         + r"). Panel~F: the score's baseline standard deviation is "
-        + f"{sd:.1f}" + r" percentile points. Panel~G: the month-of-year terms, December omitted, are interacted with exposure and the young band (and with sex on the sex panel), everything else as in Equations~(1) and~(2) of the paper; the two columns come from separate fits, so the difference between them carries no standard error of its own. Panel~H: employers re-scored through the same chain (2019 codes of incumbents aged 31--69, three-digit group means, incumbent floor, employment-weighted quartile cut) with the Eloundou rating as the occupation score, each index keeping its own top quartile; "
+        + f"{sd:.1f}" + r" percentile points. Panel~G: the month-of-year terms, December omitted, are interacted with exposure and the young band (and with sex on the sex panel), everything else as in Equations~(1) and~(2) of the paper; the two columns come from separate fits, so the difference between them carries no standard error of its own. Panel~H: the employer score is built as for DAIOE (2019 codes of incumbents aged 31--69, three-digit group means, incumbent floor, employment-weighted quartile cut) with the Eloundou rating as the occupation score, each index keeping its own top quartile; "
         + f"{100 * top:.1f} percent of DAIOE's top-quartile employers ({100 * top_w:.1f} percent by incumbent employment) are in the Eloundou top quartile, and the employer scores correlate at {rho:.2f} (Spearman); $\\beta_L$ is the later period against the months before the rate rise; the Eloundou cells give the employer-clustered standard error and, at 22--25, the industry-clustered one; separate fits, so the differences carry no standard error.")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
