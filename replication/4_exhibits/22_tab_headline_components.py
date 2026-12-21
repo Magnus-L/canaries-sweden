@@ -246,8 +246,8 @@ def main() -> int:
             print("  " + r[:110])
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption{Components behind the comparisons of Table~1: steps from the "
-           r"tightening months, drift, the age profile, flows and the sexes}",
+           r"\caption{Steps from the tightening months to the later period, drift before the "
+           r"launch, the age profile, flows and the sexes}",
            r"\label{tab:headline_components}", r"\footnotesize",
            r"\setlength{\tabcolsep}{4pt}",
            r"\begin{tabular}{lcc}", r"\toprule",

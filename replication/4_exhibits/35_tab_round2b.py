@@ -78,19 +78,19 @@ def margins() -> list:
 # ---------------------------------------------------------------- stock accounting (115)
 ACC_LABEL = {
     "TOTAL": "Growth gap, total",
-    "from_rest": "Joined from a less exposed headline employer",
+    "from_rest": "Joined from a less exposed sample employer",
     "from_top": "Joined from another most exposed employer",
-    "aged_in_incumb": "Turned 22 while employed there",
-    "aged_in_new_h1": "Turned 22 and joined, first half-year",
-    "aged_in_new_h2": "Turned 22 and joined, second half-year",
+    "aged_in_incumb": "Entered the band by age while employed there",
+    "aged_in_new_h1": "Entered the band by age and joined, first half-year",
+    "aged_in_new_h2": "Entered the band by age and joined, second half-year",
     "promoted": "Moved up from a second job there",
     "new_h1_job": "New, from an unscored employer, first half-year",
     "new_h1_none": "New, from no payroll record, first half-year",
     "new_h2_job": "New, from an unscored employer, second half-year",
     "new_h2_none": "New, from no payroll record, second half-year",
-    "aged_out": "Turned 26 (leaving)",
+    "aged_out": "Left the band by age",
     "to_top": "Left for another most exposed employer",
-    "to_rest": "Left for a less exposed headline employer",
+    "to_rest": "Left for a less exposed sample employer",
     "demoted": "Kept only as a second job",
     "left_h1_job": "Left for an unscored employer, first half-year",
     "left_h1_none": "Left to no payroll record, first half-year",
@@ -168,8 +168,8 @@ def pay() -> list:
             L.append(f"{VAR[v]} & {c[(band, v, 'women-men rest')]} & {c[(band, v, 'women-men outside')]} \\\\")
         L.append("\\addlinespace")
     body = ("\\begin{tabular}{@{}lcc@{}}\n\\toprule\n"
-            " & Started at a less exposed & Started at an employer \\\\\n"
-            " & headline employer & outside the headline set \\\\\n\\midrule\n"
+            " & Worked at a less exposed & Worked at an employer \\\\\n"
+            " & sample employer & outside the sample \\\\\n\\midrule\n"
             + "\n".join(L[:-1]) + "\n\\bottomrule\n\\end{tabular}\n")
     (TAB / "tableA_pay.tex").write_text(body)
     return [f"pay: {len(p)} primary contrasts, {int(rej.sum())} Holm rejections"]

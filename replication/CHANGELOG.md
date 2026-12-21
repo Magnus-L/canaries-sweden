@@ -4,6 +4,24 @@ Exhibit numbers in each entry are those of the online appendix on the entry's da
 appendix was renumbered on 28 September 2026, and `README.md` and `MAPPING.csv` give the
 current numbers.
 
+## 2026-12-21: exhibit labels brought in line with the manuscript
+
+No estimate, sample or export is touched; eight builders in `4_exhibits/` change the words they print.
+
+- `32_tab_round2.py`: the table of the difference between the sexes at ages 26 to 30 now numbers its
+  columns as Table 1 of the paper does, (1) the later period against the months before the rate rise
+  and (2) the later against the interim period. The numbers in each column are unchanged. The heading
+  of Panel B of the flow table ("Share leaving the September employer by March") is printed; it had
+  been built into the first tabular and dropped.
+- `35_tab_round2b.py`: rows of the flow account and columns of the outcome table say "sample employer"
+  for "headline employer", "worked at" for "started at", and "entered" or "left the band by age" for
+  "turned 22" and "turned 26", since the account is also built for ages 26 to 30.
+- `10_`, `22_`, `23_`: "Young women minus young men" for "female differential"; two captions
+  describe their content instead of "the design of Table 1" (`05_`, `22_`); `04_` says "Table 1 of the
+  paper" for "Headline".
+- `31_fig_round2.py`: the legend of Figure 1 reads "Most exposed quartile of employers", the term of
+  the paper.
+
 ## 2026-12-21: the Eloundou rating completed (public part; register part pending)
 
 - The rating file of the first two submissions (`3_register_mona/inputs/eloundou_ssyk4.dta`, 394

@@ -493,3 +493,35 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - **Manuscript.** Table, the paragraph beside it and the response (E4c, R1.6) on a local branch of the paper
   repository; appendix, paper and response build with no unresolved reference.
 
+## 2026-12-21 — manuscript, appendix and response brought in step; independent check of the change
+
+- **Scope.** Paper repository, `6be653b..498dbde` (six commits, pushed on ML's instruction): the two columns of
+  Table 1 stated as overlapping (the interim coefficient is -0.0020, SE 0.0135, OA Table A25), four claims
+  brought to the strength of their estimates, one term per object, appendix statements left from an earlier
+  version corrected, the response aligned with both and given page and line numbers read from labels in the
+  paper. No estimate changed; no new register run. This repository: label changes in eight exhibit builders
+  (CHANGELOG, same date); tables rebuilt from the same exports and compared, every number identical.
+- **Before the change: four readers on the pushed version** (numbers and pointers; claims against evidence;
+  response against paper; prose). About 550 numbers checked against table files and exports, none
+  contradicted; the wording and pointer defects they listed are what this change corrects.
+- **After the change: one clean-context auditor on the diff** (V12, manuscript against tables and exports),
+  about 55 added or changed numbers, 9 statements of significance, all 13 location lines of the response and
+  5 quotations. Seven confirmed findings on numbers or claims, all corrected before the push:
+  the interim standard error is 0.013 to three decimals, not 0.014 (the table's 0.0135 is itself rounded up); the row "joined from a less
+  exposed employer" (-1.72, SE 0.56) is a component of the difference against less exposed employers, and is
+  now stated so; the interval for pay growth is -1.63 to -0.05 (the upper bound had been rounded away from
+  zero); within industries the estimate against the months before the rate rise is significant without the
+  monetary score (-0.0371, SE 0.0188) and not with it (-0.0300, SE 0.0192), and the response had called both
+  insignificant; three sentences in the appendix and two in the opening of the response still carried claims
+  the change had removed elsewhere. Also corrected: page ranges that named only the first page, the legend
+  of Figure 1, one pointer to a table kept in the replication package.
+- **Not qualified in both directions.** The auditor was not run on a planted-defect copy and a clean copy
+  (V16), so its "checked and found right" list is a reading and not a certificate.
+- **Builds.** With the marks shown: appendix 69 pages, paper 20, response 29. With the marks accepted: 59, 18,
+  26. No unresolved reference or citation in any of the six.
+- **Open, by decision or for ML.** Whether the growth of older employment in column (1) partly reflects
+  records without cash pay is not examined further (no run; the appendix table of shares is unchanged). The
+  abstract and title are untouched. A sentence that young and older employment "had grown together" until
+  the interim period was written and then withdrawn: it holds on the base of Table 1 (+8.2 and +6.7 percent,
+  derived from OA Table A10) but no exhibit prints it, and against 2019 the same table reads differently.
+

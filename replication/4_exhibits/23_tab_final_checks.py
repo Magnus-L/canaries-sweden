@@ -423,7 +423,7 @@ def panel_g() -> list:
     for label, term, part_e, part_i, si in (
             ("$\\tau$ at 22--25", "hy_tau", ("gate", "month_of_year"),
              ("gate_indcl", "month_of_year_indcl"), 0),
-            ("Female differential at 22--25", "hyf_tau",
+            ("Young women minus young men at 22--25", "hyf_tau",
              ("sex_gate", "sex_month_of_year"),
              ("sex_gate_indcl", "sex_month_of_year_indcl"), 2)):
         cells = []
@@ -491,7 +491,7 @@ def panel_h() -> list:
     rows, firms = [], {}
     for k, (label, band, term, spec_d, spec_e, spec_ei) in enumerate((
             ("$\\tau$ at 22--25", "22-25", "hy_tau", "daioe_common", "eloundou", "eloundou_indcl"),
-            ("Female differential at 22--25", "22-25", "hyf_tau", "sex_daioe_common", "sex_eloundou", "sex_eloundou_indcl"),
+            ("Young women minus young men at 22--25", "22-25", "hyf_tau", "sex_daioe_common", "sex_eloundou", "sex_eloundou_indcl"),
             ("$\\tau$ at 26--30", "26-30", "hy_tau", "daioe_common", "eloundou", None))):
         rd = pick(d, "eloundou_classification.csv", part="D", spec=spec_d, young_band=band, term=term)
         re_ = pick(d, "eloundou_classification.csv", part="E", spec=spec_e, young_band=band, term=term)
@@ -578,7 +578,7 @@ def main() -> int:
             r"employers with a 2019 balance sheet}} \\"]
     tex += dd
     tex += [r"\midrule",
-            r"\multicolumn{4}{l}{\emph{Panel E. The female differential at "
+            r"\multicolumn{4}{l}{\emph{Panel E. Young women minus young men at "
             r"22--25}} \\"]
     tex += e
     tex += [r"\midrule",
@@ -594,7 +594,7 @@ def main() -> int:
             r"rating in place of DAIOE, on the employers both indices score}} \\"]
     tex += h
     note = (
-        r"$\tau$ is $\beta_L-\beta_I$ in the notation of the paper, the later-period coefficient minus the interim one from the same Poisson fit, and the female differential is $\beta^W-\beta^M$ on the same comparison. Every check in this table except the $\beta_L$ rows of Panels~A and~H is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Every fit reproduces Table~1 of the paper on its own sample before any check is run. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49; $\beta_L$ is the later period against the months before the rate rise and was not estimated against 31--59; the rows for women minus men come from Equation~(2) on the same employers. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
+        r"$\tau$ is $\beta_L-\beta_I$ in the notation of the paper, the later-period coefficient minus the interim one from the same Poisson fit, and young women minus young men is $\beta^W-\beta^M$ on the same comparison. Every check in this table except the $\beta_L$ rows of Panels~A and~H is estimated for the later against the interim period only. Standard errors clustered by employer unless stated. Every fit reproduces Table~1 of the paper on its own sample before any check is run. Panel~A: the young band against the stated older bands, on the employers that hold both the young band and ages 31--49; $\beta_L$ is the later period against the months before the rate rise and was not estimated against 31--59; the rows for women minus men come from Equation~(2) on the same employers. Panel~B: eight bands, seven contrasts against 41--49, in one fit. Panel~C: groups defined by birth year alone, so no one enters or leaves a group as they age; the reduction covered pay from January 2021 to March 2023 for those who had turned 18 but not 23 at the start of the year \citep{sfs202155}. Panel~D: leverage is one minus equity over total assets in the 2019 balance sheet, split at the median ("
         + f"{medians['22-25']:.3f} at 22--25, {medians['26-30']:.3f} at 26--30"
         + r"); the rows are the terms of one fit. Panel~E: the drift is the monthly trend on the young $\times$ exposed $\times$ female term with calendar-quarter terms; a third-quarter term absorbs a seasonal dip ("
         + f"${q3[0]:+.3f}$, SE {q3[1]:.3f}"

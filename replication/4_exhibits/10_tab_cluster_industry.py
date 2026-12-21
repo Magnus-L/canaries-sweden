@@ -62,11 +62,11 @@ SEX_ROWS = [
     (r"Young men, tightening months ($\hat\gamma_1$)", RB),
     (r"Young men, interim through 2023 ($\hat\gamma_0$)", INTER),
     (r"Young men, later period from 2024 ($\hat\gamma_2$)", POST),
-    (r"Female differential, tightening months",
+    (r"Young women minus young men, tightening months",
      "rb_x_high_x_young_x_female"),
-    (r"Female differential, interim through 2023",
+    (r"Young women minus young men, interim through 2023",
      "interim_x_high_x_young_x_female"),
-    (r"Female differential, later period from 2024", FEMALE),
+    (r"Young women minus young men, later period from 2024", FEMALE),
 ]
 # The industry-cluster count of each panel, as the export held it when
 # this script was written. A different count means a different panel.
@@ -249,7 +249,7 @@ def sex_panel() -> tuple[str, int, int, list]:
     # beta_L of the female differential and of young women (added 10 Dec 2026)
     RBF = "rb_x_high_x_young_x_female"
     dl = float(d.loc[RBF, "coef"]) + float(d.loc[FEMALE, "coef"])
-    rows.append((r"Female differential, long comparison",
+    rows.append((r"Young women minus young men, long comparison",
                  coef_cell("differential beta_L", dl),
                  se_cell("differential beta_L, employer", dl, se_sum(ve, RBF, FEMALE)),
                  se_cell("differential beta_L, industry", dl, se_sum(vi, RBF, FEMALE))))
@@ -293,7 +293,7 @@ def main() -> int:
             print(f"    {label[:44]:44s} {c:>12s}  {emp:>14s}  {ind:>14s}")
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.9\textwidth}\footnotesize\vspace{4pt}",
-            r"Equation~(1) of the paper (Panels~A and~B) and Equation~(2) (Panel~C), in the cumulative form of Table~\ref{tab:periods}, with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. In the notation of the paper, $\hat\gamma_1 = \beta_R$, $\hat\gamma_0 = \beta_I-\beta_R$, $\hat\gamma_2 = \beta_L-\beta_R$, so that the long comparison, the later period against the months before the rate rise, is $\beta_L = \hat\gamma_1+\hat\gamma_2$, and $\tau = \beta_L-\beta_I$. Panel~C: the young men rows are these terms for $\beta^M$, and the female differential rows are the same terms for $\beta^W-\beta^M$; the rows for young women add the male terms and the female differential. Stars mark $p<0.05$ under the clustering in whose column they stand.",
+            r"Equation~(1) of the paper (Panels~A and~B) and Equation~(2) (Panel~C), in the cumulative form of Table~\ref{tab:periods}, with standard errors clustered by employer and, alternatively, by the employer's three-digit industry. Coefficients are identical under the two clusterings and printed once. In the notation of the paper, $\hat\gamma_1 = \beta_R$, $\hat\gamma_0 = \beta_I-\beta_R$, $\hat\gamma_2 = \beta_L-\beta_R$, so that the long comparison, the later period against the months before the rate rise, is $\beta_L = \hat\gamma_1+\hat\gamma_2$, and $\tau = \beta_L-\beta_I$. Panel~C: the young men rows are these terms for $\beta^M$, and the rows for young women minus young men are the same terms for $\beta^W-\beta^M$; the rows for young women add the two. Stars mark $p<0.05$ under the clustering in whose column they stand.",
             r"\end{minipage}", r"\end{table}"]
 
     TABLES.mkdir(parents=True, exist_ok=True)

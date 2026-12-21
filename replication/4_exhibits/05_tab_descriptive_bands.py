@@ -105,8 +105,7 @@ def main() -> int:
         return L
 
     tex = [r"\begin{table}[ht!]", r"\centering",
-           r"\caption{Descriptive counterpart of the design of Table~1: "
-           r"employment and hiring by exposure quartile and age band, "
+           r"\caption{Employment and hiring by exposure quartile and age band, employers not held fixed, "
            r"January 2022 to December 2023 against the later period "
            r"(January 2024 to June 2025).}",
            r"\label{tab:descriptive_bands}", r"\footnotesize",

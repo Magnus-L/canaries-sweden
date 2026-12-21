@@ -110,7 +110,7 @@ def figure_levels() -> pd.DataFrame:
                            ("rest", dict(color="0.55", lw=1.4, ls="--"))):
             d = q[(q.band == band) & (q.gender == sex) & (q.group == grp)].sort_values("quarter")
             ax.plot(d.quarter.map(qnum), d["index"], **style,
-                    label="Most exposed quarter of employers" if grp == "top" else "Other employers")
+                    label="Most exposed quartile of employers" if grp == "top" else "Other employers")
         ax.axhline(100, color="0.8", lw=0.6)
         mark_events(ax)
         ax.set_title(title, fontsize=9)

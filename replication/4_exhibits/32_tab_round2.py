@@ -344,11 +344,13 @@ def sex2630() -> None:
     lines = []
     for lab, g in (("Young women, 26--30", "young women"), ("Young men, 26--30", "young men"),
                    ("Young women minus young men", "women minus men")):
-        a, b = sx(g, "tau"), sx(g, "later_vs_reference")
+        # column (1) is the later period against the months before the rate rise and column (2)
+        # the later against the interim period, numbered as in Table 1 of the paper
+        a, b = sx(g, "later_vs_reference"), sx(g, "tau")
         lines.append(f"{lab} & {f3(a[0])} & ({a[1]:.3f}) & {f3(b[0])} & ({b[1]:.3f}) \\\\")
     n = int(gs.n_firms.iloc[0])
     body = ("\\begin{tabular}{@{}lcccc@{}}\n\\toprule\n"
-            " & \\multicolumn{2}{c}{(1) Later against interim} & \\multicolumn{2}{c}{(2) Later against pre-rate-rise} \\\\\n"
+            " & \\multicolumn{2}{c}{(1) Later against pre-rate-rise} & \\multicolumn{2}{c}{(2) Later against interim} \\\\\n"
             "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\n"
             " & Estimate & SE & Estimate & SE \\\\\n\\midrule\n"
             + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n")
@@ -405,7 +407,10 @@ def destinations() -> None:
     sh["left"] = 1 - sh.share_same
     piv = sh.pivot_table(index="base_year", columns=["sex", "group"], values="left")
     cols = [("women", "top"), ("women", "rest"), ("men", "top"), ("men", "rest")]
-    body_b = ["\\begin{tabular}{@{}lcccc@{}}", " & Women, most & Women, other & Men, most & Men, other \\\\",
+    # the Panel B heading opens the second tabular (it was built into the first and then dropped)
+    body_b = ["\\begin{tabular}{@{}lcccc@{}}",
+              "\\multicolumn{5}{@{}l}{\\textit{B. Share leaving the September employer by March}} \\\\",
+              " & Women, most & Women, other & Men, most & Men, other \\\\",
               " & exposed & employers & exposed & employers \\\\", "\\midrule"]
     for y in piv.index:
         body_b.append(f"{y}--{str(y + 1)[2:]} & " + " & ".join(f"{piv.loc[y, c]:.3f}" for c in cols) + " \\\\")
