@@ -15,7 +15,7 @@ processor. Mark the live file while a co-author reads it; run this when
 the round closes and the marks are gone from that same file. There is
 never a second manuscript, and `main_vN.tex` is always the truth.
 
-    python3 revision/local/l20_strip_markup.py [v1|v2|v3|2rev|appendix|skeleton] [--count] [--force]
+    python3 revision/local/l20_strip_markup.py [v1|v2|v3|2rev|3rev|response|appendix|skeleton] [--count] [--force]
     python3 revision/local/l20_strip_markup.py 2rev --count-only
 
 \del{} spans are dropped, \add{} spans unwrapped, \rem{} comments
@@ -59,8 +59,13 @@ VERSION = next((a for a in sys.argv[1:] if not a.startswith("-")), "")
 # main_skeleton.tex. New whole sections are marked with \begin{addblock}...\end{addblock}
 # (red, multi-paragraph), which \add{} cannot carry; the wrapper lines are dropped, the text kept.
 # "2rev" (10 Dec 2026) is the second-revision manuscript, main_2rev.tex.
+# "3rev" (21 Dec 2026) is main_3rev.tex, the live paper of the second revision since 18 Dec, and
+# "response" the response document: both carry \\mladd/\\mldel and \\lydadd/\\lyddel marks and had no
+# target here, so the accept step could not reach the two files that leave the house.
 SRC = (PAPER / "appendix.tex" if VERSION == "appendix"
        else PAPER / "main_skeleton.tex" if VERSION == "skeleton"
+       else PAPER / "main_3rev.tex" if VERSION == "3rev"
+       else PAPER / "response.tex" if VERSION == "response"
        else PAPER / "main_2rev.tex" if VERSION == "2rev"
        else PAPER / "main.tex" if VERSION in ("", "v3")
        else PAPER / "archive" / f"main_{VERSION}.tex")
