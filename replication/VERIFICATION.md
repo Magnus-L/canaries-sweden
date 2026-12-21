@@ -443,3 +443,7 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - F3 Medium CONFIRMED, the main text's level paragraphs quote period changes on all employers of Table 1 under a figure drawn on the January-2019 employers; closed the same day by a footnote in the main text (ML), which states the set and the largest difference (0.4 points). Left: F5 Low, `main_skeleton.tex` in the manuscript repository still carries the old description (planning file of 7 Dec, not the live text; left).
 - For the release gate: script 122 (like 120 and 121) is not yet in `3_register_mona/scripts/` or `SCRIPTS.csv`; 36 package tables written by builders not run today differ from the manuscript's files and were not examined.
 - No finding dropped by the filter.
+
+## 2026-12-21 — appendix levels table, Panel D
+
+- `4_exhibits/32_tab_round2.py`, `levels()`: a fourth panel prints the mean monthly number of workers aged 22 to 25 by sex, period (interim, later) and exposure quartile, rounded to the nearest hundred, from the same export as Panels A and B. It gives the head-count sentence of the paper an exhibit (V14). Checked: the counts before rounding reproduce the percentage changes of Panel A and the head-count figures the paper quotes; the rows of Panels A to C are unchanged from the previous build (the diff of the table file adds six lines and removes none).

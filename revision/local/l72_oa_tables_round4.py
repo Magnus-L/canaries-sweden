@@ -105,6 +105,18 @@ def levels() -> pd.DataFrame:
                     cells.append("")
             lines.append(f"{lab} & " + " & ".join(cells) + " \\\\")
         lines.append("\\addlinespace[3pt]")
+    # Panel D: the head counts behind the paper's sentence on young women ("about 2,400 more
+    # of them would have been employed there"). Mean monthly number of workers aged 22 to 25,
+    # rounded to the nearest hundred, in the two periods that sentence compares. The head
+    # counts in the paper's footnote can be read off this panel; shortfall() below does the
+    # arithmetic on the unrounded numbers.
+    n100 = lambda x: f"{int(round(x, -2)):,}".replace(",", "{,}")       # noqa: E731
+    lines.append("\\multicolumn{6}{@{}l}{\\textit{D. Mean monthly number of workers aged 22--25}} \\\\")
+    for sex, sexlab in (("women", "Women"), ("men", "Men")):
+        for per, perlab in (("interim", "interim period"), ("later", "later period")):
+            lines.append(f"{sexlab}, {perlab} & "
+                         + " & ".join(n100(m.loc[("22-25", sex, g), per]) for g in groups) + " \\\\")
+    lines.append("\\addlinespace[3pt]")
     body = (
         "\\begin{tabular}{@{}lccccc@{}}\n\\toprule\n"
         " & \\multicolumn{4}{c}{Exposure quartile of the employer} & Quartiles \\\\\n"
