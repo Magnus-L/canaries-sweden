@@ -624,3 +624,15 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - **Not done.** The fixes were not read by a second auditor. The rebuild queries are 47L's, 67's, 82's and
   80's own and are not exercised locally (the dry run replaces them); the batch servers' DSN fallback is
   taken from scripts 112 to 117, where it worked.
+
+## 2026-12-22 — figure roast (layout only, synthetic data): the two figures of lanes 61 and 62
+
+- `revision/local/l72_figures_lanes61_62.py`, figures `fig_cash_pay_draft` and `fig_size_productivity_draft`,
+  rendered at the printed width on the dry runs' synthetic output (no export exists yet). `/roast-my-chart`,
+  61 cards under the lab reading: flagged and fixed in the script: horizontal labels (a cut label, colliding
+  axis labels), font size, colourblind readers (a series told apart by shade alone), sample size (employers
+  per size class in the legend), grouping, and the lab check that statistics are named. Kept on the card's
+  own exception: a legend instead of direct labels. **To do again on the real exports** before either figure
+  enters the appendix: the full roast, and the lab checks that numbers match the export and the caption
+  claims no more than the design supports.
+
