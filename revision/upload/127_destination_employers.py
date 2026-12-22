@@ -111,7 +111,11 @@ file and the cache files of earlier trips this lane reads are on the share
 (47L's counts 2019-2025, 67's counts by sex, 82's occupation file, 80's
 industry key) and pulls again any that is gone, by the query that made it.
 A script that is gone stops the lane at once with the list of what to
-upload.
+upload (the runner asks before this script starts, since this script
+cannot start without them). A rebuilt count or occupation file is tested
+by gates 1 and 2. A rebuilt industry key is tested by no gate: it enters
+only the industry-clustered standard error, and a note compares its
+number of employers with the number in lane 47's summary.
 
 DISCLOSURE (116's rules). A cell mean needs at least 10 persons in every
 cohort it averages and, for a 0/1 variable, at least 5 with and 5 without
@@ -134,6 +138,7 @@ dest_cohorts.csv, employers_2019.csv. Second tier: 127_log.txt.
 """
 import gc
 import os
+import re
 import sys
 import time
 import traceback
@@ -662,7 +667,39 @@ UNIT = {"lsize_h1": "log points x 100", "lsize19_h1": "log points x 100", "lvapw
         "vahigh_h1": "percentage points", "emp_h1": "percentage points"}
 
 
+LANE47_SUMMARY = HERE / "output_116" / "116_summary.txt"
+
+
+def key_note(n_now: int) -> str:
+    """If the industry key was rebuilt by the preflight, no gate tests its
+    content. The one comparison at hand: the number of employers lane 47
+    printed for September's key against the number in the key read now."""
+    try:
+        m = re.search(r"I_industry_key\.parquet: ([\d,]+) employers",
+                      LANE47_SUMMARY.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        m = None
+    if m is None:
+        return ("the industry key was REBUILT by the preflight and lane 47's summary is not on the "
+                "share to compare with: the industry-clustered standard errors rest on a key "
+                "nobody has compared with September's")
+    n47 = int(m.group(1).replace(",", ""))
+    same = "the same number" if n47 == n_now else "DIFFERENT"
+    return (f"the industry key was REBUILT by the preflight: {n_now:,} employers now, {n47:,} in "
+            f"lane 47's summary ({same}). It enters only the industry-clustered standard error")
+
+
+def route_note() -> None:
+    """112 notes 'driver string' whenever the shared connect() returns. With
+    128's fallback inside that call the route may have been the DSN; the
+    note then names the route that was in fact used."""
+    if pre128.LAST_ROUTE.startswith("DSN"):
+        NOTES[:] = [n.replace("SQL connection: driver string", f"SQL connection: {pre128.LAST_ROUTE}")
+                    for n in NOTES]
+
+
 def write_summary() -> None:
+    route_note()
     L = ["127: SIZE AND VALUE ADDED PER EMPLOYEE OF THE EMPLOYER A YEAR LATER (lane 62)",
          "=" * 78, "", f"Run id: {RUN_ID}", f"Parts finished: {' '.join(DONE) or 'none yet'}",
          f"Minutes so far: {(time.time() - T0) / 60:.1f}", ""]
@@ -772,6 +809,9 @@ def main() -> int:
         FAILURES.extend(s116.FAILURES)
         s116.FAILURES.clear()
         SUMMARY["gates"] = list(s116.SUMMARY.get("gate0", []))
+        if pre128.was_rebuilt(pre128.INDUSTRY_KEY):
+            n_key = len(mc.read_cache(CACHE / pre128.INDUSTRY_KEY, require=["employer_id"]))
+            NOTES.append(key_note(n_key))
         DONE.append("gate0")
         fq_head, _, _ = s112.employers_and_groups()
         top = (fq_head == 4).astype(int)

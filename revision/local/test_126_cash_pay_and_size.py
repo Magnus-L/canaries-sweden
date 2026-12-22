@@ -569,13 +569,20 @@ pre.pull_counts, pre.pull_counts_sex = fake_counts, fake_sex
 (C / "L_counts_sex_2024.parquet").write_bytes(b"truncated")           # a broken file counts as missing
 lines = pre.ensure("61")
 check("two missing cache files (one of them truncated) are pulled again by the queries that made them",
-      REB == [("counts", 2023), ("sex", 2024)] and sum("REBUILT" in x for x in lines) == 2
+      REB == [("counts", 2023), ("sex", 2024)]
+      and sum(x.startswith("L_counts") and "REBUILT by" in x for x in lines) == 2
       and "L_counts_2023.parquet, L_counts_sex_2024.parquet" in lines[0]
       and pd.read_parquet(C / "L_counts_2023.parquet").equals(pd.read_parquet(KEEP / "L_counts_2023.parquet"))
       and pd.read_parquet(C / "L_counts_sex_2024.parquet").equals(pd.read_parquet(KEEP / "L_counts_sex_2024.parquet"))
       and not (C / pre.LOCK_NAME).exists(), str(lines))
 REB.clear()
-check("a second call finds everything and pulls nothing", "nothing rebuilt" in pre.ensure("61")[0] and REB == [])
+again = pre.ensure("61")
+check("a second call pulls nothing, and still names the two files rebuilt before (the record in the cache folder)",
+      REB == [] and "none rebuilt by this run" in again[0] and "nothing rebuilt" not in " ".join(again)
+      and any(x.startswith("REBUILT SINCE SEPTEMBER (2 files") and "L_counts_2023.parquet REBUILT" in x
+              and "L_counts_sex_2024.parquet REBUILT" in x for x in again)
+      and len(pre.rebuilt_before()) == 2 and pre.was_rebuilt("L_counts_2023.parquet")
+      and not pre.was_rebuilt("L_counts_2022.parquet"), str(again))
 
 (C / "L_counts_2023.parquet").unlink()
 
@@ -592,7 +599,38 @@ except pre.PreflightFailed as ex:
     msg = str(ex)
 check("a rebuild that fails stops with the file's name and the reason, and leaves no lock",
       "L_counts_2023.parquet" in msg and "the server said no" in msg and not (C / pre.LOCK_NAME).exists(), msg)
+
+# two files gone, the first rebuilt, the second fails: the first stays on record
+shutil.copy(C / "L_counts_sex_2022.parquet", KEEP / "L_counts_sex_2022.parquet")
+shutil.copy(C / "L_counts_2022.parquet", KEEP / "L_counts_2022.parquet")
+(C / "L_counts_2022.parquet").unlink()
+(C / "L_counts_sex_2022.parquet").unlink()
+pre.pull_counts = lambda y: fake_counts(y) if y == 2022 else broken(y)
+n_rec = len(pre.rebuilt_before())
+try:
+    pre.ensure("61")
+    msg = ""
+except pre.PreflightFailed as ex:
+    msg = str(ex)
+check("a failure after one successful rebuild keeps the record of that rebuild",
+      "L_counts_2023.parquet" in msg and len(pre.rebuilt_before()) == n_rec + 1
+      and "kept: L_counts_2022.parquet" in msg
+      and pre.was_rebuilt("L_counts_2022.parquet") and (C / "L_counts_2022.parquet").exists(), msg)
 pre.pull_counts = fake_counts
+
+# a pull that cannot be written to the cache is a failure, not a 'REBUILT' line
+real_write = mc.write_cache
+mc.write_cache = lambda df, path: path
+n_rec = len(pre.rebuilt_before())
+try:
+    pre.ensure("61")
+    msg = ""
+except pre.PreflightFailed as ex:
+    msg = str(ex)
+mc.write_cache = real_write
+check("a pulled file that did not reach the cache folder stops the lane",
+      "could not be written" in msg and len(pre.rebuilt_before()) == n_rec
+      and not (C / "L_counts_2023.parquet").exists(), msg)
 
 # a lock left by a job that died is ignored
 (C / pre.LOCK_NAME).write_text("pid 1")
@@ -601,8 +639,19 @@ os_utime = __import__("os").utime
 os_utime(C / pre.LOCK_NAME, (old, old))
 REB.clear()
 lines = pre.ensure("61")
-check("a lock nine hours old is ignored: the file is rebuilt and the lock is gone",
-      REB == [("counts", 2023)] and not (C / pre.LOCK_NAME).exists())
+check("a lock nine hours old is ignored: the files are rebuilt and the lock is gone",
+      REB == [("counts", 2023), ("sex", 2022)] and not (C / pre.LOCK_NAME).exists(), str(REB))
+
+# the holder touches its lock, so a waiting job can tell it from a dead one
+pre.HEARTBEAT_SECONDS = 0.05
+lock, waited = pre.take_lock()
+os_utime(lock.path, (old, old))
+_time.sleep(0.4)
+idle = pre.share_now() - lock.path.stat().st_mtime
+lock.release()
+pre.HEARTBEAT_SECONDS = 60.0
+check("a held lock is touched by its holder and is gone on release",
+      idle < 5 and waited < 1 and not (C / pre.LOCK_NAME).exists(), f"idle {idle:.1f}s")
 
 # a live lock: the other lane rebuilds, this one waits and then finds the file
 (C / "L_counts_2023.parquet").unlink()
@@ -649,6 +698,53 @@ summB = (s126.OUT / "126_summary.txt").read_text()
 check("were the 2019 counts unreadable all the same, the lane refuses to rank employers on the November head count",
       rc == 1 and "refusing to run" in summB and "November head count" in summB and PULLS == [], f"rc {rc}")
 
+# the 2019 counts are read as 82 reads them: a file with the wrong columns stops the lane here
+pd.DataFrame({"employer_id": ["1"], "year_month": ["2019-01"]}).to_parquet(C / "L_counts_2019.parquet")
+try:
+    pre.ensure("61")
+    msg = ""
+except pre.PreflightFailed as ex:
+    msg = str(ex)
+shutil.copy(KEEP / "L_counts_2019.parquet", C / "L_counts_2019.parquet")
+check("2019 counts that are on the share but lack a column stop the lane at the preflight",
+      "L_counts_2019.parquet is on the share but cannot be read" in msg, msg)
+
+# what the runner asks before it starts the stage: a real script of the lane that is not there
+FOLD = TMP / "share_scripts"
+FOLD.mkdir(exist_ok=True)
+for f in pre.SCRIPTS["62"]:
+    if f != "116_pay.py":
+        (FOLD / f).write_text("")
+check("the list of missing files names a real script of the lane (here 116_pay.py), from the folder alone",
+      pre.missing_files("62", FOLD) == ["116_pay.py"] and pre.missing_files("61") == []
+      and "126_cash_pay_and_size.py" in pre.SCRIPTS["61"] and "127_destination_employers.py" in pre.SCRIPTS["62"],
+      str(pre.missing_files("62", FOLD)))
+
+# the runner itself, in a folder that holds only part of the lane, and then all of it
+import subprocess  # noqa: E402
+MONA = Path(s126.__file__).resolve().parent
+RUN = TMP / "runner"
+RUN.mkdir(exist_ok=True)
+for f in ("run_lane61.py", "_lane.py", "128_preflight.py", "mona_common.py"):
+    shutil.copy(MONA / f, RUN / f)
+r = subprocess.run([sys.executable, "run_lane61.py"], cwd=str(RUN), capture_output=True, text=True)
+log = (RUN / "run_lane61_log.txt").read_text()
+check("the runner stops before the stage when scripts were not uploaded, and its log lists them",
+      r.returncode == 2 and log.startswith("LANE 61 NOT STARTED 20") and "82_occupation_route.py" in log
+      and "126_cash_pay_and_size.py" in log and "failed: " in log and not (RUN / "output_126").exists(),
+      f"rc {r.returncode}")
+for f in pre.SCRIPTS["61"]:
+    shutil.copy(MONA / f, RUN / f)
+r = subprocess.run([sys.executable, "run_lane61.py"], cwd=str(RUN), capture_output=True, text=True)
+log = (RUN / "run_lane61_log.txt").read_text()
+summR = (RUN / "output_126" / "126_summary.txt").read_text() if (RUN / "output_126" / "126_summary.txt").exists() else ""
+check("with every script there the runner starts the stage; with an empty cache and no server the stage "
+      "stops at the preflight and says which file it could not rebuild",
+      log.startswith("LANE 61 NOT STARTED 20") and "NOT STARTED" not in log.split("LANE 61  started")[-1]
+      and "126_cash_pay_and_size.py: exit 2" in log and "PREFLIGHT:" in summR and "its rebuild failed" in summR
+      and "L_counts_2019.parquet" in summR and "Nothing else was rebuilt" in summR and (RUN / "cache").is_dir(),
+      f"rc {r.returncode} | {summR[-300:]}")
+
 # the connection: driver string first, the DSN when the driver is not found
 sys.modules["pyodbc"] = types.SimpleNamespace(connect=lambda s: types.SimpleNamespace(dsn=s, timeout=0))
 saved = pre._DRIVER_CONNECT
@@ -663,6 +759,7 @@ got = pre.connect()
 pre._DRIVER_CONNECT = saved
 del sys.modules["pyodbc"]
 check("the shared connection falls back to DSN=P1207 on IM002, and the older scripts get it through mona_common",
-      got.dsn == "DSN=P1207" and got.timeout == 3600 and mc.connect is pre.connect)
+      got.dsn == "DSN=P1207" and got.timeout == 3600 and mc.connect is pre.connect
+      and pre.LAST_ROUTE.startswith("DSN=P1207"))
 
 check.done()

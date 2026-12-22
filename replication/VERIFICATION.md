@@ -586,3 +586,41 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - **Not done.** The last round of fixes was not read by a third auditor, and neither auditor was tested on a
   planted-defect and a clean copy (V16). The realised cells are inspected on the server before export.
 
+
+## 2026-12-22 — diff audit (/audit-diff, MONA mode): the preflight of lanes 61 and 62 (script 128)
+
+- **Why the change.** ML, 22 Dec: he cannot inspect the share before uploading, so the precondition check
+  moved from the upload note into the files. `128_preflight.py` (new) is called by both runners and by 126
+  and 127 as their first step.
+- **Scope.** `d4f79da..f94b088`: `revision/mona/128_preflight.py` (T2, new), `126_cash_pay_and_size.py` and
+  `127_destination_employers.py` (T1), `run_lane61.py`, `run_lane62.py` (T2), both dry-run tests, the staged
+  copies. No output of these scripts exists and no manuscript file reads them.
+- **Method.** One clean-context auditor (general-purpose agent, Claude), the skill's contract verbatim with
+  categories 6 and 7, no hint of expected problems, read-only. Adjudicator: Claude, first pass.
+- **Verdicts.** Correctness: no defect that moves a number. Populations and merges: clean, the change adds
+  none (zero-fill screen: five sites, none in added lines). Text against code: three mismatches. Stale
+  outputs: none exist. Silent behaviour: one medium, one small. Output control: clean, one small. Staged copy:
+  identical to the tracked files.
+- **Findings and status** (0 high, 4 medium, 8 small; none dropped by the filter), all confirmed on reading.
+  Fixed: a missing script that 126 or 127 imports on its first lines could never reach the preflight; the
+  runners now ask 128 for the list before the stage starts and stop with it in the lane log. Fixed: "the
+  gates decide" was untrue of a rebuilt industry key; the text now says which files the gates test, and 127
+  notes the number of employers in a rebuilt key against the number in lane 47's summary. Fixed: the record
+  that a file was rebuilt could be lost with a later failure or in the other lane; each rebuild is appended
+  to a record file in the cache folder and every later summary repeats it. Fixed: a killed job's lock could
+  hold both lanes for eight hours; the holder now touches its lock every minute and a lock untouched for
+  fifteen minutes is ignored, measured on the share's clock. Small, fixed: the connection note named the
+  driver string when the DSN had connected; 128 is now among the files whose upload makes a finished lane
+  stale; a pull that does not reach the cache is a failure; the stand-alone mode of 128 is removed; the 2019
+  counts are read as 82 reads them before either lane ranks employers; a comment. Left as it is: the text of
+  a failed rebuild's server error goes into the summary (the upload note says to read that line before
+  export); two jobs that both find a dead lock may both rebuild, which is harmless since each writes the
+  whole file and renames it into place.
+- **After the fixes.** Both dry runs rerun in full: 80 and 48 checks pass. New among them: a count file
+  deleted and one truncated are pulled again; a failed rebuild after a successful one keeps the record; a
+  live lock is waited for, a dead one ignored, a held one touched; the runner in a folder holding part of
+  the lane stops with the list, and in a folder holding all of it starts the stage, which stops at the
+  preflight for want of a server. Zero-fill screen and ASCII check clean; staged copies identical.
+- **Not done.** The fixes were not read by a second auditor. The rebuild queries are 47L's, 67's, 82's and
+  80's own and are not exercised locally (the dry run replaces them); the batch servers' DSN fallback is
+  taken from scripts 112 to 117, where it worked.

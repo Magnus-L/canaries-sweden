@@ -30,20 +30,36 @@ for v in ("CANARIES_116_OUT", "CANARIES_115_OUT", "CANARIES_112_OUT", "CANARIES_
           "CANARIES_82_OUT", "CANARIES_80_OUT", "CANARIES_73_OUT", "CANARIES_107_OUT"):
     os.environ[v] = "output_127"
 
-# The three files this runner cannot start without. If one was not uploaded
-# the lane says so in its log, in words, and stops in a second.
+# What this lane cannot run without. 128 holds the list (every script the
+# lane imports and the input file). The question is put HERE, before the
+# stage starts, because a stage whose imports are missing dies on its first
+# lines and can report nothing. If something was not uploaded the lane says
+# so in its log, in words, and stops in a second.
 HERE = Path(__file__).resolve().parent
-_gone = [f for f in ("127_destination_employers.py", "128_preflight.py", "_lane.py") if not (HERE / f).exists()]
+_gone = [f for f in ("128_preflight.py", "_lane.py") if not (HERE / f).exists()]
+if not _gone:
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location("pre128_runner", HERE / "128_preflight.py")
+    _pre = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_pre)
+    _gone = _pre.missing_files("62")
 if _gone:
-    _msg = ("LANE 62 NOT STARTED. Not on the share: " + ", ".join(_gone)
+    import time
+    _msg = (f"LANE 62 NOT STARTED {time.strftime('%Y-%m-%d %H:%M')}. Not on the share: " + ", ".join(_gone)
             + ". Upload from /Users/mslk/Documents/Workspace/projects/canaries-sweden/revision/upload/ "
-              "to this folder and submit again.\nfailed: " + ", ".join(_gone) + "\n")
-    (HERE / "run_lane62_log.txt").write_text(_msg, encoding="utf-8")
+              "to this folder (an input file to its input folder) and submit again. Nothing was pulled."
+              "\nfailed: " + ", ".join(_gone) + "\n")
+    with open(HERE / "run_lane62_log.txt", "a", encoding="utf-8") as _fh:   # appended, as the lane's log is
+        _fh.write(_msg)
     print(_msg)
     raise SystemExit(2)
 
 sys.path.insert(0, str(HERE))
 import _lane  # noqa: E402
+
+# A new upload of 128 makes a finished result of this lane stale, exactly as
+# a new upload of the stage script does (the lane skips a finished stage).
+_lane._DEP_NAMES = tuple(_lane._DEP_NAMES) + ("128_preflight.py",)
 
 STAGES = [
     ("127_destination_employers.py", "output_127/127_summary.txt", 60),

@@ -286,18 +286,10 @@ def open_conn():
     found); the P1207 DSN works there (scripts 112 to 117, 124). Try the
     driver string first, fall back to the DSN, and log the route.
     Separated so the local dry run can replace it."""
-    try:
-        conn = mc.connect()
-        NOTES.append("SQL connection: driver string")
-        return conn
-    except Exception as e:  # noqa: BLE001
-        if "IM002" not in str(e):
-            raise
-        import pyodbc
-        conn = pyodbc.connect("DSN=P1207")
-        conn.timeout = 3600
-        NOTES.append("SQL connection: DSN=P1207 (driver string gave IM002)")
-        return conn
+    pre128.install_connect()          # the fallback lives in 128, shared with 82, 47L and 67
+    conn = mc.connect()
+    NOTES.append(f"SQL connection: {pre128.LAST_ROUTE}")
+    return conn
 
 
 def period_of(ym: str) -> str:

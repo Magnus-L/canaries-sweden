@@ -524,4 +524,30 @@ check("a missing script stops lane 62 at the preflight: exit 2, the message in f
       rc == 2 and "PREFLIGHT:" in summP and "99_never_uploaded.py" in summP and "nothing was pulled" in summP
       and CALLS == before, f"rc {rc}")
 
+# a rebuilt industry key is compared with the number lane 47 printed
+s127.LANE47_SUMMARY = TMP / "116_summary.txt"
+check("no summary of lane 47 on the share: the note says nobody has compared the key",
+      "nobody has compared" in s127.key_note(1234))
+s127.LANE47_SUMMARY.write_text("GATE 0\n  I_industry_key.parquet: 1,234 employers, no duplicates\n")
+check("the note compares the rebuilt key with lane 47's number of employers",
+      "the same number" in s127.key_note(1234) and "DIFFERENT" in s127.key_note(1200)
+      and "1,234 in lane 47's summary" in s127.key_note(1200))
+pre.record("62", "I_industry_key.parquet REBUILT by 80's query: 9 rows, 0.1 min")
+rc = s127.main()
+sys.stdout = _stdout
+summK = (out / "127_summary.txt").read_text()
+check("a run on a rebuilt key says so in its notes and names the files rebuilt before",
+      "the industry key was REBUILT by the preflight" in summK and "REBUILT SINCE SEPTEMBER" in summK
+      and "nothing rebuilt" not in summK, f"rc {rc}")
+# 112 writes 'driver string' whenever the shared connect() returns; the summary names the route used
+s127.NOTES.append("SQL connection: driver string")
+s127.route_note()
+kept = "SQL connection: driver string" in s127.NOTES
+pre.LAST_ROUTE = "DSN=P1207 (driver string gave IM002)"
+s127.route_note()
+pre.LAST_ROUTE = "driver string"
+check("the connection note names the route that was in fact used",
+      kept and "SQL connection: driver string" not in s127.NOTES
+      and "SQL connection: DSN=P1207 (driver string gave IM002)" in s127.NOTES)
+
 check.done()
