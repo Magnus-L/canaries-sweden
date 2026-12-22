@@ -273,8 +273,9 @@ def check_against_tests(D: pd.DataFrame, path: pd.Series, W: dict, band: str, va
 
     They agree to about four decimals, not to machine precision: the contrasts are built from
     employer sums held in single precision (to fit the bootstrap in memory), the cohort means
-    from the persons directly. The gap seen is at most 0.0002 in logs, a hundredth of the
-    smallest standard error. The tolerance is set just above that."""
+    from the persons directly. For the tests drawn here the gap is under one per cent of the
+    test's own standard error. The tolerance (0.0005 in logs) is set above that and far
+    below any standard error."""
     r = D[(D["band"] == band) & (D["var"] == var) & (D["contrast"] == f"women-men {origin}")]
     if len(r) != 1 or pd.isna(r["value"].iloc[0]):
         raise SystemExit(f"{band} {var} {origin}: dest_did.csv has {len(r)} such row(s) with a value; "
