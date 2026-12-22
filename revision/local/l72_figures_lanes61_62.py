@@ -266,6 +266,12 @@ def main() -> None:
         src, dest, synthetic = export_dir(), FIG, False
     else:
         raise SystemExit(__doc__)
+    # Both figures need both lanes (the second one puts lane 61's size split beside lane 62's
+    # destinations). The lanes finish hours apart, so say which export is still missing instead
+    # of drawing half a figure.
+    absent = [f for f in ("cash_pay_and_size.csv", "dest_did.csv") if not (src / f).exists()]
+    if absent:
+        raise SystemExit(f"Not yet in {src}: {', '.join(absent)}. Nothing drawn.")
     for name, make in (("fig_cash_pay_draft", figure_cash_pay),
                        ("fig_size_productivity_draft", figure_size_productivity)):
         t = make(src, dest, synthetic)
