@@ -536,4 +536,133 @@ check("stopped at 2022 by the sex counts; 2021 is cached, 2022 is not",
       stopped and (mc.CACHE_DIR / "P_counts_pay_sex_2021.parquet").exists()
       and not (mc.CACHE_DIR / "P_counts_pay_sex_2022.parquet").exists())
 
+print("\n--- preflight (128): what earlier trips left on the share ---")
+import shutil      # noqa: E402
+import threading   # noqa: E402
+import time as _time  # noqa: E402
+import types       # noqa: E402
+
+pre = s126.pre128
+pre.POLL_SECONDS = 0.05
+C = mc.CACHE_DIR
+check("with everything on the share the lane says so and rebuilds nothing",
+      "preflight: all " in summ and "nothing rebuilt" in summ and "REBUILT" not in summ)
+KEEP = TMP / "keep"
+KEEP.mkdir(exist_ok=True)
+for n in ("L_counts_2023.parquet", "L_counts_sex_2024.parquet", "L_counts_2019.parquet"):
+    shutil.copy(C / n, KEEP / n)
+REB: list = []
+
+
+def fake_counts(year):
+    REB.append(("counts", year))
+    return pd.read_parquet(KEEP / f"L_counts_{year}.parquet")
+
+
+def fake_sex(year):
+    REB.append(("sex", year))
+    return pd.read_parquet(KEEP / f"L_counts_sex_{year}.parquet")
+
+
+pre.pull_counts, pre.pull_counts_sex = fake_counts, fake_sex
+(C / "L_counts_2023.parquet").unlink()
+(C / "L_counts_sex_2024.parquet").write_bytes(b"truncated")           # a broken file counts as missing
+lines = pre.ensure("61")
+check("two missing cache files (one of them truncated) are pulled again by the queries that made them",
+      REB == [("counts", 2023), ("sex", 2024)] and sum("REBUILT" in x for x in lines) == 2
+      and "L_counts_2023.parquet, L_counts_sex_2024.parquet" in lines[0]
+      and pd.read_parquet(C / "L_counts_2023.parquet").equals(pd.read_parquet(KEEP / "L_counts_2023.parquet"))
+      and pd.read_parquet(C / "L_counts_sex_2024.parquet").equals(pd.read_parquet(KEEP / "L_counts_sex_2024.parquet"))
+      and not (C / pre.LOCK_NAME).exists(), str(lines))
+REB.clear()
+check("a second call finds everything and pulls nothing", "nothing rebuilt" in pre.ensure("61")[0] and REB == [])
+
+(C / "L_counts_2023.parquet").unlink()
+
+
+def broken(year):
+    raise RuntimeError("the server said no")
+
+
+pre.pull_counts = broken
+try:
+    pre.ensure("61")
+    msg = ""
+except pre.PreflightFailed as ex:
+    msg = str(ex)
+check("a rebuild that fails stops with the file's name and the reason, and leaves no lock",
+      "L_counts_2023.parquet" in msg and "the server said no" in msg and not (C / pre.LOCK_NAME).exists(), msg)
+pre.pull_counts = fake_counts
+
+# a lock left by a job that died is ignored
+(C / pre.LOCK_NAME).write_text("pid 1")
+old = _time.time() - 9 * 3600
+os_utime = __import__("os").utime
+os_utime(C / pre.LOCK_NAME, (old, old))
+REB.clear()
+lines = pre.ensure("61")
+check("a lock nine hours old is ignored: the file is rebuilt and the lock is gone",
+      REB == [("counts", 2023)] and not (C / pre.LOCK_NAME).exists())
+
+# a live lock: the other lane rebuilds, this one waits and then finds the file
+(C / "L_counts_2023.parquet").unlink()
+(C / pre.LOCK_NAME).write_text("pid 2")
+
+
+def other_lane():
+    _time.sleep(0.4)
+    shutil.copy(KEEP / "L_counts_2023.parquet", C / "L_counts_2023.parquet")
+    (C / pre.LOCK_NAME).unlink()
+
+
+REB.clear()
+th = threading.Thread(target=other_lane)
+t0 = _time.time()
+th.start()
+lines = pre.ensure("61")
+th.join()
+check("a fresh lock is waited for; the file the other lane made is used and nothing is pulled twice",
+      REB == [] and _time.time() - t0 >= 0.35 and any("by the other lane meanwhile" in x for x in lines)
+      and not (C / pre.LOCK_NAME).exists(), str(lines))
+
+# a script that was never uploaded: the lane stops in seconds, before any pull
+PULLS.clear()
+clear_pay_caches()
+pre.SCRIPTS["61"] = pre.SCRIPTS["61"] + ["99_never_uploaded.py"]
+rc = s126.main()
+sys.stdout = _stdout
+pre.SCRIPTS["61"] = pre.SCRIPTS["61"][:-1]
+summP = (s126.OUT / "126_summary.txt").read_text()
+check("a missing script stops the lane at the preflight: exit 2, the file and the upload folder named, no pull",
+      rc == 2 and "PREFLIGHT:" in summP and "99_never_uploaded.py" in summP and "revision/upload/" in summP
+      and PULLS == [] and "nothing was pulled" in summP, f"rc {rc}")
+
+# the guard behind the preflight: without the 2019 counts 82 would rank on another floor
+real_ensure = pre.ensure
+pre.ensure = lambda lane: ["(switched off for this check)"]
+(C / "L_counts_2019.parquet").unlink()
+rc = s126.main()
+sys.stdout = _stdout
+pre.ensure = real_ensure
+shutil.copy(KEEP / "L_counts_2019.parquet", C / "L_counts_2019.parquet")
+summB = (s126.OUT / "126_summary.txt").read_text()
+check("were the 2019 counts unreadable all the same, the lane refuses to rank employers on the November head count",
+      rc == 1 and "refusing to run" in summB and "November head count" in summB and PULLS == [], f"rc {rc}")
+
+# the connection: driver string first, the DSN when the driver is not found
+sys.modules["pyodbc"] = types.SimpleNamespace(connect=lambda s: types.SimpleNamespace(dsn=s, timeout=0))
+saved = pre._DRIVER_CONNECT
+
+
+def no_driver():
+    raise RuntimeError("[IM002] Data source name not found and no default driver specified")
+
+
+pre._DRIVER_CONNECT = no_driver
+got = pre.connect()
+pre._DRIVER_CONNECT = saved
+del sys.modules["pyodbc"]
+check("the shared connection falls back to DSN=P1207 on IM002, and the older scripts get it through mona_common",
+      got.dsn == "DSN=P1207" and got.timeout == 3600 and mc.connect is pre.connect)
+
 check.done()

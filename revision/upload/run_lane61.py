@@ -4,6 +4,11 @@ run_lane61.py -- LANE 61 (EL67898R1, reader pass of 21 Dec 2026): TABLE 1 WHEN A
 PERSON-MONTH MUST CARRY CASH PAY, AND TABLE 1 BY EMPLOYER SIZE.
 Submit this file to BatchClient.
 
+  126 preflight (script 128): checks that the scripts, the input file and
+      September's cache files are on the share. A cache file that is gone is
+      pulled again by the query that made it (ten to twenty minutes a file);
+      a script that is gone stops the lane at once with the list. Nobody has
+      to look into the folders before uploading.              seconds
   126 part 0: one SQL pass per year 2021 to June 2025 over the monthly
       declaration tables (counts by employer, month, age band and sex, with
       the number of persons with cash pay and the number without cash pay who
@@ -35,7 +40,19 @@ os.environ["CANARIES_RWORK_TAG"] = "_61"
 for v in ("CANARIES_82_OUT", "CANARIES_80_OUT", "CANARIES_73_OUT", "CANARIES_107_OUT"):
     os.environ[v] = "output_126"
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# The three files this runner cannot start without. If one was not uploaded
+# the lane says so in its log, in words, and stops in a second.
+HERE = Path(__file__).resolve().parent
+_gone = [f for f in ("126_cash_pay_and_size.py", "128_preflight.py", "_lane.py") if not (HERE / f).exists()]
+if _gone:
+    _msg = ("LANE 61 NOT STARTED. Not on the share: " + ", ".join(_gone)
+            + ". Upload from /Users/mslk/Documents/Workspace/projects/canaries-sweden/revision/upload/ "
+              "to this folder and submit again.\nfailed: " + ", ".join(_gone) + "\n")
+    (HERE / "run_lane61_log.txt").write_text(_msg, encoding="utf-8")
+    print(_msg)
+    raise SystemExit(2)
+
+sys.path.insert(0, str(HERE))
 import _lane  # noqa: E402
 
 STAGES = [

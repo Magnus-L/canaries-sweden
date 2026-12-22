@@ -12,7 +12,9 @@
   P_counts_pay_sex_<year>.parquet the moment each year returns.
   Reads September's caches for the gates and the size classes:
   L_counts_2021-2025, L_counts_sex_2021-2025, L_counts_2019, and 82's
-  cascade and baseline for the exposure score. Up to fourteen Poisson
+  cascade and baseline for the exposure score. Its first step (script
+  128) checks that they are on the share and pulls again any that is
+  not, so nobody has to look before uploading. Up to fourteen Poisson
   fits. About 8 to 10 hours; the first results after about two hours.
 ======================================================================
 
@@ -245,6 +247,11 @@ def _mod(fname: str, name: str):
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
+
+
+# The check of what earlier trips left on the share, and its rebuild where
+# a file is gone. Loaded once here so that the dry run can replace its pulls.
+pre128 = _mod("128_preflight.py", "pre128")
 
 
 def drain(mod, tag: str) -> None:
@@ -1297,9 +1304,23 @@ def main() -> int:
     rc = 0
     write_summary()
     try:
+        # Before anything else: are the scripts, the input file and the cache
+        # files of earlier trips on the share? A missing cache file is pulled
+        # again by the query that made it; a missing script stops the lane
+        # here, in seconds, with the list of what to upload.
+        print("\n  PREFLIGHT (128): what this lane needs from earlier trips")
+        for line in pre128.ensure("61"):
+            NOTES.append(f"preflight: {line}")
+            print(f"  {line}")
+        write_summary()
         s82, s61, s67, s78, l47, l70, j47 = load_modules()
         built = s82.build_exposure(l47, l70, j47, audit=False)
         drain(s82, "82")
+        if s82.BASIS != "person-months":
+            # 82 falls back to the November head count when the 2019 monthly
+            # counts cannot be read. That is another ranking than the paper's.
+            raise RuntimeError(f"82 ranked employers on '{s82.BASIS}', not on the person-months "
+                               "of 2019 the paper uses; refusing to run")
         expo = built["exposure"]
         del built
         gc.collect()
@@ -1339,6 +1360,11 @@ def main() -> int:
             write_summary()
         for m in (s78, s67, s61, j47):
             drain(m, getattr(m, "__name__", "mod"))
+    except pre128.PreflightFailed as ex:
+        msg = f"PREFLIGHT: {ex}"
+        print(f"\n  {msg}")
+        FAILURES.append(msg)
+        rc = 2
     except GateFailed as ex:
         msg = f"A COUNT GATE FAILED; nothing is quotable and no fit ran. {ex}"
         print(f"\n  {msg}")

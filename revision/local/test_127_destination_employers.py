@@ -487,4 +487,41 @@ check("with the same unit the fallback is used (215 firms) and the median of the
 s127_fake["va_scale"] = 1.0
 (mc.CACHE_DIR / "D_serrano_2019.parquet").unlink(missing_ok=True)
 
+print("\n--- preflight (128) ---")
+import shutil  # noqa: E402
+
+pre = s127.pre128
+C = mc.CACHE_DIR
+check("with everything on the share the lane says so",
+      "preflight: all " in summ and "nothing rebuilt" in summ)
+need62 = [n for n, _, _ in pre.cache_needs("62")]
+check("lane 62 asks for the counts of 2019 to 2025, the sex counts, the occupation file and the industry key",
+      "L_counts_2020.parquet" in need62 and "I_industry_key.parquet" in need62
+      and "L_baseline_2019_cascade.parquet" in need62 and len(need62) == 7 + 5 + 2
+      and "I_industry_key.parquet" not in [n for n, _, _ in pre.cache_needs("61")])
+shutil.copy(C / "L_counts_2020.parquet", TMP / "L_counts_2020.keep")
+(C / "L_counts_2020.parquet").unlink()
+REB: list = []
+
+
+def fake_counts(year):
+    REB.append(year)
+    return pd.read_parquet(TMP / "L_counts_2020.keep")
+
+
+pre.pull_counts = fake_counts
+lines = pre.ensure("62")
+check("a missing count file is pulled again before 110 would have stopped the lane",
+      REB == [2020] and any("L_counts_2020.parquet REBUILT by 47L's query" in x for x in lines)
+      and (C / "L_counts_2020.parquet").exists())
+pre.SCRIPTS["62"] = pre.SCRIPTS["62"] + ["99_never_uploaded.py"]
+before = dict(CALLS)
+rc = s127.main()
+sys.stdout = _stdout
+pre.SCRIPTS["62"] = pre.SCRIPTS["62"][:-1]
+summP = (out / "127_summary.txt").read_text()
+check("a missing script stops lane 62 at the preflight: exit 2, the message in full, no pull",
+      rc == 2 and "PREFLIGHT:" in summP and "99_never_uploaded.py" in summP and "nothing was pulled" in summP
+      and CALLS == before, f"rc {rc}")
+
 check.done()

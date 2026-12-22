@@ -106,6 +106,13 @@ its own guard; the exports are rewritten after every band; the summary
 after every step. If the accounts cannot be read, the size results are
 still delivered and the productivity rows are missing, with the reason.
 
+PREFLIGHT. The first step (script 128) checks that the scripts, the input
+file and the cache files of earlier trips this lane reads are on the share
+(47L's counts 2019-2025, 67's counts by sex, 82's occupation file, 80's
+industry key) and pulls again any that is gone, by the query that made it.
+A script that is gone stops the lane at once with the list of what to
+upload.
+
 DISCLOSURE (116's rules). A cell mean needs at least 10 persons in every
 cohort it averages and, for a 0/1 variable, at least 5 with and 5 without
 in every cohort; a contrast built on a blanked cell is blanked with its
@@ -209,6 +216,9 @@ def _mod(fname: str, name: str):
 # 116 is lane 47's script. It is imported so that the populations, the main-job
 # rule, the windows, the contrasts and the bootstrap are literally the same code.
 s116 = _mod("116_pay.py", "s116_for_127")
+# The check of what earlier trips left on the share, and its rebuild where a
+# file is gone. Loaded once here so that the dry run can replace its pulls.
+pre128 = _mod("128_preflight.py", "pre128_for_127")
 s115, s112 = s116.s115, s116.s112
 NOTES = s116.NOTES                         # 116, 115 and 112 all write their notes here
 fn = s116.fn
@@ -751,6 +761,13 @@ def main() -> int:
     write_summary()
     rc, conn_box, parts = 0, [], {}
     try:
+        # Before anything else: the scripts, the input file and the cache files
+        # of earlier trips. A missing cache file is pulled again by the query
+        # that made it; a missing script stops the lane here with the list.
+        for line in pre128.ensure("62"):
+            NOTES.append(f"preflight: {line}")
+            print(f"  preflight: {line}")
+        write_summary()
         s116.preflight_key()
         FAILURES.extend(s116.FAILURES)
         s116.FAILURES.clear()
@@ -808,6 +825,10 @@ def main() -> int:
                 FAILURES.append(f"export after band {band}: {type(ex).__name__}: {str(ex)[:160]}")
             write_summary()
         SUMMARY["finished"] = True
+    except pre128.PreflightFailed as ex:
+        print(f"PREFLIGHT: {ex}")
+        FAILURES.append(f"PREFLIGHT: {ex}")          # in full: it lists what to upload
+        rc = 2
     except BaseException as ex:
         print(f"FAILED: {type(ex).__name__}: {ex}")
         traceback.print_exc()
