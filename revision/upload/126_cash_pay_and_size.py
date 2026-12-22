@@ -99,7 +99,8 @@ READ RULES, FIXED BEFORE THE RUN (printed at the start and in the summary)
   A missing row is a missing fit, never a zero.
 
 LATE-FAILURE RULE. Each year's pull is cached when it returns, after it
-has reproduced 47L's counts of that year (a wrong pull is not kept). Every fit
+has reproduced 47L's and 67's counts of that year by month, age band and
+sex (a pull that counts differently is not kept). Every fit
 is guarded, the export is rewritten the moment a row exists, and the
 summary after every fit. A gate miss stops its own part only (the count
 gates stop everything).
@@ -107,11 +108,16 @@ gates stop everything).
 DISCLOSURE. Every exported row is a regression coefficient with its
 standard error and numbers of observations and employers, or a sum over
 employers with the number of employers beside it. Rows resting on fewer
-than five employers are blanked with every statistic. In the head-count
-tables a count of one to four persons is blanked, and so is any count that
-published ones would give by subtraction: within a row, across the three
-older age groups, and between the quarterly and the period table. No
-identifier leaves the script.
+than five employers are blanked with every statistic. The head-count
+tables hold person-months. A count is published only if at least five
+employers have such a person in the cell and the count reaches five in at
+least one single month (so at least five different persons are in it);
+the same two floors are applied to what published counts give by
+subtraction within a row. A value blanked in one of the three older age
+groups is blanked in all three. The finer table splits the last quarter
+of 2022 at December, so that every period is a whole number of its cells,
+and the blank cells of a period always number at least two and sum to at
+least ten. No identifier leaves the script.
 
 EXPORT (output_126\\)
   126_summary.txt, cash_pay_and_size.csv, levels_pay_quarterly.csv,
@@ -407,7 +413,7 @@ def load_pay(from_ym: str) -> pd.DataFrame:
                     cols = probe_columns(conn)
                     NOTES.append(f"probed {PROBE_TABLE}: cash-pay column {PAY_COL} found; "
                                  f"pension column {PENSION_COL} "
-                                 f"{'found' if PENSION_COL in cols else 'NOT FOUND (unpaid-with-pension counts are zero and must not be read)'}")
+                                 f"{'found' if PENSION_COL in cols else 'NOT FOUND (the counts of unpaid persons with a pension amount are stored as missing)'}")
                 t = time.time()
                 print(f"  pulling {y}{mc.mem_line(' | ')}")
                 c = pull_year(y, conn, cols)[PAY_COLS]
@@ -455,25 +461,31 @@ def load_pay(from_ym: str) -> pd.DataFrame:
 
 
 def check_year(c: pd.DataFrame, year: int) -> None:
-    """One pulled year against 47L's cache of the same year, by age band,
-    before the pull is cached. The count gates below judge the whole panel;
-    this check keeps a short or wrong pull from being stored and read again
-    by a resubmission. Without 47L's cache it is skipped: the count gates
-    then stop the run and say which file is missing."""
-    ref = mc.read_cache(CACHE / f"L_counts_{year}.parquet", require=COUNT_COLS)
-    if ref is None:
-        return
+    """One pulled year against 47L's and 67's caches of the same year,
+    before the pull is cached: by month and age band, and by month, age
+    band and sex. The count gates below judge the whole panel; this check
+    keeps a short or wrong pull from being stored and read again by a
+    resubmission. A cache that is not on the share is skipped here: the
+    count gates then stop the run and say which file is missing."""
     end = PANEL_END if year == YEARS[-1] else f"{year}-12"
-    cc = c[c["year_month"].astype(str) <= end]
-    rr = ref[ref["year_month"].astype(str) <= end]
-    a = cc.groupby(cc["age_group"].astype(str))["n_emp"].sum()
-    b = rr.groupby(rr["age_group"].astype(str))["n_emp"].sum()
-    # ZF: a reconciliation of two totals, not an outcome: a band absent from one side is zero there.
-    both = pd.concat([b.rename("cache"), a.rename("pull")], axis=1).fillna(0)
-    rel = ((both["pull"] - both["cache"]).abs() / both["cache"].clip(lower=1)).max()
-    if not len(both) or rel > COUNT_TOL:
-        raise GateFailed(f"the pull of {year} does not reproduce L_counts_{year} by age band "
-                         f"(largest relative deviation {rel:.2e}); it was not cached")
+
+    def keyed(d: pd.DataFrame, keys: list) -> pd.Series:
+        d = d[d["year_month"].astype(str) <= end]
+        return d.groupby([d[k].astype(str).str.strip() for k in keys])["n_emp"].sum()
+
+    for fname, need, keys, part in (
+            (f"L_counts_{year}.parquet", COUNT_COLS, ["year_month", "age_group"], c),
+            (f"L_counts_sex_{year}.parquet", SEX_COLS, ["year_month", "age_group", "gender"],
+             c[c["gender"].isin(["1", "2"])])):
+        ref = mc.read_cache(CACHE / fname, require=need)
+        if ref is None:
+            continue
+        # ZF: a reconciliation of two totals, not an outcome: a cell absent from one side is zero there.
+        both = pd.concat([keyed(ref, keys).rename("cache"), keyed(part, keys).rename("pull")], axis=1).fillna(0)
+        rel = ((both["pull"] - both["cache"]).abs() / both["cache"].clip(lower=1)).max()
+        if not len(both) or rel > COUNT_TOL:
+            raise GateFailed(f"the pull of {year} does not reproduce {fname} by {', '.join(keys)} "
+                             f"(largest relative deviation {rel:.2e}); it was not cached")
 
 
 def count_gates(pay: pd.DataFrame) -> None:
@@ -732,26 +744,43 @@ AGE_GROUPS = {"22-25": ["22-25"], "26-30": ["26-30"],
               "31-69": OLDER}
 
 
+DERIVED = ["unpaid", "other"]     # counted minus paid; that minus unpaid-with-pension
+HELP = [f"{p}_{c}" for p in ("mx", "ne") for c in VALS + DERIVED] + DERIVED
+
+
 def blank_small(t: pd.DataFrame, key: str) -> pd.DataFrame:
     """The disclosure rule of the head-count tables, on one table whose rows
-    are key x group x age group. Blanked: a row on fewer than FLOOR
-    employers; any count of 1 to 4 persons; and any count that two or three
-    published ones would give by subtraction when that difference is 1 to 4
-    (counted minus paid, and counted minus paid minus unpaid-with-pension).
-    A zero is published: it says that nobody is in the cell."""
+    are key x group x age group. The published counts are person-MONTHS, so
+    a floor on the sum would not be a floor on persons: six person-months
+    can be two persons for three months. Two floors are therefore applied
+    to every count, and to the two differences that published counts give
+    by subtraction (counted minus paid, and that minus unpaid-with-pension):
+      persons    the count in its largest single month (mx_) is at least
+                 FLOOR, so at least that many different persons are in the
+                 cell;
+      employers  at least FLOOR employers have such a person in the cell
+                 (ne_).
+    A count that fails either floor is blanked; if a difference fails, one
+    of the counts that give it is blanked. A zero is published: it says
+    that nobody is in the cell. A hand-made table without the helper
+    columns is read as one month (the test uses this)."""
     t = t.copy()
     for c in VALS:
         t[c] = t[c].astype(float)
+    if "unpaid" not in t:
+        t["unpaid"] = t["n_emp"] - t["n_pay"]
+    if "other" not in t:
+        t["other"] = t["unpaid"] - t["n_nopay_pension"]
 
-    def few(s: pd.Series) -> pd.Series:
-        return s.between(1, FLOOR - 1)
+    def small(c: str) -> pd.Series:
+        mx = t[f"mx_{c}"] if f"mx_{c}" in t else t[c]
+        ne = t[f"ne_{c}"] if f"ne_{c}" in t else t["n_employers"]
+        return (t[c] > 0) & ((mx < FLOOR) | ~(ne >= FLOOR))
 
-    unpaid = t["n_emp"] - t["n_pay"]
-    other = unpaid - t["n_nopay_pension"]          # unpaid without a pension amount
     thin = ~(t["n_employers"] >= FLOOR)
-    hide_pay = few(t["n_pay"]) | few(unpaid)
-    hide_pen = few(t["n_nopay_pension"]) | few(other)
-    hide_row = thin | few(t["n_emp"])
+    hide_pay = small("n_pay") | small("unpaid")
+    hide_pen = small("n_nopay_pension") | small("other")
+    hide_row = thin | small("n_emp")
     t.loc[hide_pay, "n_pay"] = np.nan
     t.loc[hide_pen, "n_nopay_pension"] = np.nan
     t.loc[hide_row, VALS] = np.nan
@@ -771,40 +800,39 @@ def same_in_trio(t: pd.DataFrame, key: str) -> pd.DataFrame:
     return t
 
 
-def spans_of(months: list) -> dict:
-    """quarter -> the run of quarters it belongs to, where a run is the
-    smallest stretch of whole quarters that is also a stretch of whole
-    periods. With the paper's dates there are three: 2021Q1-2022Q1 (the
-    reference period), 2022Q2-2023Q4 (tightening and interim together, since
-    December 2022 splits a quarter) and 2024Q1-2025Q2 (the later period).
-    The period table publishes the total of every run, so a single blank
-    quarter inside a run could be had from it by subtraction."""
-    pq: dict = {}
-    for ym in months:
-        pq.setdefault(f"{ym[:4]}Q{(int(ym[5:7]) - 1) // 3 + 1}", set()).add(period_of(ym))
-    out, run, seen = {}, 0, set()
-    for q in sorted(pq):
-        if seen and not (pq[q] & seen):
-            run, seen = run + 1, set()
-        seen |= pq[q]
-        out[q] = run
-    return out
+def slice_of(ym: str) -> str:
+    """The time cell of the finer head-count table: the calendar quarter,
+    except that the last quarter of 2022 is two cells, because the interim
+    period starts in December 2022. Every cell then lies inside one period
+    and every period is a whole number of cells, so that nothing but a
+    published or blanked cell can be had by subtracting one table from the
+    other (with whole quarters, December 2022 alone could be)."""
+    q = f"{ym[:4]}Q{(int(ym[5:7]) - 1) // 3 + 1}"
+    if q == "2022Q4":
+        return "2022Q4 (Oct-Nov)" if ym <= "2022-11" else "2022Q4 (Dec)"
+    return q
 
 
-def second_blank(tq: pd.DataFrame, span_of: dict) -> pd.DataFrame:
-    """Complementary blanking of the quarterly table. Where exactly one
-    quarter of a run is blank for a count, the smallest published quarter of
-    the same run is blanked too: the period total minus the other quarters
-    then gives the sum of two quarters and neither of them. Repeated with
-    the three-age-group rule until nothing changes."""
+def second_blank(tq: pd.DataFrame, true: pd.DataFrame, period_of_slice: dict) -> pd.DataFrame:
+    """Complementary blanking of the finer table. The period table
+    publishes the total of each period, so the blank cells of a period are
+    known in sum. That sum must rest on at least two cells and be at least
+    twice the floor; while it does not, the smallest published cell of the
+    period is blanked too. `true` is the same table before any blanking
+    (same row order). Repeated with the three-age-group rule until nothing
+    changes."""
     t = tq.copy()
-    t["_run"] = t["quarter"].map(span_of)
+    t["_run"] = t["quarter"].map(period_of_slice)
     keys = ["_run", "group", "age_group"]
-    for _ in range(50):
+    for _ in range(200):
         before = int(t[VALS].isna().sum().sum())
         for c in VALS:
-            lone = t.groupby(keys)[c].transform(lambda s: s.isna().sum()) == 1
-            cand = t[lone & t[c].notna()]
+            known = true[c].notna()
+            blank = t[c].isna() & known
+            n_blank = blank.groupby([t[k] for k in keys]).transform("sum")
+            s_blank = true[c].where(blank, 0.0).groupby([t[k] for k in keys]).transform("sum")
+            short = (n_blank > 0) & ((n_blank < 2) | (s_blank < 2 * FLOOR))
+            cand = t[short & t[c].notna()]
             if len(cand):
                 t.loc[cand.groupby(keys)[c].idxmin(), c] = np.nan
         t = same_in_trio(t, "quarter")
@@ -821,44 +849,68 @@ def levels(pay: pd.DataFrame, employers: pd.DataFrame) -> None:
     employers with a counted person-month is beside every row."""
     # Collapsed over sex first: the levels are not split by sex. min_count=1:
     # a pension count that is missing (column absent at the pull) stays
-    # missing in every sum and is never read as zero.
+    # missing and is never read as zero.
     d = (pay.groupby(["employer_id", "year_month", "age_group"], observed=True)[VALS]
          .sum(min_count=1).reset_index())
     d = d.merge(employers, on="employer_id", how="inner")
     d["year_month"] = d["year_month"].astype(str)
     d["age_group"] = d["age_group"].astype(str)
     d["group"] = np.where(d["high"] == 1, "top", "rest")
-    d["quarter"] = relabel(d["year_month"], lambda ym: f"{ym[:4]}Q{(int(ym[5:7]) - 1) // 3 + 1}")
+    d["quarter"] = relabel(d["year_month"], slice_of)
     d["period"] = relabel(d["year_month"], period_of)
     # January to June of each year: the 2025 tables hold these months only,
     # so the share with cash pay is compared like for like across years.
     d["half"] = relabel(d["year_month"], lambda ym: f"{ym[:4]}H{1 if ym[5:7] <= '06' else 2}")
     d["year"] = relabel(d["year_month"], lambda ym: ym[:4])
+    d["unpaid"] = d["n_emp"] - d["n_pay"]
+    d["other"] = d["unpaid"] - d["n_nopay_pension"]
     months_in = d.groupby("period")["year_month"].nunique()
+    cols = VALS + DERIVED
 
-    def table(key: str) -> pd.DataFrame:
+    def raw(key: str) -> pd.DataFrame:
+        """Sums with the helper columns of the two floors, nothing blanked."""
         frames = []
         for ag, bands in AGE_GROUPS.items():
             x = d[d["age_group"].isin(bands)]
-            t = x.groupby([key, "group"], observed=True)[VALS].sum(min_count=1)
+            g = x.groupby([key, "group"], observed=True)
+            t = g[cols].sum(min_count=1)
+            # A sum over months of which some have no pension count would be
+            # a partial sum: it is missing instead.
+            gap = x["n_nopay_pension"].isna().groupby([x[key], x["group"]]).any()
+            t.loc[gap.reindex(t.index).fillna(False).to_numpy(), ["n_nopay_pension", "other"]] = np.nan
             t["n_employers"] = x[x["n_emp"] > 0].groupby([key, "group"], observed=True)["employer_id"].nunique()
+            monthly = x.groupby([key, "group", "year_month"], observed=True)[cols].sum(min_count=1)
+            mx = monthly.groupby(level=[0, 1]).max()
+            for c in cols:
+                t[f"mx_{c}"] = mx[c]
+                t[f"ne_{c}"] = (x[x[c] > 0].groupby([key, "group"], observed=True)["employer_id"].nunique()
+                                .reindex(t.index).fillna(0))     # ZF: a count of employers; none is zero
             t = t.reset_index()
             t.insert(2, "age_group", ag)
             frames.append(t)
-        return blank_small(pd.concat(frames, ignore_index=True), key)
+        return pd.concat(frames, ignore_index=True)
 
-    def with_share(t: pd.DataFrame) -> pd.DataFrame:
+    def table(key: str) -> pd.DataFrame:
+        return blank_small(raw(key), key)
+
+    def finish(t: pd.DataFrame) -> pd.DataFrame:
+        t = t.drop(columns=[c for c in HELP if c in t.columns])
         t["share_paid"] = t["n_pay"] / t["n_emp"]
         return t
 
-    tq0 = table("quarter")
-    tq = second_blank(tq0, spans_of(sorted(d["year_month"].unique())))
-    extra = int(tq[VALS].isna().sum().sum() - tq0[VALS].isna().sum().sum())
-    NOTES.append(f"quarterly head counts: {int(tq0[VALS].isna().sum().sum())} values blank under the "
+    true_q = raw("quarter")
+    tq0 = blank_small(true_q, "quarter")
+    in_period = {slice_of(ym): period_of(ym) for ym in sorted(d["year_month"].unique())}
+    tq = second_blank(tq0, true_q, in_period)
+    # Blanked values only: a pension count that was never there is not one.
+    known = true_q[VALS].notna()
+    first = int((tq0[VALS].isna() & known).sum().sum())
+    extra = int((tq[VALS].isna() & known).sum().sum()) - first
+    NOTES.append(f"quarterly head counts: {first} values blank under the "
                  f"employer and person floors, {extra} more so that none can be had by subtraction "
                  "from the period table")
-    with_share(tq).to_csv(OUT / "levels_pay_quarterly.csv", index=False)
-    tp = with_share(table("period"))
+    finish(tq).to_csv(OUT / "levels_pay_quarterly.csv", index=False)
+    tp = finish(table("period"))
     tp["months"] = tp["period"].map(months_in)
     tp.to_csv(OUT / "levels_pay_period.csv", index=False)
 
@@ -899,10 +951,10 @@ def levels(pay: pd.DataFrame, employers: pd.DataFrame) -> None:
             LEVEL_LINES.append(f"    {k}: " + "   ".join(cells))
 
     LEVEL_LINES.append("  share of counted person-months with cash pay, by year (top | rest | top minus rest):")
-    share_lines(with_share(table("year")), "year", lambda v: True, ("50-69",))
+    share_lines(finish(table("year")), "year", lambda v: True, ("50-69",))
     LEVEL_LINES.append("  the same share in January to June of each year (2025 is preliminary; a fall in")
     LEVEL_LINES.append("  2025H1 against 2024H1 that differs by group is not season: then read C2):")
-    share_lines(with_share(table("half")), "half", lambda v: v.endswith("H1"), ("22-25", "31-69"))
+    share_lines(finish(table("half")), "half", lambda v: v.endswith("H1"), ("22-25", "31-69"))
 
 
 # ----------------------------------------------------------------------
@@ -1234,6 +1286,8 @@ def main() -> int:
     for stale in ("cash_pay_and_size.csv", "levels_pay_quarterly.csv",
                   "levels_pay_period.csv", "size_classes.csv"):
         (OUT / stale).unlink(missing_ok=True)
+    for stale in OUT.glob("vcov_s126_*.csv"):
+        stale.unlink(missing_ok=True)
     T0 = time.time()
     print("=" * 70)
     print(f"126: CASH PAY AND EMPLOYER SIZE, parts {PARTS} -> {OUT.name}")

@@ -542,3 +542,47 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
   and a clean copy (V16).
 - **Builds.** Marked: appendix 69 pages, paper 20, response 29. Clean: 58, 18, 26. No unresolved reference.
 
+## 2026-12-22 — diff audit (/audit-diff, MONA mode): lanes 61 and 62 before upload
+
+- **Scope.** `72b1804..e3c7aca` and then the fixes `e3c7aca..fa4c2f8`: scripts 126 (Table 1 on person-months
+  with cash pay, and by 2019 employer size) and 127 (size and value added per employee of the employer a year
+  later, women against men), their lane runners, their dry-run tests and the staged copies. Neither script has
+  run in MONA; no output exists and no manuscript sentence depends on them yet.
+- **Method.** Two passes, each one clean-context auditor given the patch, the file list and the audit
+  contract, with no hint of expected problems; read-only. Adjudicated by Claude against the cited lines;
+  ML signs off any verdict of not confirmed (there is none). No finding was dropped for lacking file, line
+  and excerpt.
+- **First pass, verdicts.** Correctness of the estimation path: no defect found (counting rule, panels, term
+  set, linear combinations, gates, the narrowing of 116's settings in 127). Populations and merges: no error
+  in the code; N not observable before the run. Text against code: consistent, three wording points. Stale
+  outputs: clean. Silent behaviour changes: clean. Output control: one medium and three small gaps in 126's
+  head-count tables. Staged copy: identical to the tracked files.
+- **First pass, findings and status** (0 high, 3 medium, 15 small). Fixed: a blank quarterly count could be
+  had from the period table by subtraction; a count that subtraction within a row would give was not always
+  blanked; the dry run never exercised the blanking. Fixed: the preliminary 2025 tables were validated for
+  counts, not for the pay column, and September's export shows a lower share with cash pay in them at ages 22
+  to 25, more so at the most exposed employers; 126 now also fits the panel ending December 2024 on all
+  records and on paid ones, and prints January-to-June shares by year. Fixed: no verdict without a standard
+  error; an absent pension column is stored as missing; a pulled year is checked before it is cached; tables
+  of an earlier run are removed at the start; size is labelled as a head count; in 127 the value-added
+  fallback is used only in the unit of Serrano's own ratio, employer properties need five employers behind a
+  published mean, and the multiple-testing family is described as it is computed. Open for ML: the
+  missing-data cases of these lanes await his confirmation (`revision/internal/MISSINGNESS.md`). Left as it
+  is: the lane runner does not watch the scripts 126 and 127 import (existing practice; the upload note
+  states the manual step).
+- **Second pass (on the fixes), findings and status** (2 high, 2 medium, 6 small), all confirmed on reading
+  and fixed. High: the period table minus the quarterly table gave December 2022 alone, a cell no floor had
+  tested; the finer table now splits the last quarter of 2022 at December, and the blank cells of a period
+  number at least two and sum to at least ten. High: the person floor was applied to person-months; a count
+  is now published only if it reaches five in a single month and at least five employers have such a person.
+  Medium: the new employer floor did not reach the contrasts of 127 (now blanked for a variable with such a
+  cell); two contradictory lines about the pension column. Small: an identifier cast to a short float, a
+  partial sum when the pension column is missing in one year only, the per-year check now by month, age band
+  and sex, covariance files of an earlier run removed, two wording points.
+- **After the fixes.** Both dry runs rerun in full on synthetic data: 64 and 40 checks pass, among them a
+  planted late-reporting of pay in 2025 (the estimate on the panel ending 2024 does not move, the other
+  does), hand-made tables for every blanking rule, and a pull that exchanges the sexes (not cached). Zero-fill
+  screen: five sites, each with its population statement. Staged copies identical to the tracked files.
+- **Not done.** The last round of fixes was not read by a third auditor, and neither auditor was tested on a
+  planted-defect and a clean copy (V16). The realised cells are inspected on the server before export.
+

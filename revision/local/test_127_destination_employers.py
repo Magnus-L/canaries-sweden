@@ -432,6 +432,10 @@ check("an employer property resting on fewer than five employers is blanked, in 
       and bool(_c2.xs("base_age", level="var").notna().all())
       and bool(_c2.xs("base_lsize", level="var").notna().all()) and bool(_h2.xs("base_lsize", level="var").notna().all()))
 
+check("the same floor names the outcomes whose contrasts are blanked: employer properties, never the person's own",
+      s127.thin_vars(_T) == [] and {"lsize_h1", "lvapw_h1", "epay_h1"} <= set(s127.thin_vars(_T2))
+      and "emp_h1" not in s127.thin_vars(_T2), str(s127.thin_vars(_T2)))
+
 print("\n--- lane 47's export is gone: the gate is reported as not run, the results are delivered ---")
 s127.LANE47_DID = TMP / "out" / "no_such_file.csv"
 rc = s127.main()

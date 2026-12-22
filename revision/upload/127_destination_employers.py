@@ -53,7 +53,10 @@ EMPLOYER PROPERTIES
             accounts has NO productivity value; nothing is filled in.
   value added per employee: Serrano's own ratio (ny_foradlvpanst); where it
             is missing and value added and employees are there, their
-            ratio. 2019, frozen: a fixed ladder of employers.
+            ratio, but only if the two are shown to be in the same unit
+            (median of their ratio between 0.8 and 1.25 over the firms
+            that have both, more than ten of them). 2019, frozen: a fixed
+            ladder of employers.
 
 OUTCOMES in September t+1 (and the same at the origin employer in t, as
 base_*). All are defined only for persons with a main employer that month;
@@ -106,7 +109,10 @@ still delivered and the productivity rows are missing, with the reason.
 DISCLOSURE (116's rules). A cell mean needs at least 10 persons in every
 cohort it averages and, for a 0/1 variable, at least 5 with and 5 without
 in every cohort; a contrast built on a blanked cell is blanked with its
-SEs. Counts are exported only for whole populations (persons per sex x
+SEs. Added here: a mean of an employer property (size, value added, pay
+level) also needs five distinct employers behind it, and a variable with a
+cell that has the persons but not the employers has every contrast of
+that band blanked. Counts are exported only for whole populations (persons per sex x
 origin x cohort, the numbers lane 47 already exported). The employer table
 is three rows (top, rest, outside) of employment-weighted means over
 thousands of employers each, with the number of employers; a row under 5
@@ -330,12 +336,15 @@ def load_accounts(conn_box: list, size19: pd.Series):
         # without Serrano's own ratio is otherwise left without a value.
         unit = float((own[both] / ratio[both]).median()) if both.sum() > 10 else np.nan
         same_unit = unit == unit and 0.8 <= unit <= 1.25
+        why_not = ("" if same_unit else
+                   ", NOT USED: ten or fewer firms have both, so the unit cannot be checked" if unit != unit else
+                   ", NOT USED: the two routes are not in the same unit")
         a["vapw"] = own.where(own.notna(), ratio) if same_unit else own
         a = a[np.isfinite(a["vapw"])].copy()
         NOTES.append(f"accounts {ACC_YEAR}: {n_raw:,} rows, {fn(dup) if dup else 'no'} second rows of a firm "
                      f"dropped, {len(a):,} firms with a value added per employee "
                      f"({int(own.notna().sum()):,} from Serrano's own ratio, the rest value added over "
-                     f"employees{'' if same_unit else ', NOT USED: the two routes are not in the same unit'}); "
+                     f"employees{why_not}); "
                      f"log correlation of the two where both exist {corr:.3f}, median of their ratio {unit:.3f}; "
                      f"{100 * float((a['vapw'] <= 0).mean()):.1f} per cent not positive (no log, counted as not high)")
         a["lvapw"] = np.log(a["vapw"].where(a["vapw"] > 0))
@@ -459,6 +468,14 @@ def employers_ok(x: pd.DataFrame, v: str) -> bool:
     return int(x.loc[x[v].notna(), col].nunique()) >= EMP_FLOOR
 
 
+def thin_vars(D: pd.DataFrame) -> list:
+    """The outcomes with at least one cohort x sex x origin cell that has
+    enough persons to be published and fewer than five employers behind it."""
+    return sorted(v for v in BOOT_VARS
+                  if any(s116.cell_ok(x[v].dropna(), is_binary(v)) and not employers_ok(x, v)
+                         for _, x in D.groupby(["t", "female", "grp"])))
+
+
 def cells_table(band: str, D: pd.DataFrame) -> pd.DataFrame:
     """Window means per sex x origin (116's disclosure rule for persons, and
     the employer floor above; no subset counts)."""
@@ -534,7 +551,8 @@ def run_band(band, lo, hi, plo, phi, tag, P, F, epay, sizes, acc, top, conn_box)
                         bad.append(f"gate 1 {band} {t} {s116.SEX[f]} {s116.GRP[g]}: {fn(got)} vs lane 46 {exp}")
                     g1.append(got == exp)
         d = outcomes(t, st, F, epay, sizes, acc)
-        num = [c for c in d.columns if c not in ("person_id", "employer_id", "female", "grp", "t")]
+        # memp_h1 is an identifier: as float32 two large ids could become one.
+        num = [c for c in d.columns if c not in ("person_id", "employer_id", "memp_h1", "female", "grp", "t")]
         d[num] = d[num].astype(np.float32)
         D.append(d)
         del s0, m0, st
@@ -594,6 +612,16 @@ def run_band(band, lo, hi, plo, phi, tag, P, F, epay, sizes, acc, top, conn_box)
                          "se_employer": sd_e[(v, k)], "se_industry": sd_i[(v, k)],
                          "finite_emp": fin_e[(v, k)], "finite_ind": fin_i[(v, k)]}
                         for v in BOOT_VARS for k in s116.CONTRASTS])
+    # The employer floor reaches the contrasts too: a window mean blanked
+    # for resting on fewer than five employers could otherwise be had from
+    # the other window and the published contrast. A variable with such a
+    # cell in this band has all its contrasts blanked (with their SEs, in
+    # write_exports).
+    thin = thin_vars(D)
+    if thin:
+        did.loc[did["var"].isin(thin), "value"] = np.nan
+        NOTES.append(f"{band}: contrasts of {', '.join(thin)} blanked: a cell rests on fewer than "
+                     f"{EMP_FLOOR} employers")
     out = {"did": did, "cells": cells_table(band, D), "cohorts": cohort_table(band, D)}
     del D, M, X, Xi
     gc.collect()

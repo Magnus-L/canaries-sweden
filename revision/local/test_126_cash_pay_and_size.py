@@ -366,25 +366,52 @@ tr = s126.blank_small(tab([("2021Q1", "top", "31-49", 100, 90, 0, 40), ("2021Q1"
 check("blank_small: a value blanked in one of 31-49, 50-69 and 31-69 is blanked in all three, in that group only",
       tr.loc["top", "n_nopay_pension"].isna().all() and tr.loc["top", "n_pay"].notna().all()
       and pd.notna(tr.loc[("rest", "31-69"), "n_nopay_pension"]))
-SP = s126.spans_of([f"{y}-{m:02d}" for y in range(2021, 2026) for m in range(1, 13 if y < 2025 else 7)])
-check("spans_of: three runs, 2021Q1-2022Q1, 2022Q2-2023Q4 (December 2022 splits a quarter), 2024Q1-2025Q2",
-      [q for q in sorted(SP) if SP[q] == 0] == ["2021Q1", "2021Q2", "2021Q3", "2021Q4", "2022Q1"]
-      and SP["2022Q2"] == SP["2022Q4"] == SP["2023Q4"] == 1 and SP["2024Q1"] == SP["2025Q2"] == 2 and len(set(SP.values())) == 3)
-qs = [q for q in sorted(SP) if SP[q] == 0]
-one = s126.blank_small(tab([(q, "top", "22-25", 500, 480, v, 40) for q, v in zip(qs, (9, 3, 12, 6, 11))]), "quarter")
-two = s126.second_blank(one, SP).set_index("quarter")
-check("second_blank: one blank quarter in a run takes the smallest published quarter of the run with it",
-      int(one["n_nopay_pension"].isna().sum()) == 1 and sorted(two.index[two["n_nopay_pension"].isna()]) == ["2021Q2", "2021Q4"]
-      and two["n_emp"].notna().all() and two["n_pay"].notna().all())
-pair = s126.blank_small(tab([(q, "top", "22-25", 500, 480, v, 40) for q, v in zip(qs, (9, 3, 2, 6, 11))]), "quarter")
-check("second_blank: a run with two blanks, or with none, is left as it is",
-      s126.second_blank(pair, SP)["n_nopay_pension"].isna().sum() == 2
-      and s126.second_blank(s126.blank_small(tab([(q, "top", "22-25", 500, 480, 9, 40) for q in qs]), "quarter"), SP)
-      ["n_nopay_pension"].notna().all())
-# the exported pair itself: no blank quarter can be had from the period table
-runs = LQ.assign(run=LQ["quarter"].map(SP)).groupby(["run", "group", "age_group"])
-check("exported tables: no run of quarters holds exactly one blank in any count",
-      all(int(g[c].isna().sum()) != 1 for _, g in runs for c in s126.VALS))
+# person-months are not persons: nine person-months in a quarter can be three persons
+h = tab([("2021Q1", "top", "22-25", 600, 591, 9, 40), ("2021Q2", "top", "22-25", 600, 591, 9, 40),
+         ("2021Q3", "top", "22-25", 600, 591, 9, 40)])
+h["unpaid"], h["other"] = 9.0, 0.0
+for c in s126.VALS + s126.DERIVED:
+    h[f"mx_{c}"], h[f"ne_{c}"] = h[c] / 3, 40
+h.loc[1, "mx_n_nopay_pension"] = h.loc[1, "mx_unpaid"] = 5.0       # five in one month: at least five persons
+h.loc[2, ["mx_n_nopay_pension", "mx_unpaid"]] = 5.0
+h.loc[2, ["ne_n_nopay_pension", "ne_unpaid"]] = 3                  # ... but at three employers
+hb = s126.blank_small(h, "quarter").set_index("quarter")
+check("blank_small: a count is published only if it reaches five in a single month and rests on five employers",
+      pd.isna(hb.loc["2021Q1", "n_nopay_pension"]) and pd.isna(hb.loc["2021Q1", "n_pay"])
+      and hb.loc["2021Q2", "n_nopay_pension"] == 9 and hb.loc["2021Q2", "n_pay"] == 591
+      and pd.isna(hb.loc["2021Q3", "n_nopay_pension"]) and pd.isna(hb.loc["2021Q3", "n_pay"])
+      and hb["n_emp"].notna().all())
+ALLM = [f"{y}-{m:02d}" for y in range(2021, 2026) for m in range(1, 13 if y < 2025 else 7)]
+INP = {s126.slice_of(m): s126.period_of(m) for m in ALLM}
+check("slice_of: the last quarter of 2022 is two cells, and every cell lies inside one period",
+      s126.slice_of("2022-11") == "2022Q4 (Oct-Nov)" and s126.slice_of("2022-12") == "2022Q4 (Dec)"
+      and "2022Q4" not in INP and len({(s126.slice_of(m), s126.period_of(m)) for m in ALLM}) == len(INP)
+      and INP["2022Q4 (Dec)"] == "interim" and INP["2022Q1"] == "reference" and INP["2024Q1"] == "later")
+qs = [q for q in sorted(INP) if INP[q] == "reference"]
+
+
+def blanks(vals):
+    true = tab([(q, "top", "22-25", 500, 480, v, 40) for q, v in zip(qs, vals)])
+    out = s126.second_blank(s126.blank_small(true, "quarter"), true, INP).set_index("quarter")
+    return sorted(out.index[out["n_nopay_pension"].isna()]), out
+
+
+b1, o1 = blanks((9, 3, 12, 6, 11))
+check("second_blank: a lone blank (3) takes the smallest published cells with it until the blanks sum to ten",
+      b1 == ["2021Q1", "2021Q2", "2021Q4"] and o1["n_emp"].notna().all() and o1["n_pay"].notna().all(), str(b1))
+b2, _ = blanks((9, 3, 2, 6, 11))
+b3, _ = blanks((9, 3, 12, 7, 11))
+b4, _ = blanks((9, 8, 12, 6, 11))
+check("second_blank: two blanks summing to five take a third; 3 + 7 is enough; a period without a blank is left alone",
+      b2 == ["2021Q2", "2021Q3", "2021Q4"] and b3 == ["2021Q2", "2021Q4"] and b4 == [], f"{b2} {b3} {b4}")
+# the exported pair itself
+check("exported tables: December 2022 is a cell of its own, and no period holds exactly one blank in any count",
+      {"2022Q4 (Oct-Nov)", "2022Q4 (Dec)"} <= set(LQ["quarter"]) and "2022Q4" not in set(LQ["quarter"])
+      and set(LQ["quarter"]) == set(INP)
+      and all(int(g[c].isna().sum()) != 1
+              for _, g in LQ.assign(run=LQ["quarter"].map(INP)).groupby(["run", "group", "age_group"]) for c in s126.VALS))
+check("exported tables: the helper columns of the floors are not exported",
+      not any(c.startswith(("mx_", "ne_")) or c in ("unpaid", "other") for c in list(LQ.columns) + list(LP.columns)))
 
 print("\n--- late-reported pay in the preliminary months: C1 moves, C2 does not ---")
 LATE = float(np.log(0.90))
@@ -472,5 +499,41 @@ sys.stdout = _stdout
 s126.PARTS = old_parts
 check("a rerun that reads every year from the cache still says NOT FOUND",
       rc == 0 and PULLS == [] and "NOT FOUND" in (s126.OUT / "126_summary.txt").read_text())
+
+print("\n--- a pension count missing in one year only: no partial sum ---")
+half = WIN[WIN["year_month"] < "2023-01"].copy()
+half["n_nopay_pension"] = half["n_nopay_pension"].astype(float)
+half.loc[half["year_month"] < "2022-01", "n_nopay_pension"] = np.nan
+for k in ("year_month", "age_group", "gender"):
+    half[k] = half[k].astype("category")
+s126.levels(half, pd.DataFrame({"employer_id": EMPS, "high": [int(e in HIGH) for e in EMPS]}))
+lp2 = pd.read_csv(s126.OUT / "levels_pay_period.csv").set_index(["period", "group", "age_group"])
+check("the reference period (2021 without the column, early 2022 with it) has no pension count; tightening (2022) has one",
+      pd.isna(lp2.loc[("reference", "top", "50-69"), "n_nopay_pension"])
+      and lp2.loc[("tightening", "top", "50-69"), "n_nopay_pension"] > 0
+      and lp2.loc[("reference", "top", "50-69"), "n_pay"] > 0)
+
+print("\n--- a pull that counts the sexes differently is not cached ---")
+clear_pay_caches()
+
+
+def swapped(year, conn, cols):
+    d = fake_pull(year, conn, cols)
+    if year == 2022:                       # same totals by month and band, sexes exchanged
+        d["gender"] = d["gender"].map({"1": "2", "2": "1", "0": "0"})
+    return d
+
+
+s126.probe_columns = lambda conn: ALL_COLS
+s126.pull_year = swapped
+try:
+    s126.load_pay("2021-01")
+    stopped = False
+except s126.GateFailed as ex:
+    stopped = "L_counts_sex_2022" in str(ex)
+s126.pull_year = fake_pull
+check("stopped at 2022 by the sex counts; 2021 is cached, 2022 is not",
+      stopped and (mc.CACHE_DIR / "P_counts_pay_sex_2021.parquet").exists()
+      and not (mc.CACHE_DIR / "P_counts_pay_sex_2022.parquet").exists())
 
 check.done()
