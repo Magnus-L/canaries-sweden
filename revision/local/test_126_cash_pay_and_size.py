@@ -95,6 +95,11 @@ pens = np.where(o50, np.round(0.02 * base).astype(int), 0)
 pens = pens + np.where(hi & o50 & from_int, fx.poisson_same_noise(PEN_EXTRA * base, 127), 0)
 W["n_nopay_pension"] = pens
 W["n_emp"] = W["n_pay"] + other_unpaid + pens
+# Employer 6 (rest, small) has young workers on record and none with cash
+# pay: under the cash-pay rule it does not hold the young band, so the paid
+# panels have one employer fewer than the paper's.
+NOPAY_EMP = 6
+W.loc[(W["employer_id"] == NOPAY_EMP) & (W["age_group"] == "22-25"), "n_pay"] = 0
 # persons without a sex in the registers: one paid person a month, ages 31-34,
 # at every tenth employer; in 47L's counts, not in 67's
 U = pd.DataFrame([(e, "31-34", "0", m, 1, 0, 1) for e in EMPS if e % 10 == 0 for m in MONTHS],
@@ -166,7 +171,10 @@ for kw, name in (({"drop_year": 2024}, "a year is missing from the pull"),
         stopped = False
     except (s126.GateFailed, RuntimeError):
         stopped = True
-    check(f"the count gate STOPS when {name}", stopped)
+    bad_year = 2024 if "drop_year" in kw else 2023
+    check(f"the run STOPS when {name}, and the wrong year is not cached (the years before it are)",
+          stopped and not (mc.CACHE_DIR / f"P_counts_pay_sex_{bad_year}.parquet").exists()
+          and (mc.CACHE_DIR / f"P_counts_pay_sex_{bad_year - 1}.parquet").exists())
 s126.pull_year = fake_pull
 clear_pay_caches()
 
@@ -180,6 +188,8 @@ check("exit 2, and only the three gate fits ran",
       f"rc {rc}; specs {sorted(set(R['spec']))}; gates {sorted(set(R['gate']))}")
 check("the summary prints the gate arithmetic, says MISS and quotes no missed row",
       "MISS" in summ and "A GATE FAILED" in summ and "RC: " not in summ and "RA: not yet" in summ)
+check("C2 does not run when the gates of its panels missed, and the summary says so",
+      summ.count("C2 pooled: not run") == 1 and summ.count("C2 by sex: not run") == 1)
 check("the count gates passed before the fits",
       summ.count("COUNT GATE pooled") == 1 and summ.count("COUNT GATE by sex") == 1
       and summ.count("largest relative deviation 0.00e+00") == 2)
@@ -202,9 +212,9 @@ check("exit 0 and no failure", rc == 0 and "FAILED: none" in summ, f"rc {rc}; {s
 check("every gated row passes; the others carry no gate",
       set(R.loc[R["spec"].isin(["P0", "S0"]), "gate"]) == {"pass"}
       and set(R.loc[~R["spec"].isin(["P0", "S0"]), "gate"]) == {"no gate"})
-check("ten fits: P0 and C1 at 22-25 and 26-30, S0 and C1 by sex, four size fits",
-      len(R.drop_duplicates(["spec", "young_band", "records", "size", "group"])[["spec"]]) == 2 + 2 + 3 + 3 + 2 + 6
-      and len(list(s126.OUT.glob("vcov_s126_*.csv"))) == 10,
+check("fourteen fits: P0 and C1 at 22-25 and 26-30, S0 and C1 by sex, four C2 fits, four size fits",
+      len(R.drop_duplicates(["spec", "young_band", "records", "size", "group"])[["spec"]]) == 2 + 2 + 3 + 3 + 2 + 6 + 2 + 6
+      and len(list(s126.OUT.glob("vcov_s126_*.csv"))) == 14,
       f"{len(list(s126.OUT.glob('vcov_s126_*.csv')))} covariance files")
 ix = R.set_index(["spec", "young_band", "records", "size", "group", "quantity"])
 
@@ -254,6 +264,26 @@ m_all, m_paid = val("S0", "22-25", "all", "all", "young men", "later_vs_referenc
 check("by sex: young men's beta_L on all records carries the pension step, on paid it does not (within 0.04)",
       abs((m_all[0] - m_paid[0]) + PEN_STEP) < 0.04, f"{m_all[0] - m_paid[0]:+.4f}")
 
+check("C1 holds one employer fewer than the paper's panel: the one whose young workers carry no cash pay",
+      int(R.loc[(R["spec"] == "C1") & (R["young_band"] == "22-25") & (R["group"] == "pooled"), "n_firms"].iloc[0]) == 239
+      and int(R.loc[(R["spec"] == "P0") & (R["young_band"] == "22-25"), "n_firms"].iloc[0]) == 240
+      and "239 employers hold the young band" in summ)
+
+print("\n--- C2: the panel that ends in December 2024 ---")
+for grp, spec0 in (("pooled", "P0"), ("women minus men", "S0")):
+    n_full = int(R.loc[(R["spec"] == spec0) & (R["young_band"] == "22-25") & (R["group"] == grp), "n_obs"].iloc[0])
+    n_2024 = int(R.loc[(R["spec"] == "C2") & (R["records"] == "all") & (R["group"] == grp), "n_obs"].iloc[0])
+    check(f"C2 {grp}, all records: 48 of the 54 months are in the fit",
+          abs(n_2024 / n_full - 48 / 54) < 0.005, f"{n_2024:,} of {n_full:,}")
+c2a, c2p = val("C2", "22-25", "all", "all", "pooled", "tau"), val("C2", "22-25", "paid", "all", "pooled", "tau")
+check("C2: with nothing planted in 2025, tau to 2024 equals tau to June 2025 within 2 SE, on both record sets",
+      abs(c2a[0] - ta_all[0]) < 2 * c2a[1] and abs(c2p[0] - ta_paid[0]) < 2 * c2p[1],
+      f"all {c2a[0]:+.4f} vs {ta_all[0]:+.4f}; paid {c2p[0]:+.4f} vs {ta_paid[0]:+.4f}")
+check("the summary prints the C2 block with all eight lines",
+      summ.count("THE SAME FITS ON THE PANEL ENDING 2024-12") == 1
+      and summ.split("C2. THE SAME FITS")[1].split("LV.")[0].count("22-25") == 8
+      and "missing" not in summ.split("C2. THE SAME FITS")[1].split("LV.")[0])
+
 print("\n--- size ---")
 SC = pd.read_csv(s126.OUT / "size_classes.csv").set_index(["size_class", "group"])
 check("the size classes are the planted ones: 30 top and 90 rest employers in each",
@@ -289,8 +319,9 @@ check("by period: 31-69 is the sum of 31-49 and 50-69, and the months of each pe
       all(abs(lp.loc[(p, g, "31-69"), "n_emp"] - lp.loc[(p, g, "31-49"), "n_emp"] - lp.loc[(p, g, "50-69"), "n_emp"]) < 1e-6
           for p in ("reference", "later") for g in ("top", "rest"))
       and lp.loc[("reference", "top", "22-25"), "months"] == 15 and lp.loc[("later", "top", "22-25"), "months"] == 18)
-check("the summary prints the level arithmetic for both comparisons",
-      "later against reference" in summ and "later against interim" in summ and "by year:" in summ)
+check("the summary prints the level arithmetic for both comparisons, and the January-to-June shares",
+      "later against reference" in summ and "later against interim" in summ and "by year" in summ
+      and "    2025H1: 22-25 " in summ and "    2021H1: 22-25 " in summ and "H2:" not in summ)
 check("nothing after June 2025 is used",
       LQ["quarter"].max() == "2025Q2" and "2025Q3" not in set(LQ["quarter"]))
 
@@ -303,6 +334,91 @@ check("no row under the floor: employers and persons",
 check("the summary carries the read rules, the four RC verdicts and no FAILED line at the top",
       "READ RULES, FIXED BEFORE THE RUN" in summ and "FAILED: run not finished" not in summ
       and summ.count("RC: ") == 4)
+
+print("\n--- disclosure of the head counts, on hand-made tables ---")
+
+
+def tab(rows, key="quarter"):
+    return pd.DataFrame(rows, columns=[key, "group", "age_group", "n_emp", "n_pay", "n_nopay_pension", "n_employers"])
+
+
+b = s126.blank_small(tab([
+    ("2021Q1", "top", "22-25", 100, 97, 2, 40),     # 2 unpaid with pension: that count goes
+    ("2021Q2", "top", "22-25", 100, 97, 0, 40),     # 3 unpaid: paid goes (100 - 97), and pension (residual 3)
+    ("2021Q3", "top", "22-25", 100, 90, 7, 40),     # residual 100 - 90 - 7 = 3: pension goes
+    ("2021Q4", "top", "22-25", 100, 90, 0, 4),      # 4 employers: the row goes
+    ("2022Q1", "top", "22-25", 3, 3, 0, 40),        # 3 persons: the row goes
+    ("2022Q2", "top", "22-25", 100, 3, 50, 40),     # 3 paid: paid goes
+    ("2022Q3", "top", "22-25", 100, 80, 10, 40),    # nothing small: all published
+    ("2022Q4", "top", "22-25", 100, 100, 0, 40),    # zeros are published
+]), "quarter").set_index("quarter")
+nan = lambda q, c: bool(pd.isna(b.loc[q, c]))                          # noqa: E731
+check("blank_small: a count of 1 to 4, and a count that subtraction would give, is blank; zeros and large counts stay",
+      nan("2021Q1", "n_nopay_pension") and not nan("2021Q1", "n_emp")
+      and nan("2021Q2", "n_pay") and nan("2021Q2", "n_nopay_pension") and not nan("2021Q2", "n_emp")
+      and nan("2021Q3", "n_nopay_pension") and not nan("2021Q3", "n_pay")
+      and all(nan("2021Q4", c) for c in s126.VALS + ["n_employers"])
+      and all(nan("2022Q1", c) for c in s126.VALS) and nan("2022Q2", "n_pay") and not nan("2022Q2", "n_nopay_pension")
+      and not any(nan("2022Q3", c) for c in s126.VALS) and not any(nan("2022Q4", c) for c in s126.VALS))
+tr = s126.blank_small(tab([("2021Q1", "top", "31-49", 100, 90, 0, 40), ("2021Q1", "top", "50-69", 100, 90, 7, 40),
+                           ("2021Q1", "top", "31-69", 200, 180, 7, 40), ("2021Q1", "rest", "31-69", 200, 180, 10, 40)]),
+                      "quarter").set_index(["group", "age_group"])
+check("blank_small: a value blanked in one of 31-49, 50-69 and 31-69 is blanked in all three, in that group only",
+      tr.loc["top", "n_nopay_pension"].isna().all() and tr.loc["top", "n_pay"].notna().all()
+      and pd.notna(tr.loc[("rest", "31-69"), "n_nopay_pension"]))
+SP = s126.spans_of([f"{y}-{m:02d}" for y in range(2021, 2026) for m in range(1, 13 if y < 2025 else 7)])
+check("spans_of: three runs, 2021Q1-2022Q1, 2022Q2-2023Q4 (December 2022 splits a quarter), 2024Q1-2025Q2",
+      [q for q in sorted(SP) if SP[q] == 0] == ["2021Q1", "2021Q2", "2021Q3", "2021Q4", "2022Q1"]
+      and SP["2022Q2"] == SP["2022Q4"] == SP["2023Q4"] == 1 and SP["2024Q1"] == SP["2025Q2"] == 2 and len(set(SP.values())) == 3)
+qs = [q for q in sorted(SP) if SP[q] == 0]
+one = s126.blank_small(tab([(q, "top", "22-25", 500, 480, v, 40) for q, v in zip(qs, (9, 3, 12, 6, 11))]), "quarter")
+two = s126.second_blank(one, SP).set_index("quarter")
+check("second_blank: one blank quarter in a run takes the smallest published quarter of the run with it",
+      int(one["n_nopay_pension"].isna().sum()) == 1 and sorted(two.index[two["n_nopay_pension"].isna()]) == ["2021Q2", "2021Q4"]
+      and two["n_emp"].notna().all() and two["n_pay"].notna().all())
+pair = s126.blank_small(tab([(q, "top", "22-25", 500, 480, v, 40) for q, v in zip(qs, (9, 3, 2, 6, 11))]), "quarter")
+check("second_blank: a run with two blanks, or with none, is left as it is",
+      s126.second_blank(pair, SP)["n_nopay_pension"].isna().sum() == 2
+      and s126.second_blank(s126.blank_small(tab([(q, "top", "22-25", 500, 480, 9, 40) for q in qs]), "quarter"), SP)
+      ["n_nopay_pension"].notna().all())
+# the exported pair itself: no blank quarter can be had from the period table
+runs = LQ.assign(run=LQ["quarter"].map(SP)).groupby(["run", "group", "age_group"])
+check("exported tables: no run of quarters holds exactly one blank in any count",
+      all(int(g[c].isna().sum()) != 1 for _, g in runs for c in s126.VALS))
+
+print("\n--- late-reported pay in the preliminary months: C1 moves, C2 does not ---")
+LATE = float(np.log(0.90))
+
+
+def late_pull(year, conn, cols):
+    """A tenth of the paid young at top employers carry no cash pay yet in
+    2025; the counted records are unchanged, so every count gate passes."""
+    d = fake_pull(year, conn, cols)
+    if year == 2025:
+        m = d["employer_id"].isin(HIGH) & (d["age_group"] == "22-25")
+        d.loc[m, "n_pay"] = np.round(d.loc[m, "n_pay"] * np.exp(LATE)).astype(int)
+    return d
+
+
+clear_pay_caches()
+old_parts = s126.PARTS
+s126.PARTS, s126.pull_year = "PC", late_pull
+rc = s126.main()
+sys.stdout = _stdout
+s126.PARTS, s126.pull_year = old_parts, fake_pull
+RL = pd.read_csv(s126.OUT / "cash_pay_and_size.csv").set_index(["spec", "records", "group", "quantity"])
+summL = (s126.OUT / "126_summary.txt").read_text()
+shift = float(np.log((12 + 6 * np.exp(LATE)) / 18))        # six of the eighteen later months
+c1L, c2L = RL.loc[("C1", "paid", "pooled", "tau"), "coef"], RL.loc[("C2", "paid", "pooled", "tau"), "coef"]
+check("C1 on paid person-months falls by the planted late reporting (within 0.01); C2 is the estimate without it",
+      rc == 0 and abs((c1L - ta_paid[0]) - shift) < 0.01 and abs(c2L - c2p[0]) < 1e-6
+      and abs(RL.loc[("P0", "all", "pooled", "tau"), "coef"] - ta_all[0]) < 1e-6,
+      f"rc {rc}; C1 {c1L:+.4f} against {ta_paid[0]:+.4f} (planted {shift:+.4f}); C2 {c2L:+.4f} against {c2p[0]:+.4f}")
+h = {ln.split(":")[0].strip(): ln for ln in summL.splitlines() if ln.startswith("    202") and "H1:" in ln}
+gap = lambda y: float(h[f"{y}H1"].split("22-25 ")[1].split("|")[2].split()[0])      # noqa: E731
+check("the January-to-June shares show it: at 22-25 the top-minus-rest gap falls in 2025H1 and not in 2024H1",
+      gap(2025) - gap(2024) < -0.05 and abs(gap(2024) - gap(2023)) < 0.01, f"{gap(2023):+.4f} {gap(2024):+.4f} {gap(2025):+.4f}")
+clear_pay_caches()
 
 print("\n--- a fit that dies costs that fit only ---")
 real = mc.run_fepois_multi
@@ -343,7 +459,18 @@ rc = s126.main()
 sys.stdout = _stdout
 s126.PARTS = old_parts
 summ3 = (s126.OUT / "126_summary.txt").read_text()
+LQ3 = pd.read_csv(s126.OUT / "levels_pay_quarterly.csv")
 check("part P alone runs to exit 0 and the summary says the pension column was NOT FOUND",
       rc == 0 and "NOT FOUND" in summ3, f"rc {rc}; {s126.FAILURES}")
+check("without the column the pension counts are missing in the cache and in the export, never zero",
+      pd.read_parquet(mc.CACHE_DIR / "P_counts_pay_sex_2023.parquet")["n_nopay_pension"].isna().all()
+      and LQ3["n_nopay_pension"].isna().all() and LQ3["n_pay"].notna().any())
+PULLS.clear()
+s126.PARTS = "P"
+rc = s126.main()
+sys.stdout = _stdout
+s126.PARTS = old_parts
+check("a rerun that reads every year from the cache still says NOT FOUND",
+      rc == 0 and PULLS == [] and "NOT FOUND" in (s126.OUT / "126_summary.txt").read_text())
 
 check.done()

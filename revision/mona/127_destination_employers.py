@@ -87,8 +87,11 @@ GATES (a miss means no analytical file for that band)
 
 PRIMARY FAMILY AND READ RULE, FIXED BEFORE THE RUN. Women minus men, after
 minus before, among those starting at rest and at outside, for lsize_h1
-and lvapw_h1, in the three bands: 12 tests. p from the larger of the two
-SEs; Holm's step-down at 5 per cent. A positive value says that, relative
+and lvapw_h1, in the three bands: 12 tests. Holm's step-down is taken over
+the tests that have a value (the summary states how many): if the accounts
+are not read or a band misses a gate the family is smaller, and the
+rejections are then read against the 12 by hand. p from the larger of the
+two SEs; Holm's step-down at 5 per cent. A positive value says that, relative
 to young men from the same origin group, young women were a year later at
 larger (more productive) employers than before September 2022. Everything
 else is exploratory. A contrast that does not reject is not evidence of no
@@ -140,7 +143,9 @@ CACHE = mc.CACHE_DIR
 RUN_ID = time.strftime("127-%Y%m%d-%H%M%S")
 
 SIZE_AGES = (22, 69)
-BIG = 100                                  # employees; the Danish cut is 100 full-time equivalents
+BIG = 100                                  # counted persons aged 22-69 in the month (a head count;
+                                           # the Danish cut is 100 full-time equivalents)
+EMP_FLOOR = 5                              # distinct employers behind a published employer property
 ACC_YEAR = 2019
 SERRANO_LIKE = "Serrano[_]Serrano[_]%"
 SERRANO_COLS = {"key": "P1207_Lopnr_ORGNR", "year": "ser_year", "vapw": "ny_foradlvpanst",
@@ -319,12 +324,19 @@ def load_accounts(conn_box: list, size19: pd.Series):
         ratio = (a["va"] / a["n_acc"]).where(a["n_acc"] > 0)
         both = own.notna() & ratio.notna() & (own > 0) & (ratio > 0)
         corr = float(np.corrcoef(np.log(own[both]), np.log(ratio[both]))[0, 1]) if both.sum() > 10 else np.nan
-        a["vapw"] = own.where(own.notna(), ratio)
+        # A correlation of logs is blind to a constant factor (SEK against
+        # thousand SEK, say). The median of the two routes' ratio is not: the
+        # fallback is used only if the two are in the same unit, and a firm
+        # without Serrano's own ratio is otherwise left without a value.
+        unit = float((own[both] / ratio[both]).median()) if both.sum() > 10 else np.nan
+        same_unit = unit == unit and 0.8 <= unit <= 1.25
+        a["vapw"] = own.where(own.notna(), ratio) if same_unit else own
         a = a[np.isfinite(a["vapw"])].copy()
         NOTES.append(f"accounts {ACC_YEAR}: {n_raw:,} rows, {fn(dup) if dup else 'no'} second rows of a firm "
                      f"dropped, {len(a):,} firms with a value added per employee "
                      f"({int(own.notna().sum()):,} from Serrano's own ratio, the rest value added over "
-                     f"employees); log correlation of the two where both exist {corr:.3f}; "
+                     f"employees{'' if same_unit else ', NOT USED: the two routes are not in the same unit'}); "
+                     f"log correlation of the two where both exist {corr:.3f}, median of their ratio {unit:.3f}; "
                      f"{100 * float((a['vapw'] <= 0).mean()):.1f} per cent not positive (no log, counted as not high)")
         a["lvapw"] = np.log(a["vapw"].where(a["vapw"] > 0))
         # Employment-weighted median: half of the workers at employers with accounts
@@ -424,6 +436,7 @@ def outcomes(t: int, st: pd.DataFrame, F: dict, epay: pd.Series, sizes: dict, ac
     for k, v in employer_props(me, sizes[s1], size19, acc, "", "_h1").items():
         d[k] = v
     d["has_main_h1"] = me.notna().astype(float)
+    d["memp_h1"] = me              # for the employer floor of the tables; never exported
     d["t"] = t
     return d.reset_index()
 
@@ -432,8 +445,23 @@ def is_binary(v: str) -> bool:
     return v in BINARY_VARS
 
 
+PERSONAL = {"emp_h1", "base_age"}      # the person's own outcome, not an employer's property
+
+
+def employers_ok(x: pd.DataFrame, v: str) -> bool:
+    """A mean of an employer property (size, value added, pay level) is
+    published only if at least five distinct employers stand behind it: the
+    person floor alone would let a cell of many persons at one employer
+    publish that employer's own figure."""
+    if v in PERSONAL:
+        return True
+    col = "employer_id" if v.startswith("base_") else "memp_h1"
+    return int(x.loc[x[v].notna(), col].nunique()) >= EMP_FLOOR
+
+
 def cells_table(band: str, D: pd.DataFrame) -> pd.DataFrame:
-    """Window means per sex x origin (116's disclosure rule; no subset counts)."""
+    """Window means per sex x origin (116's disclosure rule for persons, and
+    the employer floor above; no subset counts)."""
     rows = []
     for v in BOOT_VARS + list(BASE_VARS):
         pre, post = s116.windows(v)
@@ -442,7 +470,8 @@ def cells_table(band: str, D: pd.DataFrame) -> pd.DataFrame:
                 for g in s116.GROUPS:
                     x = D[(D.female == f) & (D.grp == g)]
                     per = [x.loc[x.t == t, v].dropna() for t in ts]
-                    ok = bool(ts) and all(s116.cell_ok(p, is_binary(v)) for p in per)
+                    ok = (bool(ts) and all(s116.cell_ok(p, is_binary(v)) for p in per)
+                          and all(employers_ok(x[x.t == t], v) for t in ts))
                     rows.append({"band": band, "var": v, "window": w, "cohorts": " ".join(map(str, ts)),
                                  "sex": s116.SEX[f], "group": s116.GRP[g],
                                  "mean": float(np.mean([p.mean() for p in per])) if ok else np.nan})
@@ -463,7 +492,8 @@ def cohort_table(band: str, D: pd.DataFrame) -> pd.DataFrame:
                 for v in BOOT_VARS + list(BASE_VARS):
                     y = x[v].dropna()
                     rows.append({"band": band, "t": t, "sex": s116.SEX[f], "group": s116.GRP[g], "var": v,
-                                 "mean": float(y.mean()) if s116.cell_ok(y, is_binary(v)) else np.nan})
+                                 "mean": float(y.mean()) if (s116.cell_ok(y, is_binary(v))
+                                                             and employers_ok(x, v)) else np.nan})
     return pd.DataFrame(rows)
 
 

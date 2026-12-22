@@ -203,14 +203,14 @@ ACC.loc[ACC.employer_id == 2, "vapw"] = np.nan                        # no ratio
 ACC = pd.concat([ACC, pd.DataFrame({"employer_id": [5], "vapw": [9999.0], "n_acc": [1.0], "va": [9999.0]})],
                 ignore_index=True)                                   # a second, smaller row of firm 5: dropped
 VAPW = pd.Series({e: (TOPVA(e) if e in TOP else (-50.0 if e in NEG else 600.0)) for e in EMPS if e not in NOACC})
-s127_fake = {"shift": 0, "fail": False}
+s127_fake = {"shift": 0, "fail": False, "va_scale": 1.0}
 
 
 def fake_serrano(year, conn):
     CALLS["serrano"] += 1
     if s127_fake["fail"]:
         raise RuntimeError("Serrano_Serrano_20230614 lacks ['ny_foradlvpanst']; similar columns there: []")
-    return ACC.assign(employer_id=ACC.employer_id + s127_fake["shift"])
+    return ACC.assign(employer_id=ACC.employer_id + s127_fake["shift"], va=ACC.va * s127_fake["va_scale"])
 
 
 s127.q_esize, s127.q_serrano = fake_esize, fake_serrano
@@ -249,6 +249,7 @@ def person_values(t, lo, hi, var):
     nxt = PAYM[(t + 1, "09")]
     me = mainjob(nxt).employer_id.reindex(pop.index)
     if var == "emp_h1":
+        # ZF: members of the September cohort: no pay record a year later is zero pay (116's rule).
         v = (nxt.groupby("person_id").pay.sum().reindex(pop.index).fillna(0) > 0).astype(float)
     elif var == "epay_h1":
         v = me.map(EPMAP)
@@ -404,7 +405,7 @@ check("outside: fewer than five employers with accounts, so the whole row is bla
 print("\n--- disclosure ---")
 files = [did, cells, coh, et]
 check("no identifier column; the run id on every file",
-      not any(c in f.columns for f in files for c in ("employer_id", "person_id")) and all("run_id" in f.columns for f in files))
+      not any(c in f.columns for f in files for c in ("employer_id", "person_id", "memp_h1")) and all("run_id" in f.columns for f in files))
 check("counts only for whole populations", set(coh.loc[coh["mean"] > 5000, "var"]) <= {"n_persons"}
       and "n_full" not in cells.columns)
 _n = 12 * 5 * 2 * 3
@@ -413,10 +414,23 @@ _T = pd.DataFrame({"t": np.repeat(list(s116.COHORTS), _n // 5), "female": np.til
 for v in s127.BOOT_VARS + list(s127.BASE_VARS):
     _T[v] = 1.0
 _T["big_h1"] = 0.0
+_T["employer_id"] = np.arange(len(_T))            # every person at an employer of their own
+_T["memp_h1"] = np.arange(len(_T))
 _T.loc[_T.groupby(["t", "female", "grp"]).cumcount() < 3, "big_h1"] = 1.0       # 3 with, 9 without, per cohort cell
 _c = s127.cells_table("22-25", _T).set_index(["var", "window", "sex", "group"])["mean"]
 check("a 0/1 cell with fewer than five persons on one side is blanked; a continuous cell of 12 is not",
       bool(_c.xs("big_h1", level="var").isna().all()) and bool(_c.xs("lsize_h1", level="var").notna().all()))
+
+# the same persons, now at three employers a year later in every cohort cell
+_T2 = _T.assign(memp_h1=_T.groupby(["t", "female", "grp"]).cumcount() % 3)
+_c2 = s127.cells_table("22-25", _T2).set_index(["var", "window", "sex", "group"])["mean"]
+_h2 = s127.cohort_table("22-25", _T2).set_index(["var", "t", "sex", "group"])["mean"]
+check("an employer property resting on fewer than five employers is blanked, in both tables; "
+      "the person's own age and the origin employer's properties (twelve employers) are not",
+      bool(_c2.xs("lsize_h1", level="var").isna().all()) and bool(_c2.xs("lvapw_h1", level="var").isna().all())
+      and bool(_h2.xs("lsize_h1", level="var").isna().all())
+      and bool(_c2.xs("base_age", level="var").notna().all())
+      and bool(_c2.xs("base_lsize", level="var").notna().all()) and bool(_h2.xs("base_lsize", level="var").notna().all()))
 
 print("\n--- lane 47's export is gone: the gate is reported as not run, the results are delivered ---")
 s127.LANE47_DID = TMP / "out" / "no_such_file.csv"
@@ -454,6 +468,19 @@ summ3 = (out / "127_summary.txt").read_text()
 check("exit 1 and the summary says so (no employer of September 2019 has accounts)",
       rc == 1 and ("the key does not match" in summ3 or "a key problem" in summ3), f"rc {rc}")
 s127_fake["shift"] = 0
+(mc.CACHE_DIR / "D_serrano_2019.parquet").unlink(missing_ok=True)
+
+print("\n--- value added in another unit than Serrano's own ratio: the fallback is not used ---")
+s127_fake["va_scale"] = 1000.0            # value added in SEK where the ratio is in thousand SEK
+rc = s127.main()
+sys.stdout = _stdout
+summ4 = (out / "127_summary.txt").read_text()
+check("exit 0; the firm without a ratio of its own gets no value (214 firms, not 215) and the summary says why",
+      rc == 0 and "NOT USED: the two routes are not in the same unit" in summ4
+      and "214 firms with a value added per employee" in summ4 and "median of their ratio 0.001" in summ4, f"rc {rc}")
+check("with the same unit the fallback is used (215 firms) and the median of the ratio is 1",
+      "215 firms with a value added per employee" in summ and "median of their ratio 1.000" in summ)
+s127_fake["va_scale"] = 1.0
 (mc.CACHE_DIR / "D_serrano_2019.parquet").unlink(missing_ok=True)
 
 check.done()

@@ -12,8 +12,8 @@
   P_counts_pay_sex_<year>.parquet the moment each year returns.
   Reads September's caches for the gates and the size classes:
   L_counts_2021-2025, L_counts_sex_2021-2025, L_counts_2019, and 82's
-  cascade and baseline for the exposure score. Up to ten Poisson fits.
-  About 6 to 8 hours; the first results after about two hours.
+  cascade and baseline for the exposure score. Up to fourteen Poisson
+  fits. About 8 to 10 hours; the first results after about two hours.
 ======================================================================
 
 WHY (the reader pass of 21 December 2026, its first point; ML 22 December)
@@ -51,8 +51,10 @@ employer. beta_L = rb + post (column (1)); tau = post - interim
 (column (2)).
 Employer size: the employer's mean number of counted persons aged 22 to 69
 over the months of 2019 in which it has one (from L_counts_2019), the year
-the exposure score is fixed in. Classes: under 100, and
-100 or more.
+the exposure score is fixed in. It is a head count of persons with a
+declaration record, not full-time equivalents and not all employees, so
+the cut at 100 is not the Danish cut at 100 full-time equivalents.
+Classes: under 100, and 100 or more.
 
 PARTS, in this order (the order is the order of importance)
   0  The pull, then TWO GATES ON THE COUNTS: this run's counted
@@ -68,6 +70,11 @@ PARTS, in this order (the order is the order of importance)
   S  By sex, ages 22-25:
        S0  the sex gate against Table 1;
        C1  the same on PAID person-months.
+  C  C2, ages 22-25: the fits of P and S again on the panel ending
+     December 2024, on all records and on paid ones. The 2025 months come
+     from the preliminary tables: their counts were validated against the
+     paper's, their pay column was not, and lane 38e's export shows a lower
+     share with cash pay in them. C2 shows what C1 owes to those months.
   A  Size, on all records (the paper's rule), ages 22-25:
        pooled under 100, pooled 100 or more; by sex under 100, by sex 100
        or more. The two classes hold different employers, so the standard
@@ -82,14 +89,17 @@ READ RULES, FIXED BEFORE THE RUN (printed at the start and in the summary)
   paid person-months is negative and distinguishable from zero at five
   percent, and DOES NOT if it is not. Read separately for beta_L and tau,
   pooled and for women minus men. The summary prints the four verdicts
-  and, beside each, the estimate on all records.
+  and, beside each, the estimate on all records. An estimate without a
+  standard error gets no verdict.
+  C2 is reported beside C1 and no verdict rests on it.
   RA. THE DECLINE IS CONCENTRATED AT SMALL EMPLOYERS if tau at employers
   under 100 is negative and distinguishable from zero at five percent,
   tau at 100 or more is not, and the two differ at five percent. Any other
   pattern is reported cell by cell and settles nothing.
   A missing row is a missing fit, never a zero.
 
-LATE-FAILURE RULE. Each year's pull is cached when it returns. Every fit
+LATE-FAILURE RULE. Each year's pull is cached when it returns, after it
+has reproduced 47L's counts of that year (a wrong pull is not kept). Every fit
 is guarded, the export is rewritten the moment a row exists, and the
 summary after every fit. A gate miss stops its own part only (the count
 gates stop everything).
@@ -97,8 +107,11 @@ gates stop everything).
 DISCLOSURE. Every exported row is a regression coefficient with its
 standard error and numbers of observations and employers, or a sum over
 employers with the number of employers beside it. Rows resting on fewer
-than five employers are blanked with every statistic. No identifier
-leaves the script.
+than five employers are blanked with every statistic. In the head-count
+tables a count of one to four persons is blanked, and so is any count that
+published ones would give by subtraction: within a row, across the three
+older age groups, and between the quarterly and the period table. No
+identifier leaves the script.
 
 EXPORT (output_126\\)
   126_summary.txt, cash_pay_and_size.csv, levels_pay_quarterly.csv,
@@ -124,7 +137,7 @@ import mona_common as mc  # noqa: E402
 
 OUT = HERE / os.environ.get("CANARIES_126_OUT", "output_126")
 OUT.mkdir(exist_ok=True)
-PARTS = os.environ.get("CANARIES_126_PARTS", "PSAB").upper()
+PARTS = os.environ.get("CANARIES_126_PARTS", "PSCAB").upper()
 for _v in ("CANARIES_82_OUT", "CANARIES_80_OUT", "CANARIES_73_OUT",
            "CANARIES_107_OUT"):
     os.environ.setdefault(_v, str(OUT))
@@ -136,10 +149,12 @@ GATE_TOL = 0.0005                # coefficient and SE against Table 1
 COUNT_TOL = 1e-4                 # relative, per period x band (x sex)
 YEARS = list(range(2021, 2026))
 SIZE_YEAR = 2019
-SIZE_CUT = 100.0                 # employees; Bonin et al. cut at 100 FTE
+SIZE_CUT = 100.0                 # counted persons aged 22-69 (a head count, not
+                                 # full-time equivalents; Bonin et al. cut at 100 FTE)
 SIZE_CLASSES = ["under 100", "100 or more"]
 POST_FROM = "2024-01"
 PANEL_END = "2025-06"
+END_DEF = "2024-12"              # the last month of the final (not preliminary) tables
 BAND_MAIN = "22-25"
 BAND_B = "26-30"
 OLDER = ["31-34", "35-40", "41-49", "50+"]
@@ -192,12 +207,20 @@ READ_RULES = [
     "  FIT GATES. P0, S0 and the 26-30 gate reproduce Table 1 within 0.0005",
     "  (coefficient and SE): beta_L 22-25 -0.0419 (0.0189), 26-30 -0.0298",
     "  (0.0123), women minus men -0.0915 (0.0166); tau 22-25 -0.0399",
-    "  (0.0102), 26-30 -0.0403 (0.0067), women minus men -0.0714 (0.0109).",
-    "  A miss stops that part.",
+    "  (0.0102), 26-30 -0.0403 (0.0067), women minus men -0.0714 (0.0109);",
+    "  the later-period coefficient 22-25 -0.0578 (0.0155), 26-30 -0.0482",
+    "  (0.0104), women minus men -0.0858 (0.0142). A miss stops that part.",
     "  RC. At 22-25 a comparison SURVIVES THE CASH-PAY RULE if its estimate",
     "  on paid person-months is negative and distinguishable from zero at",
     "  five percent, and DOES NOT if it is not; read for beta_L and tau,",
-    "  pooled and women minus men.",
+    "  pooled and women minus men. An estimate without a standard error",
+    "  gets no verdict.",
+    "  C2. The 2025 declaration tables are preliminary, and only their counts",
+    "  have been validated, not their pay column. The 22-25 fits are therefore",
+    "  run again on the panel ending December 2024, on all records and on",
+    "  paid ones. C2 is reported beside C1 and no verdict rests on it: if the",
+    "  paid estimate moves between the two panels by much more than the",
+    "  all-records estimate does, read C1 from the panel ending 2024.",
     "  RA. THE DECLINE IS CONCENTRATED AT SMALL EMPLOYERS if tau under 100 is",
     "  negative and distinguishable from zero at five percent, tau at 100 or",
     "  more is not, and the two differ at five percent. Otherwise the cells",
@@ -389,8 +412,14 @@ def load_pay(from_ym: str) -> pd.DataFrame:
                 print(f"  pulling {y}{mc.mem_line(' | ')}")
                 c = pull_year(y, conn, cols)[PAY_COLS]
                 c["gender"] = c["gender"].astype(str).str.strip()
-                for k in ("n_emp", "n_pay", "n_nopay_pension"):
+                for k in ("n_emp", "n_pay"):
                     c[k] = c[k].astype("int64")
+                # Without the pension column nothing is known about pension
+                # amounts: the count is stored as missing, never as zero, so
+                # that a later run reading this cache cannot take it for data.
+                c["n_nopay_pension"] = (c["n_nopay_pension"].astype("float64")
+                                        if PENSION_COL in cols else np.nan)
+                check_year(c, y)        # before caching: a wrong pull is never kept
                 mc.write_cache(c, cf)
                 NOTES.append(f"pulled and cached P_counts_pay_sex_{y}: {len(c):,} cells, "
                              f"{(time.time() - t) / 60:.1f} min")
@@ -416,7 +445,35 @@ def load_pay(from_ym: str) -> pd.DataFrame:
     if bad:
         raise RuntimeError(f"{bad} cells have more paid than counted persons; "
                            "the pull is not what it says")
+    # Said on every run, also one that read every year from the cache.
+    no_pen = sorted({str(v)[:4] for v in d.loc[d["n_nopay_pension"].isna(), "year_month"].unique()})
+    NOTES.append("unpaid persons with a pension amount: counted in every year of the pull"
+                 if not no_pen else
+                 f"pension column {PENSION_COL} NOT FOUND when {', '.join(no_pen)} was pulled: the "
+                 "counts of unpaid persons with a pension amount are missing there (not zero)")
     return d
+
+
+def check_year(c: pd.DataFrame, year: int) -> None:
+    """One pulled year against 47L's cache of the same year, by age band,
+    before the pull is cached. The count gates below judge the whole panel;
+    this check keeps a short or wrong pull from being stored and read again
+    by a resubmission. Without 47L's cache it is skipped: the count gates
+    then stop the run and say which file is missing."""
+    ref = mc.read_cache(CACHE / f"L_counts_{year}.parquet", require=COUNT_COLS)
+    if ref is None:
+        return
+    end = PANEL_END if year == YEARS[-1] else f"{year}-12"
+    cc = c[c["year_month"].astype(str) <= end]
+    rr = ref[ref["year_month"].astype(str) <= end]
+    a = cc.groupby(cc["age_group"].astype(str))["n_emp"].sum()
+    b = rr.groupby(rr["age_group"].astype(str))["n_emp"].sum()
+    # ZF: a reconciliation of two totals, not an outcome: a band absent from one side is zero there.
+    both = pd.concat([b.rename("cache"), a.rename("pull")], axis=1).fillna(0)
+    rel = ((both["pull"] - both["cache"]).abs() / both["cache"].clip(lower=1)).max()
+    if not len(both) or rel > COUNT_TOL:
+        raise GateFailed(f"the pull of {year} does not reproduce L_counts_{year} by age band "
+                         f"(largest relative deviation {rel:.2e}); it was not cached")
 
 
 def count_gates(pay: pd.DataFrame) -> None:
@@ -469,26 +526,27 @@ def count_gates(pay: pd.DataFrame) -> None:
                  "not in the sex counts, as in the paper")
 
 
-def pooled_counts(pay: pd.DataFrame, value: str) -> pd.DataFrame:
+def pooled_counts(pay: pd.DataFrame, value: str, end: str = PANEL_END) -> pd.DataFrame:
     """Employer x month x band counts in the schema 61's skeleton reads.
     Cells whose value is zero are dropped first: an employer 'holds' a band
-    under the cash-pay rule only if it has a paid person-month in it."""
+    under the cash-pay rule only if it has a paid person-month in it.
+    `end` is the last month kept (the panel of part C stops in 2024)."""
     d = (pay.groupby(["employer_id", "year_month", "age_group"], observed=True)[value]
          .sum().reset_index().rename(columns={value: "n_emp"}))
     d = d[d["n_emp"] > 0].copy()
     for k in ("year_month", "age_group"):          # the skeleton builders compare text
         d[k] = d[k].astype(str)
-    return d
+    return d[d["year_month"] <= end].copy() if end < PANEL_END else d
 
 
-def sex_counts(pay: pd.DataFrame, value: str) -> pd.DataFrame:
+def sex_counts(pay: pd.DataFrame, value: str, end: str = PANEL_END) -> pd.DataFrame:
     d = pay[pay["gender"].isin(["1", "2"])]
     d = (d.groupby(["employer_id", "year_month", "age_group", "gender"], observed=True)[value]
          .sum().reset_index().rename(columns={value: "n_emp"}))
     d = d[d["n_emp"] > 0].copy()
     for k in ("year_month", "age_group", "gender"):
         d[k] = d[k].astype(str)
-    return d
+    return d[d["year_month"] <= end].copy() if end < PANEL_END else d
 
 
 # ----------------------------------------------------------------------
@@ -668,9 +726,91 @@ def restrict(b: pd.DataFrame, emp: set) -> pd.DataFrame:
 # LV: head counts with and without the cash-pay rule
 # ----------------------------------------------------------------------
 
+VALS = ["n_emp", "n_pay", "n_nopay_pension"]
 AGE_GROUPS = {"22-25": ["22-25"], "26-30": ["26-30"],
               "31-49": ["31-34", "35-40", "41-49"], "50-69": ["50+"],
               "31-69": OLDER}
+
+
+def blank_small(t: pd.DataFrame, key: str) -> pd.DataFrame:
+    """The disclosure rule of the head-count tables, on one table whose rows
+    are key x group x age group. Blanked: a row on fewer than FLOOR
+    employers; any count of 1 to 4 persons; and any count that two or three
+    published ones would give by subtraction when that difference is 1 to 4
+    (counted minus paid, and counted minus paid minus unpaid-with-pension).
+    A zero is published: it says that nobody is in the cell."""
+    t = t.copy()
+    for c in VALS:
+        t[c] = t[c].astype(float)
+
+    def few(s: pd.Series) -> pd.Series:
+        return s.between(1, FLOOR - 1)
+
+    unpaid = t["n_emp"] - t["n_pay"]
+    other = unpaid - t["n_nopay_pension"]          # unpaid without a pension amount
+    thin = ~(t["n_employers"] >= FLOOR)
+    hide_pay = few(t["n_pay"]) | few(unpaid)
+    hide_pen = few(t["n_nopay_pension"]) | few(other)
+    hide_row = thin | few(t["n_emp"])
+    t.loc[hide_pay, "n_pay"] = np.nan
+    t.loc[hide_pen, "n_nopay_pension"] = np.nan
+    t.loc[hide_row, VALS] = np.nan
+    t.loc[thin, "n_employers"] = np.nan
+    return same_in_trio(t, key)
+
+
+def same_in_trio(t: pd.DataFrame, key: str) -> pd.DataFrame:
+    """31-69 is the sum of 31-49 and 50-69: a value blanked in one of the
+    three is blanked in all three, so that it cannot be had by subtraction."""
+    trio = t["age_group"].isin(["31-49", "50-69", "31-69"])
+    for c in VALS + ["n_employers"]:
+        holes = t[trio & t[c].isna()][[key, "group"]].drop_duplicates()
+        if len(holes):
+            m = t[[key, "group"]].merge(holes.assign(_h=1), on=[key, "group"], how="left")["_h"].notna().to_numpy()
+            t.loc[trio & m, c] = np.nan
+    return t
+
+
+def spans_of(months: list) -> dict:
+    """quarter -> the run of quarters it belongs to, where a run is the
+    smallest stretch of whole quarters that is also a stretch of whole
+    periods. With the paper's dates there are three: 2021Q1-2022Q1 (the
+    reference period), 2022Q2-2023Q4 (tightening and interim together, since
+    December 2022 splits a quarter) and 2024Q1-2025Q2 (the later period).
+    The period table publishes the total of every run, so a single blank
+    quarter inside a run could be had from it by subtraction."""
+    pq: dict = {}
+    for ym in months:
+        pq.setdefault(f"{ym[:4]}Q{(int(ym[5:7]) - 1) // 3 + 1}", set()).add(period_of(ym))
+    out, run, seen = {}, 0, set()
+    for q in sorted(pq):
+        if seen and not (pq[q] & seen):
+            run, seen = run + 1, set()
+        seen |= pq[q]
+        out[q] = run
+    return out
+
+
+def second_blank(tq: pd.DataFrame, span_of: dict) -> pd.DataFrame:
+    """Complementary blanking of the quarterly table. Where exactly one
+    quarter of a run is blank for a count, the smallest published quarter of
+    the same run is blanked too: the period total minus the other quarters
+    then gives the sum of two quarters and neither of them. Repeated with
+    the three-age-group rule until nothing changes."""
+    t = tq.copy()
+    t["_run"] = t["quarter"].map(span_of)
+    keys = ["_run", "group", "age_group"]
+    for _ in range(50):
+        before = int(t[VALS].isna().sum().sum())
+        for c in VALS:
+            lone = t.groupby(keys)[c].transform(lambda s: s.isna().sum()) == 1
+            cand = t[lone & t[c].notna()]
+            if len(cand):
+                t.loc[cand.groupby(keys)[c].idxmin(), c] = np.nan
+        t = same_in_trio(t, "quarter")
+        if int(t[VALS].isna().sum().sum()) == before:
+            break
+    return t.drop(columns="_run")
 
 
 def levels(pay: pd.DataFrame, employers: pd.DataFrame) -> None:
@@ -679,54 +819,46 @@ def levels(pay: pd.DataFrame, employers: pd.DataFrame) -> None:
     paid, and unpaid with a pension amount. `employers` holds employer_id
     and high (1 = top quartile). Sums over employers; the number of
     employers with a counted person-month is beside every row."""
-    # Collapsed over sex first: the levels are not split by sex.
-    d = (pay.groupby(["employer_id", "year_month", "age_group"], observed=True)
-         [["n_emp", "n_pay", "n_nopay_pension"]].sum().reset_index())
+    # Collapsed over sex first: the levels are not split by sex. min_count=1:
+    # a pension count that is missing (column absent at the pull) stays
+    # missing in every sum and is never read as zero.
+    d = (pay.groupby(["employer_id", "year_month", "age_group"], observed=True)[VALS]
+         .sum(min_count=1).reset_index())
     d = d.merge(employers, on="employer_id", how="inner")
     d["year_month"] = d["year_month"].astype(str)
     d["age_group"] = d["age_group"].astype(str)
     d["group"] = np.where(d["high"] == 1, "top", "rest")
     d["quarter"] = relabel(d["year_month"], lambda ym: f"{ym[:4]}Q{(int(ym[5:7]) - 1) // 3 + 1}")
     d["period"] = relabel(d["year_month"], period_of)
+    # January to June of each year: the 2025 tables hold these months only,
+    # so the share with cash pay is compared like for like across years.
+    d["half"] = relabel(d["year_month"], lambda ym: f"{ym[:4]}H{1 if ym[5:7] <= '06' else 2}")
     d["year"] = relabel(d["year_month"], lambda ym: ym[:4])
     months_in = d.groupby("period")["year_month"].nunique()
-    vals = ["n_emp", "n_pay", "n_nopay_pension"]
 
     def table(key: str) -> pd.DataFrame:
         frames = []
         for ag, bands in AGE_GROUPS.items():
             x = d[d["age_group"].isin(bands)]
-            t = x.groupby([key, "group"], observed=True)[vals].sum()
+            t = x.groupby([key, "group"], observed=True)[VALS].sum(min_count=1)
             t["n_employers"] = x[x["n_emp"] > 0].groupby([key, "group"], observed=True)["employer_id"].nunique()
             t = t.reset_index()
             t.insert(2, "age_group", ag)
             frames.append(t)
-        t = pd.concat(frames, ignore_index=True)
-        for c in vals:
-            t[c] = t[c].astype(float)
-        small = ~(t["n_employers"] >= FLOOR)
-        if small.any():
-            t.loc[small, vals + ["n_employers"]] = np.nan
-        # Persons, not only employers: a count of 1 to 4 persons is blanked,
-        # and so is the paid count when counted minus paid is 1 to 4 (the
-        # difference of two published sums would reveal it).
-        t.loc[t["n_nopay_pension"].between(1, FLOOR - 1), "n_nopay_pension"] = np.nan
-        t.loc[(t["n_emp"] - t["n_pay"]).between(1, FLOOR - 1), "n_pay"] = np.nan
-        t.loc[t["n_emp"].between(1, FLOOR - 1), ["n_emp", "n_pay", "n_nopay_pension"]] = np.nan
-        # 31-69 is the sum of 31-49 and 50-69: a value blanked in one of the
-        # three is blanked in all three, so that it cannot be had by subtraction.
-        trio = t["age_group"].isin(["31-49", "50-69", "31-69"])
-        for c in vals + ["n_employers"]:
-            holes = t[trio & t[c].isna()][[key, "group"]].drop_duplicates()
-            if len(holes):
-                m = t[[key, "group"]].merge(holes.assign(_h=1), on=[key, "group"], how="left")["_h"].notna().to_numpy()
-                t.loc[trio & m, c] = np.nan
+        return blank_small(pd.concat(frames, ignore_index=True), key)
+
+    def with_share(t: pd.DataFrame) -> pd.DataFrame:
         t["share_paid"] = t["n_pay"] / t["n_emp"]
         return t
 
-    tq = table("quarter")
-    tq.to_csv(OUT / "levels_pay_quarterly.csv", index=False)
-    tp = table("period")
+    tq0 = table("quarter")
+    tq = second_blank(tq0, spans_of(sorted(d["year_month"].unique())))
+    extra = int(tq[VALS].isna().sum().sum() - tq0[VALS].isna().sum().sum())
+    NOTES.append(f"quarterly head counts: {int(tq0[VALS].isna().sum().sum())} values blank under the "
+                 f"employer and person floors, {extra} more so that none can be had by subtraction "
+                 "from the period table")
+    with_share(tq).to_csv(OUT / "levels_pay_quarterly.csv", index=False)
+    tp = with_share(table("period"))
     tp["months"] = tp["period"].map(months_in)
     tp.to_csv(OUT / "levels_pay_period.csv", index=False)
 
@@ -755,15 +887,22 @@ def levels(pay: pd.DataFrame, employers: pd.DataFrame) -> None:
                 t_, r_ = dlog(col, "top", ag, a, b), dlog(col, "rest", ag, a, b)
                 cells.append(f"{cl} {t_:+.2f} | {r_:+.2f} | {t_ - r_:+.2f}")
             LEVEL_LINES.append(f"    {ag:<6} " + "   ".join(cells))
-    LEVEL_LINES.append("  share of counted person-months with cash pay, ages 50-69 (top | rest), by year:")
-    yr = d[d["age_group"] == "50+"]
-    ys = yr.groupby(["year", "group"])[["n_emp", "n_pay"]].sum()
-    for y in sorted(yr["year"].unique()):
-        try:
-            LEVEL_LINES.append(f"    {y}: {ys.loc[(y, 'top'), 'n_pay'] / ys.loc[(y, 'top'), 'n_emp']:.4f} | "
-                               f"{ys.loc[(y, 'rest'), 'n_pay'] / ys.loc[(y, 'rest'), 'n_emp']:.4f}")
-        except KeyError:
-            LEVEL_LINES.append(f"    {y}: n/a")
+
+    # Shares from tables that went through the same floors as the exports.
+    def share_lines(tab: pd.DataFrame, key: str, keep, ages: tuple) -> None:
+        sx = tab.set_index([key, "group", "age_group"])["share_paid"]
+        for k in sorted(v for v in tab[key].unique() if keep(v)):
+            cells = []
+            for ag in ages:
+                top, rest = sx.get((k, "top", ag), np.nan), sx.get((k, "rest", ag), np.nan)
+                cells.append(f"{ag} {top:.4f} | {rest:.4f} | {top - rest:+.4f}")
+            LEVEL_LINES.append(f"    {k}: " + "   ".join(cells))
+
+    LEVEL_LINES.append("  share of counted person-months with cash pay, by year (top | rest | top minus rest):")
+    share_lines(with_share(table("year")), "year", lambda v: True, ("50-69",))
+    LEVEL_LINES.append("  the same share in January to June of each year (2025 is preliminary; a fall in")
+    LEVEL_LINES.append("  2025H1 against 2024H1 that differs by group is not season: then read C2):")
+    share_lines(with_share(table("half")), "half", lambda v: v.endswith("H1"), ("22-25", "31-69"))
 
 
 # ----------------------------------------------------------------------
@@ -799,18 +938,21 @@ def size_classes(employers: pd.DataFrame, l47) -> pd.DataFrame:
     e["size_class"] = np.where(e["size_2019"].isna(), "no 2019 count",
                                np.where(e["size_2019"] < SIZE_CUT, SIZE_CLASSES[0],
                                         SIZE_CLASSES[1]))
-    t = (e.groupby(["size_class", "high"]).agg(n_employers=("employer_id", "size"),
-                                               employees_2019=("size_2019", "sum"))
+    # min_count=1: a class whose employers have no 2019 count has no total,
+    # not a total of zero.
+    t = (e.groupby(["size_class", "high"])
+         .agg(n_employers=("employer_id", "size"),
+              persons_2019=("size_2019", lambda s: s.sum(min_count=1)))
          .reset_index())
     t["group"] = np.where(t["high"] == 1, "top", "rest")
     t = t.drop(columns="high")
     small = t["n_employers"] < FLOOR
     if small.any():
-        t.loc[small, ["n_employers", "employees_2019"]] = np.nan
+        t.loc[small, ["n_employers", "persons_2019"]] = np.nan
     t.to_csv(OUT / "size_classes.csv", index=False)
     for _, r in t.iterrows():
         NOTES.append(f"size class {r['size_class']}, {r['group']}: "
-                     f"{r['n_employers']:,.0f} employers, {r['employees_2019']:,.0f} employees in 2019"
+                     f"{r['n_employers']:,.0f} employers, {r['persons_2019']:,.0f} counted persons aged 22-69 in 2019"
                      if r["n_employers"] == r["n_employers"] else
                      f"size class {r['size_class']}, {r['group']}: under the floor")
     return e[["employer_id", "size_class"]]
@@ -832,6 +974,7 @@ def part_p(pay, expo, s61, s78, j47, l47) -> None:
     gate(f"P0 {BAND_MAIN}", {k: d.get(("pooled", k), (np.nan, np.nan)) for k in GATE_P[BAND_MAIN]},
          GATE_P[BAND_MAIN], "P0", BAND_MAIN)
     STATE["employers"] = emp
+    STATE["p_gate"] = True
     write_summary()
 
     print("\n  LV: head counts on the paper's employers, all records and paid")
@@ -884,6 +1027,7 @@ def part_s(pay, expo, s67, s78, j47) -> None:
     gate("S0 female differential",
          {k: d.get(("women minus men", k), (np.nan, np.nan)) for k in GATE_S}, GATE_S,
          "S0", BAND_MAIN)
+    STATE["s_gate"] = True
     write_summary()
     cl = STATE.get("classes")
     if "A" in PARTS and cl is not None:
@@ -912,6 +1056,41 @@ def part_s(pay, expo, s67, s78, j47) -> None:
         g_, v_ = fit(bp, "s_paid_22_25", tp, j47.FES)
         record(g_, v_, "C1", BAND_MAIN, "paid", "all", n_, True, False)
     guarded("C1 by sex", _c1)
+
+
+def part_c(pay, expo, s61, s67, s78, j47) -> None:
+    """C2: the 22-25 fits on the panel ending December 2024, on all records
+    and on paid ones, pooled and by sex. The 2025 months come from the
+    preliminary tables; their counts were validated against the paper's
+    (47L's gates), their pay column was not. If cash pay is reported late in
+    the preliminary months, the paid counts of 2025 are too low, and they
+    sit in the later period of every C1 fit. C2 shows what C1 owes to them.
+    Each fit is guarded: one that fails costs its own rows. A pair runs
+    only if the gate of its panel passed in this run: without the gate,
+    nothing built the same way is quotable."""
+    for key, what in (("p_gate", "pooled"), ("s_gate", "by sex")):
+        if not STATE.get(key):
+            NOTES.append(f"C2 {what}: not run (the gate of that panel did not pass in this run)")
+    for value, records in (("n_emp", "all"), ("n_pay", "paid")):
+        if not STATE.get("p_gate"):
+            break
+        def _pooled(value=value, records=records):
+            b, terms = pooled_panel(pooled_counts(pay, value, END_DEF), BAND_MAIN, expo, s61, s78, j47)
+            n = int(b["employer_id"].nunique())
+            g, v = fit(b, f"p_{records}_to2024", terms, j47.FES)
+            record(g, v, "C2", BAND_MAIN, records, "all", n, False, False)
+        print(f"\n  C2 at {BAND_MAIN}, {records} records, panel to {END_DEF}")
+        guarded(f"C2 pooled {records}", _pooled)
+    for value, records in (("n_emp", "all"), ("n_pay", "paid")):
+        if not STATE.get("s_gate"):
+            break
+        def _sex(value=value, records=records):
+            b, terms = sex_panel(sex_counts(pay, value, END_DEF), expo, s67, s78, j47)
+            n = int(b["employer_id"].nunique())
+            g, v = fit(b, f"s_{records}_to2024", terms, j47.FES)
+            record(g, v, "C2", BAND_MAIN, records, "all", n, True, False)
+        print(f"\n  C2 by sex at {BAND_MAIN}, {records} records, panel to {END_DEF}")
+        guarded(f"C2 by sex {records}", _sex)
 
 
 def part_a() -> None:
@@ -963,6 +1142,15 @@ def sig_neg(c, s) -> bool:
     return c == c and s == s and s > 0 and c / s < -SIG5
 
 
+def rc_verdict(c, s) -> str:
+    """The RC line of one paid estimate. No standard error, no verdict."""
+    if s != s:
+        return "no verdict (the estimate has no standard error)"
+    return ("SURVIVES the cash-pay rule" if sig_neg(c, s) else
+            "DOES NOT SURVIVE the cash-pay rule (not negative and distinguishable "
+            "from zero at five percent)")
+
+
 def get(spec, band, records, size, group, q) -> tuple:
     for r in floored(ROWS).to_dict("records"):
         if (r["spec"], r["young_band"], r["records"], r["size"], r["group"],
@@ -993,21 +1181,23 @@ def write_summary() -> None:
             a, p = get(spec0, band, "all", "all", "pooled", q), get("C1", band, "paid", "all", "pooled", q)
             L.append(f"  {band} pooled  {ql:<46} {fmt(*a):<30} | {fmt(*p)}")
             if band == BAND_MAIN and p[0] == p[0]:
-                L.append(f"      RC: {ql.split(' (')[0]} pooled "
-                         + ("SURVIVES the cash-pay rule" if sig_neg(*p)
-                            else "DOES NOT SURVIVE the cash-pay rule (not negative and "
-                                 "distinguishable from zero at five percent)"))
+                L.append(f"      RC: {ql.split(' (')[0]} pooled " + rc_verdict(*p))
     for grp in ("young women", "young men", "women minus men"):
         for q, ql in QS:
             a, p = get("S0", BAND_MAIN, "all", "all", grp, q), get("C1", BAND_MAIN, "paid", "all", grp, q)
             L.append(f"  {BAND_MAIN} {grp:<16} {ql:<38} {fmt(*a):<30} | {fmt(*p)}")
             if grp == "women minus men" and p[0] == p[0]:
-                L.append(f"      RC: {ql.split(' (')[0]} women minus men "
-                         + ("SURVIVES the cash-pay rule" if sig_neg(*p)
-                            else "DOES NOT SURVIVE the cash-pay rule"))
+                L.append(f"      RC: {ql.split(' (')[0]} women minus men " + rc_verdict(*p))
+    L += ["", f"C2. THE SAME FITS ON THE PANEL ENDING {END_DEF} (no preliminary month): "
+              "all records | paid person-months"]
+    for grp in ("pooled", "young women", "young men", "women minus men"):
+        for q, ql in QS:
+            a, p = get("C2", BAND_MAIN, "all", "all", grp, q), get("C2", BAND_MAIN, "paid", "all", grp, q)
+            L.append(f"  {BAND_MAIN} {grp:<16} {ql:<46} {fmt(*a):<30} | {fmt(*p)}")
     L += ["", "LV. HEAD COUNTS ON THE PAPER'S EMPLOYERS (22-25 panel):"] + (LEVEL_LINES or ["  not yet"]) + [""]
 
-    L += [f"A. EMPLOYER SIZE IN {SIZE_YEAR} (all records): under {SIZE_CUT:.0f} | {SIZE_CUT:.0f} or more | difference (SE)"]
+    L += [f"A. EMPLOYER SIZE IN {SIZE_YEAR} (mean monthly head count of counted persons aged 22-69,",
+          f"   not full-time equivalents; all records): under {SIZE_CUT:.0f} | {SIZE_CUT:.0f} or more | difference (SE)"]
     verdict_done = False
     for grp in ("pooled", "young women", "young men", "women minus men"):
         for q, ql in QS:
@@ -1039,6 +1229,11 @@ def main() -> int:
         x.clear()
     STATE.clear()
     mc.Tee(OUT / "126_log.txt")
+    # No table of an earlier run may sit beside a new summary: a part that
+    # stops at its gate would otherwise leave the old one in place.
+    for stale in ("cash_pay_and_size.csv", "levels_pay_quarterly.csv",
+                  "levels_pay_period.csv", "size_classes.csv"):
+        (OUT / stale).unlink(missing_ok=True)
     T0 = time.time()
     print("=" * 70)
     print(f"126: CASH PAY AND EMPLOYER SIZE, parts {PARTS} -> {OUT.name}")
@@ -1069,6 +1264,7 @@ def main() -> int:
 
         for part, fn in (("P", lambda: part_p(pay, expo, s61, s78, j47, l47)),
                          ("S", lambda: part_s(pay, expo, s67, s78, j47)),
+                         ("C", lambda: part_c(pay, expo, s61, s67, s78, j47)),
                          ("A", part_a),
                          ("B", lambda: part_b(pay, expo, s61, s78, j47))):
             if part not in PARTS:
