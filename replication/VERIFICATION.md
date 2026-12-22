@@ -636,3 +636,31 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
   enters the appendix: the full roast, and the lab checks that numbers match the export and the caption
   claims no more than the design supports.
 
+## 2026-12-22 — figure roast (real export of lane 62): the destinations figures
+
+- **Scope.** `fig_destinations_draft` and `fig_destination_paths_all_bands_draft`, drawn by
+  `revision/local/l72_figures_lanes61_62.py` from the filed export of lane 62 (run 127-20261222-201319).
+  Not in the manuscript; shown to ML as a PDF first.
+- **Method.** `/roast-my-chart` by a single clean-context reviewer (general-purpose agent) who was given the
+  images, the script, the export and the lab reading (`handbook/templates/figures.md`), and no reading of the
+  result. 56 of the 61 cards checked (the five map cards do not apply), then the five lab checks.
+- **Flagged and fixed in the script.** Annotation is crucial (the axis is now the cohort, the cohorts after are
+  shaded, panel A is headed "after minus before"); Show the sample size (persons per cohort in the legend, a
+  bar for the mean of the cohorts after, which ties each path to its test); significance marks at the whisker
+  ends (the appendix's dagger for the Holm rejection); Minimize the use of legends (legend moved under the
+  heading of panel A, labels in the appendix's terms); Font size matters (all figures of the script now built
+  at the appendix's 468 pt block with 10 pt text; they had been built for 390 pt); Round your numbers (log
+  points, the appendix's unit); Prefer horizontal labels (age bands upright); markers hiding their intervals
+  (the two outcomes of panel A have their own scales); Group and align.
+- **Not fixable from this export.** No standard error cohort by cohort, so the paths carry no intervals.
+- **Lab checks.** Numbers match: pass (the reviewer rebuilt every plotted value from the export; the script
+  itself refuses to draw if a path's mean after differs from its exported test by more than 0.0005, the two
+  files agreeing only to about four decimals because the tests are built from single-precision employer
+  sums). Claim fits design: FLAGGED: the before-and-after tests alone read as a break in September 2022, and
+  the cohort paths show movement before that date; the tests are therefore drawn only beside their paths, and
+  the earlier "size and productivity" figure lost its panel of tests (the size split of Table 1 is now
+  `fig_size_draft`). Statistics named, source: pending a caption and note (the accounts source is not yet
+  named anywhere in the paper or appendix). Language: pass.
+- **Not done.** The fixes were not re-read by a second reviewer. The two lane 61 figures were re-rendered on
+  synthetic data at the new width and looked at by Claude only; they are roasted again when lane 61 is filed.
+- **Adjudicator.** Claude, first pass; ML decides whether any of it enters the appendix.
