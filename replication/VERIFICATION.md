@@ -703,3 +703,22 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
   standard errors (the classes share no employer); it equals the run's own printed difference.
 - **Adjudicator.** Claude, first pass; ML decides what enters the paper, the appendix and the response
   document.
+
+## 2026-12-22 — manuscript against code: the cash-pay passages (lane 61)
+
+- **Scope.** Three marked passages written into the paper repo on ML's go (local branch, not pushed): the
+  paper's paragraph on Table 1 (Section 3.2), the appendix paragraph on the abrupt rise in older employment in
+  2023Q1 (Section II.1) with a one-sentence pointer in Section I.3, and the answer to R1.3 in the response
+  document. Table 1 itself is unchanged.
+- **Check (V12, V14).** `revision/local/l73_lane61_quoted_numbers.py` (new, holds no numbers) prints every
+  quoted number from the filed export of lane 61, using the readers of the figure script. Claude held the
+  printout against the three passages: every coefficient, standard error, percentage and share agrees at the
+  printed precision. The run's own gates had reproduced Table 1 before anything new was estimated.
+- **Build.** Appendix, paper and response compiled outside the repo with no undefined reference; the new
+  pointers land on the appendix sections on data sources and on levels and on the table of the 2023 rise.
+- **Prose.** `prose_check.py` on the three paragraphs: no dash, no tic, no lab word; the paper sentence was
+  rearranged so that its paragraph gains no second semicolon.
+- **Not done.** No clean-context critic on the new sentences: ML approved the wording in chat before it was
+  written in. The size split, the panel ending December 2024 and lane 62 stay out of the manuscript by ML's
+  ruling (replication package only).
+- **Adjudicator.** Claude; ML approved the wording.
