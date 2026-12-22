@@ -4,6 +4,25 @@ Exhibit numbers in each entry are those of the online appendix on the entry's da
 appendix was renumbered on 28 September 2026, and `README.md` and `MAPPING.csv` give the
 current numbers.
 
+## 2026-12-23: cash pay, employer size and destination employers (scripts 126 and 127)
+
+- `3_register_mona/scripts/`: `126_cash_pay_and_size.py`, `127_destination_employers.py`,
+  `128_preflight.py`, `run_lane61.py` and `run_lane62.py` shipped as they ran on 22 December
+  2026 and registered in `SCRIPTS.csv`; two jobs added to chapter 11 of `master.py`.
+  `check_mona_scripts.py`: 97 of 97 files identical in code.
+- `4_exhibits/37_fig_cash_pay_size_destinations.py` draws five figures that the manuscript
+  does not print; `38_cash_pay_numbers.py` prints the numbers the text quotes on cash pay
+  (paper Section 3.2, online appendix Section II.1, response R1.3). Both read the export of
+  lanes 61 and 62 from `config.EXPORTS_R2`; `run_all.py` skips them when it is absent.
+- `README.md` lists the results kept in the package only; `MAPPING.csv` gains five rows.
+- `4_exhibits/run_all.py` finds the builders that need the deposited exports by what they
+  read. Builders 23 and 29, which have read them since 21 December, were not on its list, and
+  the pack stopped at 23 when the exports were absent.
+- `0_verification/build_file_inventory.py` leaves out the downloaded inputs the package's
+  `.gitignore` names; `FILES.csv` rebuilt (it dated from September).
+- Not yet shipped: scripts 120 to 125 (lanes 55 to 60), whose exports builders 31, 32 and 35
+  read. `3_register_mona/README.md` says so.
+
 ## 2026-12-21: one notation in the appendix tables
 
 No estimate, sample or export is touched; eight builders in `4_exhibits/` change the symbols and words they print.

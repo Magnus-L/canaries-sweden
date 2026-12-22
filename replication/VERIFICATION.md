@@ -722,3 +722,32 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
   written in. The size split, the panel ending December 2024 and lane 62 stay out of the manuscript by ML's
   ruling (replication package only).
 - **Adjudicator.** Claude; ML approved the wording.
+
+## 2026-12-23 — package: lanes 61 and 62 shipped (scripts 126 to 128, builders 37 and 38)
+
+- **Scope.** ML ruled on 22 December that the split by employer size, the panel ending December 2024 and
+  every result of lane 62 stay out of the manuscript and go to the replication package. This entry records
+  their place there: five register files in `3_register_mona/scripts/`, two builders in `4_exhibits/`,
+  the registers and the documentation.
+- **Shipped code equals the code that ran (V7).** The five files are byte-identical copies of the tracked
+  as-run files, whose hashes equal the staged upload's manifest. `check_mona_scripts.py`: 97 of 97 files
+  identical in code. `master.py --list --chapter 11` shows the two new jobs with the variables the runners set.
+- **Builders equal the research scripts.** `37` and `38` are `l72` and `l73` with their paths routed through
+  `config.py` and the output names without "draft". Run on the filed export: the five figures identical as
+  rendered pixels, the five tables of numbers drawn and the quoted-numbers text identical byte for byte.
+  The figures are the ones roasted and shown to ML on 22 December (entries above).
+- **The pack runs.** `run_all.py` with the exports: 39 builds, no failure. Without them: 29 builds, the ten
+  builders that read them skipped by name. Found on the way and fixed: builders 23 and 29 have read
+  second-revision exports since 21 December but were not on the runner's skip list, so the pack stopped at
+  23 when the exports were absent. The runner now finds such builders by what they read.
+- **Release screen of the change (V15).** No export file is added. The new documentation, `MAPPING.csv`
+  rows and `master.py` text were screened for typed estimates, percentages and counts: none. The shipped
+  scripts carry only the gate constants of Table 1, public in earlier scripts.
+- **Inventory.** `FILES.csv` rebuilt (it dated from September) and reconciled with the tracked files; the
+  inventory tool now leaves out the downloaded inputs that the package's `.gitignore` names.
+- **Not done.** Scripts 120 to 125 and the runners of lanes 55 to 60 are still not in `scripts/`, though
+  builders 23, 29, 31, 32 and 35 read their exports; `MAPPING.csv` and `MANIFEST.csv` still describe the
+  first-round text apart from the rows added here; the package README still gives the exhibit numbers of
+  28 September. These are items 2, 3 and 5 of the release-gate plan of 6 December. No second reviewer has
+  read this change.
+- **Adjudicator.** Claude.

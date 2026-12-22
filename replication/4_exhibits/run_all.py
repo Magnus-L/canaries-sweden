@@ -21,12 +21,14 @@ PACKAGE = HERE.parent
 # quarterly figure of the paper and once for the monthly diagnostic of the
 # online appendix.
 STEPS = [(p.name, []) for p in sorted(HERE.glob("[0-9][0-9]_*.py"))]
-# The second revision's builders (30 to 35) read the exports of chapter 11,
-# which are deposited with the package rather than kept in the repository
-# (config.EXPORTS_R2). The sensitivity analysis of 30 is in R and runs first.
+# Some builders read the exports of chapter 11 (the second revision), which
+# are deposited with the package rather than kept in the repository
+# (config.EXPORTS_R2). They are found by what they read, so a new builder
+# needs no entry here. The sensitivity analysis of 30 is in R and runs first.
 STEPS.insert([s for s, _ in STEPS].index("31_fig_round2.py"), ("30_honestdid_round2.R", []))
-ROUND2 = {"30_honestdid_round2.R", "31_fig_round2.py", "32_tab_round2.py",
-          "33_tab_arrivals.py", "34_tab_sep_mirror.py", "35_tab_round2b.py"}
+ROUND2 = {"30_honestdid_round2.R"} | {
+    p.name for p in HERE.glob("[0-9][0-9]_*.py")
+    if "EXPORTS_R2" in p.read_text(encoding="utf-8")}
 STEPS.insert([s for s, _ in STEPS].index("03_figure3_quarterly_path.py") + 1,
              ("03_figure3_quarterly_path.py", ["--monthly"]))
 
@@ -36,8 +38,9 @@ def main() -> int:
     from config import EXPORTS_R2
     have_r2 = EXPORTS_R2.is_dir()
     if not have_r2:
+        skipped = ", ".join(sorted(n[:2] for n in ROUND2))
         print(f"NOTE: the exports of the second revision are not in {EXPORTS_R2};"
-              " builders 30 to 35 are skipped. Set CANARIES_EXPORTS_R2 to the"
+              f" builders {skipped} are skipped. Set CANARIES_EXPORTS_R2 to the"
               " deposited folder to build them.")
     t_all = time.time()
     for name, args in STEPS:

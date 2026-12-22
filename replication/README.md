@@ -263,6 +263,29 @@ one passage moved out of the online appendix: the posting-context figure (`18_fi
 results fare". The package still builds those three figures. The offline appendix is not part
 of the publication, and the package holds no code for its other exhibits.
 
+## Scope: results kept in the package only
+
+Two register runs of 22 December 2026 (scripts 126 and 127, `3_register_mona/README.md`)
+produced more than the manuscript reports. The manuscript states one of their results in
+words, without an exhibit: the abrupt rise in employment at ages 50 to 69 in the first
+quarter of 2023 consists of occupational pensions recorded without cash pay, and Table 1's
+first column at ages 22 to 25 is given on person-months with cash pay (paper Section 3.2;
+online appendix Sections I.3 and II.1). `4_exhibits/38_cash_pay_numbers.py` prints every
+number those passages quote. The following results are in the package and not in the
+manuscript:
+
+| Result | Program | Output |
+|---|---|---|
+| Head counts at ages 50 to 69 by quarter, with and without cash pay, most exposed and other employers | `4_exhibits/37_fig_cash_pay_size_destinations.py` | `fig_older_step.pdf` |
+| Table 1 on person-months with cash pay and on the panel ending December 2024 (ages 22 to 25, women minus men, ages 26 to 30) | the same | `fig_cash_pay.pdf` |
+| Table 1 for employers under 100 and with 100 or more workers in 2019, and the difference between the two | the same | `fig_size.pdf` |
+| Size and value added per employee of the employer the young work for a year later, women minus men: twelve tests and the paths by cohort | the same | `fig_destinations.pdf`, `fig_destination_paths_all_bands.pdf` |
+
+Each figure comes with the table of the numbers it draws (`output/results/<figure>_numbers.csv`).
+The rules by which the results are read were fixed in the scripts before the runs, and the
+run summaries in the export folder state each rule and its verdict. Like every export of the
+second revision, these are deposited with the package at publication (`CANARIES_EXPORTS_R2`).
+
 ## Licence
 
 The code (every `.py`, `.R`, `.do` and `.sh` file) is released under the MIT licence

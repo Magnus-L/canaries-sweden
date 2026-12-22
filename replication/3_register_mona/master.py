@@ -54,7 +54,8 @@ ran through the lane runners shipped beside the scripts (run_lane37a.py to
 run_lane38c.py); the runners are kept for the record and master.py sets the
 same variables.
 Chapter 11 holds the second revision (4 to 7 December 2026, scripts 110 to
-119), which ran through run_lane41a.py to run_lane52.py in the same way. Its
+119, and 22 December 2026, scripts 126 and 127), which ran through
+run_lane41a.py to run_lane52.py, run_lane61.py and run_lane62.py in the same way. Its
 jobs read the caches of chapter 1 and of the job before them and run in
 the order listed.
 
@@ -96,7 +97,8 @@ CHAPTERS = {
     11: "Second revision: employment levels, the sexes at 22-25 and 26-30, "
         "monetary-policy sensitivity, where the young go and who arrives, the "
         "stock account, pay a year later, the graduate benchmark, the office "
-        "channel",
+        "channel; Table 1 on person-months with cash pay and by employer size, "
+        "the employers the young work for a year later",
 }
 
 # One entry per batch job. `env` holds the variables the job ran with in
@@ -545,6 +547,34 @@ JOBS = [
               "CANARIES_107_OUT": "output_119",
               "CANARIES_RWORK_TAG": "_51"},
          makes="the office-occupation channel (lane 51)"),
+    # -- 11, continued (22 December 2026). Lanes 61 and 62 ran through
+    # run_lane61.py and run_lane62.py, which first call 128_preflight.py
+    # (are the scripts, the input file and the caches of earlier chapters
+    # on the share?) and then set the variables below. 127 imports 116_pay.py.
+    dict(ch=11, script="126_cash_pay_and_size.py", minutes=157,
+         env={"CANARIES_126_OUT": "output_126",
+              "CANARIES_126_PARTS": "PSCAB",
+              "CANARIES_82_OUT": "output_126",
+              "CANARIES_80_OUT": "output_126",
+              "CANARIES_73_OUT": "output_126",
+              "CANARIES_107_OUT": "output_126",
+              "CANARIES_RWORK_TAG": "_61"},
+         makes="Table 1 on person-months with cash pay, on the panel ending "
+               "December 2024 and by employer size in 2019; head counts with "
+               "and without cash pay (lane 61)"),
+    dict(ch=11, script="127_destination_employers.py", minutes=6,
+         env={"CANARIES_127_OUT": "output_127",
+              "CANARIES_116_OUT": "output_127",
+              "CANARIES_115_OUT": "output_127",
+              "CANARIES_112_OUT": "output_127",
+              "CANARIES_110_OUT": "output_127",
+              "CANARIES_82_OUT": "output_127",
+              "CANARIES_80_OUT": "output_127",
+              "CANARIES_73_OUT": "output_127",
+              "CANARIES_107_OUT": "output_127",
+              "CANARIES_RWORK_TAG": "_62"},
+         makes="size and value added per employee of the employer the young "
+               "work for a year later, women against men (lane 62)"),
 ]
 
 # Inputs the scripts read from the project's input folder (mona_common.SHARE).

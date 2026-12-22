@@ -11,7 +11,10 @@ data/processed/, and the Platsbanken archives under data/raw/platsbanken/, which
 are downloaded by 1_data_public/ and verified there against their own digests). The
 inputs that are fetched or built by the replicator rather than shipped are also left
 out: the three Yahoo Finance daily series fetched by 1_data_public/03, and the two
-inputs of Part V (the employer cube and the business-register bulk file).
+inputs of Part V (the employer cube and the business-register bulk file), and the
+published files that 1_data_public/ downloads for the monetary-policy score
+(data/raw/zens/, data/raw/webb/ and the occupation groups built from them). The
+list is the one in the package's .gitignore.
 
 Usage:  python 0_verification/build_file_inventory.py [package_root]
 Re-run after any change to the package; the inventory is compared with the archive
@@ -25,11 +28,12 @@ import sys
 from pathlib import Path
 
 EXCLUDED_DIRS = {"__pycache__", "output", ".ipynb_checkpoints"}
-EXCLUDED_PREFIXES = ("data/processed/", "data/raw/platsbanken/")
+EXCLUDED_PREFIXES = ("data/processed/", "data/raw/platsbanken/", "data/raw/zens/", "data/raw/webb/")
 EXCLUDED_NAMES = {".DS_Store", "FILES.csv"}
 NOT_SHIPPED = {"data/raw/omxs30_daily.csv", "data/raw/omxspi_daily.csv",
                "data/raw/sp500_daily.csv", "data/raw/firm_month_v2.csv.gz",
-               "data/raw/scb_bulkfil.zip"}
+               "data/raw/scb_bulkfil.zip",
+               "data/raw/zens_crosswalk/zens_groups_occ1990dd.csv"}
 
 
 def sha256(path: Path) -> str:

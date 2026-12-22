@@ -12,7 +12,7 @@ package.
 
 | Path | What it is |
 |---|---|
-| `scripts/` | The 92 files that ran in MONA: 63 numbered Python scripts (39 to 119), `_lane.py`, the shared module `mona_common.py`, three R wrappers around `fixest`, and the 24 lane runners under which the later scripts were submitted (`run_lane37a.py` to `run_lane39d.py` for chapter 10, `run_lane40.py` for script 109, `run_lane41a.py` to `run_lane52.py` for chapter 11) |
+| `scripts/` | The 97 files that ran in MONA: 66 numbered Python scripts (39 to 119 and 126 to 128), `_lane.py`, the shared module `mona_common.py`, three R wrappers around `fixest`, and the 26 lane runners under which the later scripts were submitted (`run_lane37a.py` to `run_lane39d.py` for chapter 10, `run_lane40.py` for script 109, `run_lane41a.py` to `run_lane52.py`, `run_lane61.py` and `run_lane62.py` for chapter 11) |
 | `inputs/` | Three occupation-level score files the scripts read from the project's input folder |
 | `exports/` | Every aggregated file brought out of MONA for this revision, one folder per export, listed with its SHA-256 in `exports/EXPORT_RUNS.csv` (38 exports, 393 files) |
 | `master.py` | Runs the scripts inside MONA, chapter by chapter, with the settings each job ran with |
@@ -110,7 +110,7 @@ within a chapter can run side by side.
 | 8 Rival explanations | 89, 90, 92, 93 | Section 3; OA II.6, III.2; Table A42 |
 | 9 Comparison only | 47j, 61, 66, 70, 71, 73, 74, 75, 77, 78 (parts A to D, G) | the education route, not reported |
 | 10 Final checks on tau | 95 to 108 | Figure 2; OA Figure A6; Tables A15, A17, A26, A27, A35, A41, A43, A44; the second record of Table 1 |
-| 11 Second revision | 110, 112 to 117, 119 | Table 1 (the sexes); the online appendix of the second revision (see `MAPPING.csv`) |
+| 11 Second revision | 110, 112 to 117, 119, 126, 127 | Table 1 (the sexes); the online appendix of the second revision (see `MAPPING.csv`); results kept in this package only (126, 127; below) |
 
 `EXPORTS.csv` gives the exhibit behind every exported file, and the package-level
 `MANIFEST.csv` ties each printed number to its file; `4_exhibits/` turns the exports into
@@ -161,6 +161,41 @@ internal description of education tracks that no exhibit uses. The exports of ch
 not in `exports/`: under the authors' rule since November 2026, new register output is not
 placed in a public repository, and they are deposited with the package at publication.
 
+### Chapter 11, continued: cash pay, employer size and destination employers
+
+Two further scripts ran on 22 December 2026, in lanes 61 and 62. Script 126 re-estimates
+Table 1 of the paper three ways: on person-months with cash pay (the employer declaration
+also carries records without a cash wage, among them occupational pensions paid through the
+employer), on the panel ending December 2024 (the 2025 tables were preliminary), and
+separately for employers under 100 and with 100 or more counted persons aged 22 to 69 in
+2019. It also counts, by quarter and by period, the person-months with cash pay and those
+without cash pay that carry an occupational pension. Before it estimates anything new it
+reproduces the counts of chapter 1 (two gates) and Table 1 (nine gates). Script 127 imports
+`116_pay.py` and describes the size and the value added per employee of the employer the
+young work for a year later, women against men. It reads one table beyond those of the
+earlier chapters: company accounts from the Serrano database (accounting year 2019), as
+delivered to the project. The rules by which each result is read were written into the
+scripts before the runs: for 126 what counts as Table 1 surviving the cash-pay count and as
+a decline concentrated at small employers, for 127 twelve tests with a Holm correction.
+`128_preflight.py` is called by the two runners before a stage starts. It checks that the
+scripts, the input file and the cache files of the earlier chapters are in place, and pulls
+a missing cache file again with the query that made it.
+
+The manuscript uses one result of script 126: the abrupt rise in employment at ages 50 to
+69 in the first quarter of 2023 consists of occupational pensions recorded without cash pay,
+and the paper reports Table 1's first column at ages 22 to 25 on person-months with cash pay
+(paper Section 3.2; online appendix Sections I.3 and II.1). The panel ending December 2024,
+the split by employer size and every result of script 127 are kept in this package only:
+`4_exhibits/37_fig_cash_pay_size_destinations.py` draws them, and the two run summaries
+(`126_summary.txt`, `127_summary.txt`) in the export folder `round4_20261222-lane61-62` state
+each rule and its verdict.
+
+Scripts 120 to 125 (lanes 55 to 60, 10 to 21 December 2026), whose exports builders 31, 32
+and 35 of pack 4 read, are not yet in `scripts/`: 120 the older reference group, 121 and 123
+the Eloundou rating in the register design, 122 head counts at the employers present in
+January 2019, 124 and 125 reported AI use and the graduate benchmark on the completed rating.
+They are added when the package is brought to the final text.
+
 ## The code that ran
 
 The scripts are the copies that ran, with one kind of change: comments and docstrings
@@ -168,7 +203,7 @@ were rewritten for a reader of the paper (internal working notes removed, the ex
 each script feeds named). No statement, string, number or file name was changed.
 `0_verification/check_mona_scripts.py` proves this for every file: it removes the
 docstrings from both versions, parses each into Python's syntax tree and compares the
-trees (for R, the token streams without comments). All 92 files are identical in code.
+trees (for R, the token streams without comments). All 97 files are identical in code.
 `SCRIPTS.csv` records for each file the SHA-256 of the copy that ran, the last commit
 that changed it in the authors' repository, the SHA-256 of the copy shipped, and the
 syntax-tree fingerprint of the copy that ran, so the check also works on this folder

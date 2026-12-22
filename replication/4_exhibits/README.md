@@ -78,14 +78,32 @@ Exhibit numbers are those of the online appendix as compiled on 28 September
 | `34_tab_sep_mirror.py` | OA separations of the young, raw totals | `2026-09-29_1317_s109` | `tableA_sep_mirror.tex` | 1 s |
 | `35_tab_round2b.py` | OA margins, stock account, pay, office channel, graduate benchmark | round 2: lanes 45, 45b, 46, 47, 50, 51 | `tableA_margins.tex`, `tableA_account.tex`, `tableA_pay.tex`, `tableA_office.tex`, `tableA_graduates.tex` | 1 s |
 | `36_tab_further_checks.py` | OA summary of the five further checks at ages 22 to 25 (no new estimate: each row read from an export or from the table that reports it) | `2026-09-25_1832_s95-s96-s98`, `2026-09-25_2250_s97`, `2026-09-26_2324_s106`; the tables of `09` and `10` | `tableA_further_checks.tex` | 1 s |
+| `37_fig_cash_pay_size_destinations.py` | not in the manuscript (kept in the package): head counts at ages 50 to 69 with and without cash pay; Table 1 on person-months with cash pay and on the panel ending December 2024; Table 1 by employer size in 2019; size and value added per employee of the employer the young work for a year later | round 2: lanes 61, 62 (`round4_20261222-lane61-62`) | `fig_older_step`, `fig_cash_pay`, `fig_size`, `fig_destinations`, `fig_destination_paths_all_bands` (.pdf, .png); the numbers drawn in `output/results/<figure>_numbers.csv` | 4 s |
+| `38_cash_pay_numbers.py` | the numbers the text quotes on cash pay: paper Section 3.2, OA Section II.1, response R1.3 (read with the readers of 37) | round 2: lanes 61, 62 (`round4_20261222-lane61-62`) | `output/results/cash_pay_quoted_numbers.txt` | 1 s |
 
-Builders 30 to 35 read the exports of chapter 11 (the second revision) from `config.EXPORTS_R2`
+Builders 23, 29, 30 to 35, 37 and 38 read exports of chapter 11 (the second revision) from `config.EXPORTS_R2`
 (environment variable `CANARIES_EXPORTS_R2`). Those exports are not in the public repository;
-they are deposited with the package at publication. `run_all.py` skips 30 to 35 with a note
+they are deposited with the package at publication. `run_all.py` skips them with a note
 when the folder is absent. On 7 December 2026 every output of 30 to 35 was identical, byte for
 byte, to the file the manuscript inputs (figures compared as rendered pixels). On 16 December
 2026, after Figure 1 and Panel C of the levels table moved to the employers present in January
 2019 (lane 57, script 122), the outputs of 31 and 32 were checked again and are identical.
+
+Builder 37 draws five figures that the manuscript does not print. Three belong to script 126:
+`fig_older_step` (head counts at ages 50 to 69, growth on the same quarter a year earlier, on
+all counted person-months and on those with cash pay, and the share of the count without cash
+pay that carries an occupational pension), `fig_cash_pay` (the two columns of Table 1 under
+four ways of counting: all records or records with cash pay, panel to June 2025 or to December
+2024) and `fig_size` (the two columns for employers under 100 and with 100 or more workers in
+2019, beside Table 1 and the difference between the two classes). Two belong to script 127:
+`fig_destinations` (the twelve tests fixed before the run, and the same difference cohort by
+cohort at ages 22 to 25) and `fig_destination_paths_all_bands` (the cohort paths for the three
+age bands). Stars mark significance at 1, 5 and 10 percent; whiskers are 95 percent intervals.
+The figure builder refuses to draw an estimate whose gate against Table 1 missed in the run,
+and a cohort path whose mean differs from the exported test. On 23 December 2026 the five
+figures and the text of 38 were identical to the outputs of the research scripts they were
+copied from (`revision/local/l72_figures_lanes61_62.py`, `l73_lane61_quoted_numbers.py`):
+figures compared as rendered pixels, the numbers drawn and the quoted numbers byte for byte.
 
 Figures are written as PDF (the file the manuscript includes) and as PNG at
 300 dots per inch. The remaining exhibits (Figure 1 of the paper, the posting
