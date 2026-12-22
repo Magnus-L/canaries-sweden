@@ -664,3 +664,42 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - **Not done.** The fixes were not re-read by a second reviewer. The two lane 61 figures were re-rendered on
   synthetic data at the new width and looked at by Claude only; they are roasted again when lane 61 is filed.
 - **Adjudicator.** Claude, first pass; ML decides whether any of it enters the appendix.
+
+## 2026-12-22 — figure roast (real export of lane 61): the older-step, cash-pay and size figures
+
+- **Scope.** `fig_older_step_draft`, `fig_cash_pay_draft` and `fig_size_draft`, drawn by
+  `revision/local/l72_figures_lanes61_62.py` from the filed export of lane 61 (script 126, all gates passed).
+  Not in the manuscript; shown to ML as a PDF first.
+- **Method.** `/roast-my-chart` by a single clean-context reviewer (general-purpose agent) who was given the
+  images, the script, the export, the run's own summary with the rules fixed before the run, the manuscript
+  and the lab reading (`handbook/templates/figures.md`), and no reading of the result. 56 of the 61 cards per
+  figure (the five map cards do not apply), then the five lab checks, then three questions per figure: what a
+  reader of the figure alone would conclude, whether the data and the rules carry that, and what is missing.
+- **Flagged and fixed in the script.** Size figure, claim against design (the reviewer's most serious point):
+  two size classes side by side read as "a small-employer result", while the rule fixed before the run reads
+  the other column and is not met, and the quantity the rule tests was not drawn; each row now carries
+  Table 1's own estimate, the two classes and the difference between the classes with its interval. Error
+  bars (lab reading, P30): the appendix's stars at the whisker ends of both coefficient figures and the
+  interval named on the axis, because one verdict rested on an interval end a line width from zero. Older
+  step: the figure showed that the step is absent on cash pay but not what the added records are, and its
+  growth line fell back as if they had gone; lower panels now show the share of the head count that has no
+  cash pay and carries an occupational pension. Annotation is crucial (the turn of the year marked, the two
+  values the appendix quotes written at their points, the quantity named on the axis). Show the sample size
+  (workers per size class beside employers per class, read from the export). Keep colours consistent across
+  charts (a hollow marker now means the shorter panel only). Terms brought to the appendix's ("Table 1 of
+  the paper", "counted person-months", "workers", "the interim period"). Group what belongs together (empty
+  bands closed, a short row centred on its label, drawing order).
+- **Declined.** Direct labels in place of the legend of the older-step figure: the appendix's terms do not
+  fit a panel of this width.
+- **Left to ML.** The markers for the panel ending December 2024 are two fifths of the cash-pay figure and
+  the most visible thing they show is not about cash pay; in an appendix version they could go to a table.
+- **Lab checks.** Numbers match: pass on all three (the reviewer rebuilt every plotted value from the export
+  and compared the gated ones with Table 1 and with the appendix table on the 2023 rise). Claim fits design:
+  flagged on the size figure, fixed as above; for the other two it waits on the captions, which are drafted
+  in the PDF shown to ML. Statistics named: flagged (interval, quantity on the axis), fixed. Source,
+  language: pass.
+- **Not done.** The fixes were looked at by Claude on the redrawn figures and not re-read by a second
+  reviewer. The difference between the size classes is formed in the figure script from the two exported
+  standard errors (the classes share no employer); it equals the run's own printed difference.
+- **Adjudicator.** Claude, first pass; ML decides what enters the paper, the appendix and the response
+  document.
