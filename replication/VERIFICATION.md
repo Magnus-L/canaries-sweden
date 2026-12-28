@@ -751,3 +751,22 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
   28 September. These are items 2, 3 and 5 of the release-gate plan of 6 December. No second reviewer has
   read this change.
 - **Adjudicator.** Claude.
+
+## 2026-12-28 — package: scripts 120 to 125 shipped, exhibits mapped to the current manuscript (`f0d7750`)
+
+- **Shipped code equals the code that ran (V7).** Twelve files added, byte-identical to the tracked as-run
+  files and to the hashes of the staged upload. `check_mona_scripts.py`: 109 of 109 files identical in code,
+  also on the fingerprints alone. The runner of lane 56 is left out because that lane never ran.
+- **The pack against the manuscript.** `run_all.py` with the second-revision exports, the sensitivity analysis
+  in R included: 39 builds, no failure. Of the 36 tables of the paper and the online appendix that `MAPPING.csv`
+  ties to a program, 32 are byte-identical to the manuscript's files, marks accepted. Three (OA A2, A4, A38) have every number
+  equal, and OA A36 differs only in a section pointer in its note. All 20 estimates and counts read from the
+  built Table 1 are in the typed table. The three second-revision figures are identical as rendered pixels.
+- **Mapping.** Every script, input and output named in the exhibit rows exists. `number_exhibits.py` was tested
+  in both directions: current on the compiled text; reports stale numbers when one is changed; stops and writes
+  nothing when the manuscript has an exhibit without a row.
+- **Release screen of the change (V15).** No export file is added. The gate constants of script 120 were already
+  public in exports of September 2026. No server path, password or personal data in the added scripts.
+- **Not done.** `MANIFEST.csv` and the claim rows of `MAPPING.csv` wait for the final text. The packs of public
+  data (1, 2, 5) were not rerun; their tables were compared as last built. No second reviewer has read this change.
+- **Adjudicator.** Claude.

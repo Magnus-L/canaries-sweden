@@ -4,6 +4,18 @@ Exhibit numbers in each entry are those of the online appendix on the entry's da
 appendix was renumbered on 28 September 2026, and `README.md` and `MAPPING.csv` give the
 current numbers.
 
+## 2026-12-28: scripts 120 to 125 shipped; exhibit numbers read from the manuscript
+
+- `3_register_mona/scripts/`: `120_older_reference.py`, `121_eloundou_long.py`, `122_levels_2019_entry.py`,
+  `123_eloundou_v2.py`, `124_adoption_v2.py`, `125_graduates_v2.py`, `eloundou_v2.py` and the runners of
+  lanes 55a, 55b, 58, 59 and 60, registered in `SCRIPTS.csv`; six jobs added to chapter 11 of `master.py`.
+  Lane 56 never ran, so its runner is not shipped; its script 121 is, because 123 loads it.
+- `MAPPING.csv` covers the exhibits of the second revision: 18 rows added, the rows of Table 1, the
+  robustness, adoption and posting tables brought to their present sources.
+- `0_verification/number_exhibits.py` (new) reads exhibit numbers and sections from the compiled
+  manuscript and writes them into `MAPPING.csv` and the README's list of tables and programs.
+- Still on the first-round text: `MANIFEST.csv` and the claim rows of `MAPPING.csv`.
+
 ## 2026-12-23: cash pay, employer size and destination employers (scripts 126 and 127)
 
 - `3_register_mona/scripts/`: `126_cash_pay_and_size.py`, `127_destination_employers.py`,

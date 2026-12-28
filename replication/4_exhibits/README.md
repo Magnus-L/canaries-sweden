@@ -19,6 +19,9 @@ Each builder reads the export folder named in its header (under
 the file name the manuscript includes. A builder may be pointed at another
 export folder by giving it as the first argument.
 
+The exhibit numbers in the table below for builders 01 to 29 are those of the first revision
+(September 2026). `MAPPING.csv` and the package README give the current ones.
+
 ## What the builders check before writing
 
 No number in these tables is typed from a log. Each builder reads its estimates
@@ -64,19 +67,19 @@ Exhibit numbers are those of the online appendix as compiled on 28 September
 | `20_fig_backtest.py` | OA Figure A7 | `2026-09-18_1736_s45` | `figA1_asof_backtest.pdf` | 2 s |
 | `21_tab_uncounted.py` | OA Table A42 | `2026-09-24_1037_s93` | `tableA_uncounted.tex` | 1 s |
 | `22_tab_headline_components.py` | OA Table A15 | `2026-09-23_0655_s82-partB_s83-partsBCD` (scripts 82, 83, 80); `2026-09-23_1352_s87`; `2026-09-26_2103_s105` (script 105, industry SEs) | `tableA_headline_components.tex` | 1 s |
-| `23_tab_final_checks.py` | OA Table A26 | `2026-09-25_1832_s95-s96-s98` (scripts 95, 96); `2026-09-25_2250_s97` | `tableA_final_checks.tex` | 1 s |
+| `23_tab_final_checks.py` | OA Table A26 | `2026-09-25_1832_s95-s96-s98` (scripts 95, 96); `2026-09-25_2250_s97`; round 2: lanes 55, 58 (scripts 120, 123) | `tableA_final_checks.tex` | 1 s |
 | `24_tab_unlinked.py` | OA Table A43 | `2026-09-26_0827_s100-s101` (script 100) | `tableA_unlinked.tex` | 1 s |
 | `25_tab_nonmatch.py` | OA Table A44 | `2026-09-25_1459_s99` (script 99) | `tableA_nonmatch.tex` | 1 s |
 | `26_tab_backtest_arms.py` | OA Table A35 | `2026-09-26_1040_s98b`; `2026-09-25_1832_s95-s96-s98` (the same fits, exported first) | `tableIV4_backtest_arms.tex` | 1 s |
 | `27_fig_prepath_female.py` | OA Figure A6 | `2026-09-25_2250_s97` (script 97) | `fig_prepath_female.pdf` | 2 s |
 | `28_tab_payment_rule.py` | OA Table A41 | `2026-09-26_1909_s104` (script 104) | `tableA_payment_rule.tex` | 1 s |
-| `29_tab_adoption_by_index.py` | OA Table A27 | `2026-09-27_1009_s108` (script 108) | `tableA_adoption_by_index.tex` | 1 s |
+| `29_tab_adoption_by_index.py` | OA Table A27 | round 2: lane 59 (script 124) | `tableA_adoption_by_index.tex` | 1 s |
 | `30_honestdid_round2.R` | Rambachan-Roth sensitivity of the pre-period, four series (feeds 31 and 32) | `2026-09-23_1234_s86`; round 2: `round4_20261204-lane41c` | `output/results/honestdid_round2/` | ~3 min |
-| `31_fig_round2.py` | second revision: levels, paths from 2019, bounds (figure numbers set at the final text) | round 2: lanes 57 (Figure 1, on the employers present in January 2019), 41c; `2026-09-23_1234_s86`; 30's output | `fig1_levels_draft`, `fig2_paths_draft`, `fig3_bounds_draft` (.pdf, .png) | 3 s |
+| `31_fig_round2.py` | second revision: levels, paths from 2019, bounds (the manuscript includes them as `resp_fig1_levels`, `resp_fig2_paths`, `resp_fig3_bounds`) | round 2: lanes 57 (Figure 1, on the employers present in January 2019), 41c; `2026-09-23_1234_s86`; 30's output | `fig1_levels_draft`, `fig2_paths_draft`, `fig3_bounds_draft` (.pdf, .png) | 3 s |
 | `32_tab_round2.py` | second revision: Table 1 with two columns; OA levels, paths, bounds, monetary score, young-inclusive score, the 2023Q1 step, the sexes at 26-30, destinations; head-count macros | round 2: lanes 41a-c, 43, 52, 57 (Panel C of the levels table); `2026-09-23_1234_s86`; 30's output; `tableA_window.tex` from 14 | `table1_twocol.tex`, `tableA_levels_quartile.tex`, `tableA_paths2019.tex`, `tableA_bounds.tex`, `tableA_monetary.tex`, `tableA_young_score.tex`, `tableA_step2023.tex`, `tableA_sex2630.tex`, `tableA_destinations.tex`, `numbers_shortfall.tex` | 2 s |
 | `33_tab_arrivals.py` | OA arrivals by sex, occupation and education | round 2: lane 44 | `tableA_arrivals.tex` | 1 s |
 | `34_tab_sep_mirror.py` | OA separations of the young, raw totals | `2026-09-29_1317_s109` | `tableA_sep_mirror.tex` | 1 s |
-| `35_tab_round2b.py` | OA margins, stock account, pay, office channel, graduate benchmark | round 2: lanes 45, 45b, 46, 47, 50, 51 | `tableA_margins.tex`, `tableA_account.tex`, `tableA_pay.tex`, `tableA_office.tex`, `tableA_graduates.tex` | 1 s |
+| `35_tab_round2b.py` | OA margins, stock account, pay, office channel, graduate benchmark | round 2: lanes 45, 45b, 46, 47, 51, 60 (50, the run on the first rating, for a check) | `tableA_margins.tex`, `tableA_account.tex`, `tableA_pay.tex`, `tableA_office.tex`, `tableA_graduates.tex` | 1 s |
 | `36_tab_further_checks.py` | OA summary of the five further checks at ages 22 to 25 (no new estimate: each row read from an export or from the table that reports it) | `2026-09-25_1832_s95-s96-s98`, `2026-09-25_2250_s97`, `2026-09-26_2324_s106`; the tables of `09` and `10` | `tableA_further_checks.tex` | 1 s |
 | `37_fig_cash_pay_size_destinations.py` | not in the manuscript (kept in the package): head counts at ages 50 to 69 with and without cash pay; Table 1 on person-months with cash pay and on the panel ending December 2024; Table 1 by employer size in 2019; size and value added per employee of the employer the young work for a year later | round 2: lanes 61, 62 (`round4_20261222-lane61-62`) | `fig_older_step`, `fig_cash_pay`, `fig_size`, `fig_destinations`, `fig_destination_paths_all_bands` (.pdf, .png); the numbers drawn in `output/results/<figure>_numbers.csv` | 4 s |
 | `38_cash_pay_numbers.py` | the numbers the text quotes on cash pay: paper Section 3.2, OA Section II.1, response R1.3 (read with the readers of 37) | round 2: lanes 61, 62 (`round4_20261222-lane61-62`) | `output/results/cash_pay_quoted_numbers.txt` | 1 s |

@@ -32,11 +32,12 @@ The package reproduces the paper in three tiers:
    MONA, which the package holds. No register access needed; under a minute.
 3. **Register estimation (pack 3).** The scripts that produced those exports, as they ran
    inside MONA on project P1207, with a runner that executes them in order. Rerunning them
-   requires access to the registers (see "Data availability"); about 70 hours of batch time.
+   requires access to the registers (see "Data availability"); about 70 hours of batch time for
+   chapters 1 to 8 and 10 and about 22 hours for chapter 11.
 
-A verification layer (pack 0) checks three things, with these results on the manuscript of
-28 September 2026 (`VERIFICATION.md`): the code shipped for MONA is the code that ran (67 of
-67 files identical in code); every table the package builds is the table the manuscript
+A verification layer (pack 0) checks three things. The code shipped for MONA is the code that
+ran (109 of 109 files identical in code on 28 December 2026). The other two were last run on
+the manuscript of 28 September 2026 and are repeated on the final text (`VERIFICATION.md`): every table the package builds is the table the manuscript
 prints (41 of 41); and every number printed in the text of the paper and the online appendix
 agrees with the file it comes from (411 of 419, none disagreeing; the other eight are hand
 counts or readings of printed figures, listed in `VERIFICATION.md`).
@@ -141,7 +142,7 @@ replication/
 Each pack has a README listing its scripts in run order with what each estimates, the exhibit
 it serves, what it reads and writes, and its runtime; each script's docstring says the same.
 Scripts are numbered in run order within a pack. The register scripts keep the numbers under
-which they ran (39 to 108), because those numbers name every exported file.
+which they ran (39 to 128), because those numbers name every exported file.
 
 - `1_data_public/` downloads and verifies the Platsbanken archives (01), rebuilds the
   occupation-by-month counts (02), builds the stock-market, policy-rate and US series (03), and
@@ -151,10 +152,10 @@ which they ran (39 to 108), because those numbers name every exported file.
   (scripts 00 to 24; `2_postings/README.md`). `2_postings/extensions/` holds the two
   remote-work estimation scripts behind Table A9 as they ran in the research repository, with
   their occupation-level results and a README of the inputs they need.
-- `3_register_mona/` holds the 67 files that ran in MONA, the three public score files they
+- `3_register_mona/` holds the 109 files that ran in MONA, the five public score files they
   read, the 38 export runs brought out of MONA (393 files, of which the package reads 91),
   `master.py`, and the disclosure rules (`DISCLOSURE.md`).
-- `4_exhibits/` holds 29 builders, one per register exhibit, in the paper's order, and
+- `4_exhibits/` holds 38 builders, one or more register exhibits each, and
   `run_all.py`. Each checks its inputs against a second record of the same fit before writing
   (standard errors against the exported covariance, rows against the run's own summary, Table 1
   against a separate re-estimation of every $\tau$ it prints).
@@ -163,7 +164,8 @@ which they ran (39 to 108), because those numbers name every exported file.
   Eloundou score rank occupations (the data section's sentence on the two measures).
 - `0_verification/`: `check_mona_scripts.py` (the shipped MONA code equals the code that ran,
   by syntax tree), `check_manifest.py` (every row of `MANIFEST.csv`), `build_file_inventory.py`
-  (writes `FILES.csv`) and `_assemble_manifest.py` (assembles `MANIFEST.csv` from its parts).
+  (writes `FILES.csv`), `number_exhibits.py` (writes the current exhibit numbers into
+  `MAPPING.csv` and this file) and `_assemble_manifest.py` (assembles `MANIFEST.csv` from its parts).
 
 ## Instructions to replicators
 
@@ -196,55 +198,99 @@ Register estimation, inside MONA (requires access to the registers):
 ## List of tables and programs
 
 `MAPPING.csv` is the complete list, with one row per exhibit and per register-backed claim in
-the text, and the exact export files. In brief (exhibit numbers as the online appendix
-compiles on 28 September 2026):
+the text, and the exact export files. In brief, with the numbers read from the compiled
+manuscript by `0_verification/number_exhibits.py`:
 
+<!-- exhibits:begin (written by number_exhibits.py) -->
 | Exhibit | Program | Output |
 |---|---|---|
-| Figure 1 | `2_postings/18_figures.py` | `fig1_two_panel.pdf` |
-| Table 1 | `4_exhibits/01_table1_headline.py` | `table1_headline.tex` |
-| Figure 2 | `4_exhibits/02_figure2_age_profile.py` | `fig2_age_profile.pdf` |
-| Figure 3 | `4_exhibits/03_figure3_quarterly_path.py` | `fig3_quarterly_path.pdf` |
+| Figure 1 | `4_exhibits/31_fig_round2.py` | `fig1_levels_draft.pdf` |
+| Table 1 | `4_exhibits/32_tab_round2.py`; `4_exhibits/01_table1_headline.py` | `table1_twocol.tex`, `table1_headline.tex` |
+| Figure 2 | `4_exhibits/31_fig_round2.py` | `fig2_paths_draft.pdf` |
 | OA Table A1 | `2_postings/13_top_bottom_occupations.py` | `top_bottom_occupations.tex` |
 | OA Table A2 | `4_exhibits/04_tab_estimation_sample.py` | `tableI2_sumstats_employment.tex` |
-| OA Table A3 | `2_postings/10_summary_statistics.py` | `tableI2b_sumstats_postings.tex` |
-| OA Table A4 | `2_postings/03_extend_2026_and_did.py`, `16_appendix_tables.py` | `postings_extended.tex` |
-| OA Table A5 | `2_postings/21_posting_robustness.py` | `tableA_posting_robustness.tex` |
-| OA Table A6 | `2_postings/20_eloundou_postings.py` | `tableA_eloundou_postings.tex` |
-| OA Figure A1 | `2_postings/07_event_study.py`, `08_honestdid.R`, `09_honestdid_figure.py` | `figA3_event_study.png`, `figA6_rambachan_roth.png` |
-| OA Table A7 | `2_postings/06_seasonality.py`, `16_appendix_tables.py` | `postings_seasonality.tex` |
-| OA Table A8 (the decile figure is in the offline appendix) | `2_postings/04_decile_gradient.py`, `16_appendix_tables.py` | `postings_deciles.tex`, `postings_decile_gradient.pdf` |
-| OA Figure A2 | `2_postings/11_rate_sensitivity.py`, `19_telework_split_extended.py` | `figA_rate_sensitivity_scatter.png`, `figA_telework_robustness.png` |
-| OA Table A9 | `2_postings/22_tab_remote_measures.py` (from `19` and `extensions/results/`) | `tableA_remote_measures.tex` |
-| OA Tables A10, A11 | `2_postings/17_accounting_to_june_2026.py` | `postings_accounting.tex`, `coverage_by_source.tex` |
-| OA Figure A3 | `2_postings/23_fig_posting_coverage_monthly.py` | `fig_posting_coverage_monthly.pdf` |
-| OA II.7 and Section 1, the unscored occupation codes (3 military, 26 managerial, 2 other; 3.7 per cent of advertisements) | `2_postings/24_unscored_codes.py` | `unscored_codes.csv` (results) |
-| OA Table A12 | `4_exhibits/05_tab_descriptive_bands.py` | `tableA_descriptive_bands.tex` |
-| OA Figure A4 | `4_exhibits/12_fig_first_stage.py` | `figA2_first_stage.pdf` |
-| OA Table A13 | typed in the manuscript (definitions only) | |
-| OA Tables A14, A15 | `4_exhibits/14_tab_window.py`, `22_tab_headline_components.py` | `tableA_window.tex`, `tableA_headline_components.tex` |
-| OA Table A16 | `4_exhibits/13_tab_fixed_contrasts.py` | `tableA_fixed_contrasts.tex` |
-| OA Figure A5, Table A17 | `4_exhibits/06_fig_prepath.py`, `07_tab_prepath.py` | `fig_prepath.pdf`, `tableA_prepath.tex` |
-| OA Table A18 | `4_exhibits/10_tab_cluster_industry.py` | `tableA_cluster_industry.tex` |
-| OA Table A19 | `4_exhibits/08_tab_profile_bands.py` | `tableA_profile_split65.tex` |
-| OA Figure A6 | `4_exhibits/27_fig_prepath_female.py` | `fig_prepath_female.pdf` |
-| OA Tables A20 to A22 | `4_exhibits/15_tab_gender_split.py`, `16_tab_education_mix.py`, `17_tab_contrast_by_track.py` | `tableA_gender_split.tex`, `tableA_education_mix.tex`, `tableA_contrast_by_track.tex` |
-| OA Table A23 | `5_occupation_register_public/02_occupation_mix_by_sex.py` | `tableA_occ_mix_by_sex.tex` |
-| OA Table A24 | `4_exhibits/09_tab_industry_credit.py` | `tableA_industry_credit.tex` |
-| OA Table A25 | `4_exhibits/11_tab_continuous_profile.py` | `tableA_age_profile.tex` |
-| OA Table A26 | `4_exhibits/23_tab_final_checks.py` | `tableA_final_checks.tex` |
-| OA Table A27 | `4_exhibits/29_tab_adoption_by_index.py` | `tableA_adoption_by_index.tex` |
-| OA Tables A28, A36 | `4_exhibits/18_tab_score_precision_and_coverage.py` | `tableA_size_reliability.tex`, `tableA_occ_coverage.tex` |
-| OA Tables A29, A30, A40 | typed in the manuscript (employment protection, literature and data sources) | |
-| OA Table A31 | `5_occupation_register_public/01_published_age_gap.py` | `public_yreg.tex` |
-| OA Part I, the sentence on the two exposure measures | `5_occupation_register_public/03_exposure_measure_agreement.py` | `exposure_measure_agreement.csv` (results) |
-| OA Tables A32 to A34, Figure A7 | `4_exhibits/19_tab_register_coverage.py`, `20_fig_backtest.py` | `tableIV1_coverage.tex`, `tableIV2_vintage.tex`, `tableIV3_backtest.tex`, `figA1_asof_backtest.pdf` |
-| OA Table A35 | `4_exhibits/26_tab_backtest_arms.py` | `tableIV4_backtest_arms.tex` |
-| OA Tables A37 to A39 | `2_postings/00_employer_counts.py`, `14_within_employer.py` (and `--variants`), `15`, `16` | `firm_within_variants.tex`, `firm_within_did.tex`, `firm_heterogeneity.tex` |
-| OA Table A41 | `4_exhibits/28_tab_payment_rule.py` | `tableA_payment_rule.tex` |
-| OA Table A42 | `4_exhibits/21_tab_uncounted.py` | `tableA_uncounted.tex` |
-| OA Table A43 | `4_exhibits/24_tab_unlinked.py` | `tableA_unlinked.tex` |
-| OA Table A44 | `4_exhibits/25_tab_nonmatch.py` | `tableA_nonmatch.tex` |
+| OA Table A3 | typed in the manuscript |  |
+| OA Table A4 | `4_exhibits/28_tab_payment_rule.py` | `tableA_payment_rule.tex` |
+| OA Table A5 | `4_exhibits/19_tab_register_coverage.py` | `tableIV1_coverage.tex` |
+| OA Table A6 | `4_exhibits/25_tab_nonmatch.py` | `tableA_nonmatch.tex` |
+| OA Table A7 | `4_exhibits/19_tab_register_coverage.py` | `tableIV3_backtest.tex` |
+| OA Table A8 | `4_exhibits/18_tab_score_precision_and_coverage.py` | `tableA_occ_coverage.tex` |
+| OA Table A9 | `4_exhibits/32_tab_round2.py` | `tableA_sex2630.tex` |
+| OA Table A10 | `4_exhibits/32_tab_round2.py` | `tableA_levels_quartile.tex` |
+| OA Table A11 | `4_exhibits/32_tab_round2.py` | `tableA_step2023.tex` |
+| OA Table A12 | `4_exhibits/32_tab_round2.py` | `tableA_paths2019.tex` |
+| OA Table A13 | `4_exhibits/30_honestdid_round2.R`; `4_exhibits/32_tab_round2.py` | `tableA_bounds.tex` |
+| OA Figure A1 | `4_exhibits/30_honestdid_round2.R`; `4_exhibits/31_fig_round2.py` | `fig3_bounds_draft.pdf` |
+| OA Table A14 | `4_exhibits/32_tab_round2.py` | `tableA_destinations.tex` |
+| OA Table A15 | `4_exhibits/33_tab_arrivals.py` | `tableA_arrivals.tex` |
+| OA Table A16 | `4_exhibits/35_tab_round2b.py` | `tableA_margins.tex` |
+| OA Table A17 | `4_exhibits/35_tab_round2b.py` | `tableA_account.tex` |
+| OA Table A18 | `4_exhibits/35_tab_round2b.py` | `tableA_pay.tex` |
+| OA Table A19 | `4_exhibits/35_tab_round2b.py` | `tableA_office.tex` |
+| OA Table A20 | `5_occupation_register_public/02_occupation_mix_by_sex.py` | `tableA_occ_mix_by_sex.tex` |
+| OA Table A21 | `4_exhibits/35_tab_round2b.py` | `tableA_graduates.tex` |
+| OA Table A22 | `4_exhibits/36_tab_further_checks.py` | `tableA_further_checks.tex` |
+| OA Table A23 | `4_exhibits/05_tab_descriptive_bands.py` | `tableA_descriptive_bands.tex` |
+| OA Figure A2 | `4_exhibits/12_fig_first_stage.py` | `figA2_first_stage.pdf` |
+| OA Table A24 | typed in the manuscript |  |
+| OA Table A25 | `4_exhibits/14_tab_window.py` | `tableA_window.tex` |
+| OA Table A26 | `4_exhibits/22_tab_headline_components.py` | `tableA_headline_components.tex` |
+| OA Figure A3 | `4_exhibits/06_fig_prepath.py` | `fig_prepath.pdf` |
+| OA Table A27 | `4_exhibits/07_tab_prepath.py` | `tableA_prepath.tex` |
+| OA Table A28 | `4_exhibits/10_tab_cluster_industry.py` | `tableA_cluster_industry.tex` |
+| OA Figure A4 | `4_exhibits/02_figure2_age_profile.py` | `fig2_age_profile.pdf` |
+| OA Table A29 | `4_exhibits/15_tab_gender_split.py` | `tableA_gender_split.tex` |
+| OA Table A30 | `4_exhibits/09_tab_industry_credit.py` | `tableA_industry_credit.tex` |
+| OA Table A31 | `4_exhibits/23_tab_final_checks.py` | `tableA_final_checks.tex` |
+| OA Table A32 | `4_exhibits/29_tab_adoption_by_index.py` | `tableA_adoption_by_index.tex` |
+| OA Table A33 | `4_exhibits/32_tab_round2.py` | `tableA_monetary.tex` |
+| OA Table A34 | `4_exhibits/32_tab_round2.py` | `tableA_young_score.tex` |
+| OA Table A35 | typed in the manuscript |  |
+| OA Figure A5 | `2_postings/18_figures.py` | `fig1_two_panel.pdf` |
+| OA Table A36 | `2_postings/10_summary_statistics.py` | `tableI2b_sumstats_postings.tex` |
+| OA Table A37 | `2_postings/20_eloundou_postings.py` | `tableA_eloundou_postings.tex` |
+| OA Table A38 | `2_postings/14_within_employer.py`; `2_postings/16_appendix_tables.py` | `firm_within_did.tex` |
+
+Built by the package and not printed in the paper or its online appendix:
+
+| Where | Program | Output |
+|---|---|---|
+| offline appendix | `4_exhibits/34_tab_sep_mirror.py` | `tableA_sep_mirror.tex` |
+| package only | `4_exhibits/03_figure3_quarterly_path.py` | `fig3_quarterly_path.pdf` |
+| offline appendix | `2_postings/07_event_study.py`; `2_postings/08_honestdid.R`; `2_postings/09_honestdid_figure.py` | `figA3_event_study.png`, `figA6_rambachan_roth.png` |
+| offline appendix | `2_postings/11_rate_sensitivity.py`; `2_postings/19_telework_split_extended.py` | `figA_rate_sensitivity_scatter.png`, `figA_telework_robustness.png` |
+| offline appendix | `2_postings/22_tab_remote_measures.py` | `tableA_remote_measures.tex` |
+| offline appendix | `2_postings/17_accounting_to_june_2026.py` | `postings_accounting.tex` |
+| offline appendix | `2_postings/17_accounting_to_june_2026.py` | `coverage_by_source.tex` |
+| offline appendix | `2_postings/23_fig_posting_coverage_monthly.py` | `fig_posting_coverage_monthly.pdf` |
+| offline appendix | `2_postings/21_posting_robustness.py` | `tableA_posting_robustness.tex` |
+| offline appendix | `2_postings/03_extend_2026_and_did.py`; `2_postings/16_appendix_tables.py` | `postings_extended.tex` |
+| offline appendix | `2_postings/06_seasonality.py`; `2_postings/16_appendix_tables.py` | `postings_seasonality.tex` |
+| offline appendix | `2_postings/04_decile_gradient.py` | `postings_decile_gradient.pdf` |
+| offline appendix | `2_postings/04_decile_gradient.py`; `2_postings/16_appendix_tables.py` | `postings_deciles.tex` |
+| offline appendix | `4_exhibits/13_tab_fixed_contrasts.py` | `tableA_fixed_contrasts.tex` |
+| offline appendix | `4_exhibits/08_tab_profile_bands.py` | `tableA_profile_split65.tex` |
+| offline appendix | `4_exhibits/11_tab_continuous_profile.py` | `tableA_age_profile.tex` |
+| offline appendix | `4_exhibits/27_fig_prepath_female.py` | `fig_prepath_female.pdf` |
+| offline appendix | `4_exhibits/16_tab_education_mix.py` | `tableA_education_mix.tex` |
+| offline appendix | `4_exhibits/17_tab_contrast_by_track.py` | `tableA_contrast_by_track.tex` |
+| offline appendix | `4_exhibits/18_tab_score_precision_and_coverage.py` | `tableA_size_reliability.tex` |
+| offline appendix | `5_occupation_register_public/01_published_age_gap.py` | `public_yreg.tex` |
+| offline appendix | `4_exhibits/19_tab_register_coverage.py` | `tableIV2_vintage.tex` |
+| offline appendix | `4_exhibits/26_tab_backtest_arms.py` | `tableIV4_backtest_arms.tex` |
+| offline appendix | `4_exhibits/20_fig_backtest.py` | `figA1_asof_backtest.pdf` |
+| offline appendix | `2_postings/14_within_employer.py --variants` | `firm_within_variants.tex` |
+| offline appendix | `2_postings/15_within_employer_heterogeneity.py`; `2_postings/16_appendix_tables.py` | `firm_heterogeneity.tex` |
+| offline appendix | `4_exhibits/21_tab_uncounted.py` | `tableA_uncounted.tex` |
+| offline appendix | `4_exhibits/24_tab_unlinked.py` | `tableA_unlinked.tex` |
+| offline appendix | `2_postings/18_figures.py` | `figA_posting_context.pdf` |
+| offline appendix | `4_exhibits/03_figure3_quarterly_path.py --monthly` | `fig3_monthly_path.pdf` |
+| offline appendix | `2_postings/14_within_employer.py`; `2_postings/18_figures.py` | `fig3_firm_entry_es.pdf` |
+| package only | `4_exhibits/37_fig_cash_pay_size_destinations.py` | `fig_older_step.pdf` |
+| package only | `4_exhibits/37_fig_cash_pay_size_destinations.py` | `fig_cash_pay.pdf` |
+| package only | `4_exhibits/37_fig_cash_pay_size_destinations.py` | `fig_size.pdf` |
+| package only | `4_exhibits/37_fig_cash_pay_size_destinations.py` | `fig_destinations.pdf`, `fig_destination_paths_all_bands.pdf` |
+<!-- exhibits:end -->
 
 Every register exhibit in pack 4 reads exports written by the MONA scripts named in
 `MAPPING.csv` (column `mona_scripts`); `3_register_mona/README.md` lists the chapter of

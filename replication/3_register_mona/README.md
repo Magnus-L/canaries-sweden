@@ -12,8 +12,8 @@ package.
 
 | Path | What it is |
 |---|---|
-| `scripts/` | The 97 files that ran in MONA: 66 numbered Python scripts (39 to 119 and 126 to 128), `_lane.py`, the shared module `mona_common.py`, three R wrappers around `fixest`, and the 26 lane runners under which the later scripts were submitted (`run_lane37a.py` to `run_lane39d.py` for chapter 10, `run_lane40.py` for script 109, `run_lane41a.py` to `run_lane52.py`, `run_lane61.py` and `run_lane62.py` for chapter 11) |
-| `inputs/` | Three occupation-level score files the scripts read from the project's input folder |
+| `scripts/` | The 109 files that ran in MONA: 72 numbered Python scripts (39 to 128), `_lane.py`, the shared modules `mona_common.py` and `eloundou_v2.py`, three R wrappers around `fixest`, and the 31 lane runners under which the later scripts were submitted (`run_lane37a.py` to `run_lane39d.py` for chapter 10, `run_lane40.py` for script 109, `run_lane41a.py` to `run_lane62.py` for chapter 11) |
+| `inputs/` | Five occupation-level score files the scripts read from the project's input folder |
 | `exports/` | Every aggregated file brought out of MONA for this revision, one folder per export, listed with its SHA-256 in `exports/EXPORT_RUNS.csv` (38 exports, 393 files) |
 | `master.py` | Runs the scripts inside MONA, chapter by chapter, with the settings each job ran with |
 | `SCRIPTS.csv` | One row per file: its role, the chapters it serves, and the hashes that tie it to the copy that ran |
@@ -98,6 +98,9 @@ states every read rule and its verdict, and appends one line to `RUNLOG.txt`. Th
 time of chapters 1 to 8 and 10 is about 70 hours in sequence on one batch node; jobs
 within a chapter can run side by side.
 
+Online-appendix numbers in this file and in the messages of `master.py` are those of the
+first revision (September 2026), except where the text says otherwise. `MAPPING.csv`, keyed on each exhibit's label, has the numbers of the current manuscript.
+
 | Chapter | Scripts | Exhibits |
 |---|---|---|
 | 1 Data build | 47h, 47L, 54, 67, 76, 78 (parts E, F), 79 (part C), 80 (part A) | caches only |
@@ -110,7 +113,7 @@ within a chapter can run side by side.
 | 8 Rival explanations | 89, 90, 92, 93 | Section 3; OA II.6, III.2; Table A42 |
 | 9 Comparison only | 47j, 61, 66, 70, 71, 73, 74, 75, 77, 78 (parts A to D, G) | the education route, not reported |
 | 10 Final checks on tau | 95 to 108 | Figure 2; OA Figure A6; Tables A15, A17, A26, A27, A35, A41, A43, A44; the second record of Table 1 |
-| 11 Second revision | 110, 112 to 117, 119, 126, 127 | Table 1 (the sexes); the online appendix of the second revision (see `MAPPING.csv`); results kept in this package only (126, 127; below) |
+| 11 Second revision | 110, 112 to 117, 119, 120, 122 to 127 | Table 1 (the sexes); the online appendix of the second revision (see `MAPPING.csv`); results kept in this package only (126, 127; below) |
 
 `EXPORTS.csv` gives the exhibit behind every exported file, and the package-level
 `MANIFEST.csv` ties each printed number to its file; `4_exhibits/` turns the exports into
@@ -190,11 +193,26 @@ the split by employer size and every result of script 127 are kept in this packa
 (`126_summary.txt`, `127_summary.txt`) in the export folder `round4_20261222-lane61-62` state
 each rule and its verdict.
 
-Scripts 120 to 125 (lanes 55 to 60, 10 to 21 December 2026), whose exports builders 31, 32
-and 35 of pack 4 read, are not yet in `scripts/`: 120 the older reference group, 121 and 123
-the Eloundou rating in the register design, 122 head counts at the employers present in
-January 2019, 124 and 125 reported AI use and the graduate benchmark on the completed rating.
-They are added when the package is brought to the final text.
+### Chapter 11, continued: the older reference group, the 2019 employers and the Eloundou rating
+
+Five scripts ran from 11 to 21 December 2026, in lanes 55 and 57 to 60. Pack 4 reads their
+exports in builders 23, 29, 31, 32 and 35.
+
+- `120_older_reference.py` (lanes 55a and 55b) re-estimates both comparisons of Table 1 with
+  ages 31 to 49 as the older group, pooled and by sex.
+- `122_levels_2019_entry.py` (lane 57, submitted without a runner) counts heads with and
+  without the employers of Table 1 that first appear after January 2019. In a sum, an employer
+  that does not exist yet adds nothing, so its arrival would count as growth. Figure 1 and
+  every head count compared with 2019 therefore use the employers present in January 2019.
+- `123_eloundou_v2.py`, `124_adoption_v2.py` and `125_graduates_v2.py` (lanes 58 to 60) rerun
+  scripts 103, 108 and 117 on the completed Eloundou rating (`eloundou_ssyk4_v2.dta`, 425
+  occupations). They load those scripts unchanged and point them at the new file through
+  `eloundou_v2.py`, which checks its hash. 123 loads 103 through `121_eloundou_long.py`, which
+  adds the comparison against the months before the rate rise. 121 was never submitted on its
+  own. 124 ran twice: the first run stopped at the database connection and estimated nothing;
+  the second, on the version shipped, connects through the data source name.
+
+Script 125 also writes a folder `output_125_internal`, which is not exported.
 
 ## The code that ran
 
@@ -203,7 +221,7 @@ were rewritten for a reader of the paper (internal working notes removed, the ex
 each script feeds named). No statement, string, number or file name was changed.
 `0_verification/check_mona_scripts.py` proves this for every file: it removes the
 docstrings from both versions, parses each into Python's syntax tree and compares the
-trees (for R, the token streams without comments). All 97 files are identical in code.
+trees (for R, the token streams without comments). All 109 files are identical in code.
 `SCRIPTS.csv` records for each file the SHA-256 of the copy that ran, the last commit
 that changed it in the authors' repository, the SHA-256 of the copy shipped, and the
 syntax-tree fingerprint of the copy that ran, so the check also works on this folder

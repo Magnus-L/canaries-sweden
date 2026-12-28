@@ -54,8 +54,8 @@ ran through the lane runners shipped beside the scripts (run_lane37a.py to
 run_lane38c.py); the runners are kept for the record and master.py sets the
 same variables.
 Chapter 11 holds the second revision (4 to 7 December 2026, scripts 110 to
-119, and 22 December 2026, scripts 126 and 127), which ran through
-run_lane41a.py to run_lane52.py, run_lane61.py and run_lane62.py in the same way. Its
+119, and 11 to 22 December 2026, scripts 120 and 122 to 127), which ran through
+run_lane41a.py to run_lane62.py in the same way (122 was submitted without a runner). Its
 jobs read the caches of chapter 1 and of the job before them and run in
 the order listed.
 
@@ -547,6 +547,61 @@ JOBS = [
               "CANARIES_107_OUT": "output_119",
               "CANARIES_RWORK_TAG": "_51"},
          makes="the office-occupation channel (lane 51)"),
+    # -- 11, continued (11 to 21 December 2026). Lanes 55 to 60. Lane 57 (script 122)
+    # was submitted without a runner. 123 loads 121, which loads 103; 124 loads
+    # 108; 125 loads 117; all three read eloundou_ssyk4_v2.dta through eloundou_v2.py.
+    dict(ch=11, script="120_older_reference.py", minutes=128,
+         env={"CANARIES_120_OUT": "output_120a",
+              "CANARIES_120_PARTS": "P",
+              "CANARIES_82_OUT": "output_120a",
+              "CANARIES_80_OUT": "output_120a",
+              "CANARIES_73_OUT": "output_120a",
+              "CANARIES_107_OUT": "output_120a",
+              "CANARIES_RWORK_TAG": "_55a"},
+         makes="both comparisons of Table 1 with ages 31-49 as the older "
+               "group (lane 55a)"),
+    dict(ch=11, script="120_older_reference.py", minutes=180,
+         env={"CANARIES_120_OUT": "output_120b",
+              "CANARIES_120_PARTS": "S",
+              "CANARIES_82_OUT": "output_120b",
+              "CANARIES_80_OUT": "output_120b",
+              "CANARIES_73_OUT": "output_120b",
+              "CANARIES_107_OUT": "output_120b",
+              "CANARIES_RWORK_TAG": "_55b"},
+         makes="the same for women against men (lane 55b)"),
+    dict(ch=11, script="122_levels_2019_entry.py", minutes=7,
+         env={"CANARIES_122_OUT": "output_122",
+              "CANARIES_RWORK_TAG": "_57"},
+         makes="head counts with and without the employers that first appear "
+               "after January 2019 (lane 57)"),
+    dict(ch=11, script="123_eloundou_v2.py", minutes=108,
+         env={"CANARIES_103_OUT": "output_123",
+              "CANARIES_82_OUT": "output_123",
+              "CANARIES_80_OUT": "output_123",
+              "CANARIES_73_OUT": "output_123",
+              "CANARIES_107_OUT": "output_123",
+              "CANARIES_RWORK_TAG": "_58"},
+         makes="Table 1 with employers classified by the completed Eloundou "
+               "rating, DAIOE beside it (lane 58)"),
+    dict(ch=11, script="124_adoption_v2.py", minutes=3,
+         env={"CANARIES_108_OUT": "output_124",
+              "CANARIES_103_OUT": "output_124",
+              "CANARIES_82_OUT": "output_124",
+              "CANARIES_80_OUT": "output_124",
+              "CANARIES_73_OUT": "output_124",
+              "CANARIES_RWORK_TAG": "_59"},
+         makes="reported AI use on DAIOE and on the completed Eloundou rating "
+               "(lane 59)"),
+    dict(ch=11, script="125_graduates_v2.py", minutes=22,
+         env={"CANARIES_117_OUT": "output_125",
+              "CANARIES_112_OUT": "output_125",
+              "CANARIES_110_OUT": "output_125",
+              "CANARIES_82_OUT": "output_125",
+              "CANARIES_80_OUT": "output_125",
+              "CANARIES_73_OUT": "output_125",
+              "CANARIES_107_OUT": "output_125",
+              "CANARIES_RWORK_TAG": "_60"},
+         makes="the graduate design on the completed Eloundou rating (lane 60)"),
     # -- 11, continued (22 December 2026). Lanes 61 and 62 ran through
     # run_lane61.py and run_lane62.py, which first call 128_preflight.py
     # (are the scripts, the input file and the caches of earlier chapters
@@ -578,9 +633,10 @@ JOBS = [
 ]
 
 # Inputs the scripts read from the project's input folder (mona_common.SHARE).
-# The first three ship in inputs/; the education key is obtainable from the
+# All but the education key ship in inputs/; the key is obtainable from the
 # authors (see README.md).
 INPUTS = ["daioe_quartiles.dta", "dingel_neiman_ssyk4.dta", "eloundou_ssyk4.dta",
+          "eloundou_ssyk4_v2.dta",
           "utb_grupp2_sun2020_niva3_inr4_nyckel.dta", "zens_ssyk3.dta"]
 
 
