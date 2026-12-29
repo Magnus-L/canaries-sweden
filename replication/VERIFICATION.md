@@ -770,3 +770,47 @@ Tests: 116 45/45, 117 36/36 (three seeds, and on the old scale).
 - **Not done.** `MANIFEST.csv` and the claim rows of `MAPPING.csv` wait for the final text. The packs of public
   data (1, 2, 5) were not rerun; their tables were compared as last built. No second reviewer has read this change.
 - **Adjudicator.** Claude.
+
+## 2026-12-29 — release gate for the second resubmission: the final text against code
+
+Manuscript repository at `bb55e4c` (all marks accepted); this package at the commit that adds this entry.
+
+- **Exhibits against code.** `run_all.py` with the second-revision exports: 39 builds, no failure. The 35
+  tables the online appendix inputs equal the built files (32 line by line; in three the printed file was
+  edited in wording and every cell number is the built one). The 20 numbers of the typed Table 1 equal the
+  built table. The seven figures are identical as rendered.
+- **The text against code, claim by claim (V12, lens 06).** Four clean-context reviewers read the paper, the
+  two halves of the online appendix and the response document against the exports and the scripts. No printed
+  estimate was wrong. Findings: paper 1 High, 2 Medium, 4 Low; appendix 4 High, 10 Medium, 15 Low; response
+  0 High, 3 Medium, 6 Low. Every High and Medium was checked against the exports before the text was changed.
+- **Corrected.**
+  1. Equation (2) lacked the terms that let older women and older men at the most exposed employers follow
+     their own paths, which the fitted model has (`78_final_checks.py`, `gender_eq2_terms`). The equation and
+     the description ("older colleagues of the same sex") now state the model that was fitted. No estimate changed.
+  2. Seventeen corrections of description in the online appendix and three table notes (Tables A22, A26, A30),
+     among them: the periods of the sensitivity analysis, the population behind the agreement with the
+     Eloundou classification (all 262,089 scored employers), and a check that did not test what the text said.
+- **Considered and left as printed.** Changes in employment levels between the interim and the later period
+  compare periods that hold different calendar quarters, and young employment is more seasonal at the most
+  exposed employers than elsewhere, so part of the printed difference between the two groups is seasonal. The
+  text keeps the periods of Table 1, so that levels and estimates describe the same months and the first half
+  of 2025 stays in (ruled by ML). The notes of Table A10 and of the response's table say that such comparisons
+  carry a seasonal component; the clause that it is common to all quartiles was wrong and is removed.
+- **Every number (V14).** `MANIFEST.csv` was rebuilt from the final text: 570 rows, of which 87 in the paper,
+  448 in the online appendix and 35 whole tables. `check_manifest.py --paper <compiled folder>` with
+  `CANARIES_EXPORTS_R2` set: 546 PASS, 0 FAIL, 0 MISSING, 24 PENDING. The pending rows are words and bounds the
+  checker cannot read ("two thirds", "fewer than 4,000"); each note gives the value in the source.
+- **Numbering.** `number_exhibits.py <compiled folder> --check`: 46 exhibits, every number current.
+- **Mapping.** The claim rows of `MAPPING.csv` were rewritten for the final text: 51 rows (27 kept and rewritten,
+  4 dropped because the text no longer makes the claim, 24 added). They cite 449 of the 535 number rows of the
+  manifest; 85 others are reached through an exhibit row, and one ("thirteen months") follows from the dates of
+  a typed table. Every cited id exists, every named file exists, and every number in a note is in the text.
+  Three exhibit rows gained a file their builder reads, and the manifest column of
+  `3_register_mona/EXPORTS.csv` now carries the new ids (its `used_for` column still names sections of the
+  first revision).
+- **Left as they are.** Low findings that change no number and that the server would be needed to settle,
+  among them the description of one crosswalk link of the monetary-sensitivity score and an employer count in
+  the note of Table A19 that holds for five of its ten rows.
+- **Not done.** The packs of public data (1, 2, 5) were not rerun. No reviewer from another vendor read the
+  text. The reviewers of this round were not tested again on planted defects and a clean copy (V16).
+- **Adjudicator.** Claude; the two points that needed a ruling (item 1 above and the level changes) were ruled by ML.
