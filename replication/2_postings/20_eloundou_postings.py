@@ -145,7 +145,7 @@ def write_tex(res: pd.DataFrame):
           r"\par\smallskip\parbox{\linewidth}{\scriptsize \textit{Notes:} Equation~(\ref{eq:postings}) on ln postings, "
           r"occupation-by-month cells with at least one advertisement. High is the top quartile of the "
           r"respective measure across all occupations it scores. Both measures score every occupation in the "
-          r"posting data. Columns (2) and (5) add a linear time trend interacted with High; columns (3) and (6) "
+          r"posting sample. Columns (2) and (5) add a linear time trend interacted with High; columns (3) and (6) "
           r"replace month fixed effects with SSYK 1-digit group $\times$ month fixed effects. Standard errors "
           r"clustered by occupation. $^{***}p<0.01$, $^{**}p<0.05$, $^{*}p<0.10$.}",
           r"\end{table}"]
@@ -176,7 +176,7 @@ def main():
                              f"03's {ref['coef']:.6f} ({ref['se']:.6f})")
     print(f"  CHECK: DAIOE full-sample baseline = 03's ({b['rb']:.4f}, {b['gpt']:.4f})")
     # Both measures on the same occupations: the two-block table and its note
-    # ("both measures score every occupation in the posting data") rest on it.
+    # ("both measures score every occupation in the posting sample") rest on it.
     n_common = int(res[(res["sample"] == "common") & (res.spec == "base")].n_occ.iloc[0])
     n_full = int(res[(res["sample"] == "full") & (res.measure == "DAIOE") & (res.spec == "base")].n_occ.iloc[0])
     if n_common != n_full or n_full != 369:
