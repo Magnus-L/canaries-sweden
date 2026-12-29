@@ -5,7 +5,7 @@ Reads the filed MONA exports under revision/output/ (gitignored; aggregates that
 control) and writes five .tex bodies to canaries-sweden-paper/tables/:
   tableA_margins.tex    arrivals and leaving at exposed employers, by sex, both windows (114)
   tableA_account.tex    the stock accounting of the women-men growth gap, 22-25 and 26-30 (115)
-  tableA_pay.tex        the primary family of pay and employment contrasts, Holm-adjusted (116)
+  tableA_pay.tex        the 24 pay and employment contrasts, each with its 95 percent interval (116)
   tableA_office.tex     the office-channel test with its placebos (119)
   tableA_graduates.tex  Nordstrom Skans and Sokolow Romin's graduate design in our data (117, l77 logic)
 No education track finer than the paper's five broad groups appears here (agreed priority).
@@ -154,12 +154,14 @@ def pay() -> list:
     """Primary family of 116: women minus men, after minus before, a year later (September t+1),
     persons who in September t worked at a less exposed headline employer ('rest') or at an employer
     outside the headline set ('outside'). 95% interval and p from the larger of the employer- and
-    industry-clustered SEs; Holm over all 24 (marked with a dagger)."""
+    industry-clustered SEs. The table prints every contrast with its interval and marks none: the
+    appendix counts those whose interval excludes zero, in each direction (ML, 29 Dec 2026). The export's
+    Holm column is still read, so the printed summary keeps that count for anyone who asks."""
     d = pd.read_csv(OUT / "round4_20261206-lane47/output_116/pay_did.csv")
     p = d[d["primary"] == True].copy()                       # noqa: E712
     rej = p["holm_reject"].astype(str).str.lower().isin(["true", "1", "1.0"])
-    p["cell"] = [f"{num(100 * r.value, 2)}{'$^\\dagger$' if j else ''} [{num(100 * r.ci_lo, 2)}, {num(100 * r.ci_hi, 2)}]"
-                 for (_, r), j in zip(p.iterrows(), rej)]
+    p["cell"] = [f"{num(100 * r.value, 2)} [{num(100 * r.ci_lo, 2)}, {num(100 * r.ci_hi, 2)}]"
+                 for _, r in p.iterrows()]
     c = p.set_index(["band", "var", "contrast"])["cell"]
     L = []
     for band in ("21-24", "22-25", "26-30"):
@@ -172,7 +174,14 @@ def pay() -> list:
             " & sample employer & outside the sample \\\\\n\\midrule\n"
             + "\n".join(L[:-1]) + "\n\\bottomrule\n\\end{tabular}\n")
     (TAB / "tableA_pay.tex").write_text(body)
-    return [f"pay: {len(p)} primary contrasts, {int(rej.sum())} Holm rejections"]
+    # The numbers the paper's footnote and the appendix quote: how many intervals exclude zero.
+    women, men = p[p.ci_lo > 0], p[p.ci_hi < 0]
+    by_outcome = ", ".join(f"{VAR[v].split(',')[0]} {int((women['var'] == v).sum())}" for v in ORDER)
+    return [f"pay: {len(p)} contrasts; interval above zero (favour women) {len(women)}, "
+            f"below zero (favour men) {len(men)}; Holm rejections {int(rej.sum())}",
+            f"pay: the {len(women)} that favour women, by outcome: {by_outcome}",
+            "pay: the " + str(len(men)) + " that favour men: "
+            + "; ".join(f"{r.band} {VAR[r['var']].split(',')[0]} ({r.contrast.split()[-1]})" for _, r in men.iterrows())]
 
 
 # ---------------------------------------------------------------- office test (119)
