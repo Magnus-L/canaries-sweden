@@ -161,7 +161,7 @@ def main() -> None:
             r"\textit{Notes:} The later period against the interim period ($\beta_L-\beta_I$). "
             r"``Without the change'' is the design of Table~1 of the paper on the employers of the row. "
             r"Standard errors in parentheses, clustered by employer except where the last row says otherwise "
-            f"({clusters} industries). At the more leveraged half of employers the estimate differs from that "
+            f"({clusters} industry clusters). At the more leveraged half of employers the estimate differs from that "
             f"at the less leveraged half by ${lx:+.4f}$ ({lx_se:.4f}).",
             r"\end{minipage}", r"\end{table}"]
     out = TABLES / "tableA_further_checks.tex"

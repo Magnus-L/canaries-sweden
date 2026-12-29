@@ -144,6 +144,12 @@ def main() -> int:
     drift26 = one(drift, young_band="26-30", term=TREND)
     p22 = one(profile, band="22-25")
     p50 = one(profile, band="50+")
+    # The profile comes from a fit of its own: all six age bands, on more
+    # employers than Table 1, and with no interim term, so its later period is
+    # measured against April 2022 to December 2023. The note says so.
+    n_profile = int(profile.n_firms.iloc[0])
+    if profile.n_firms.nunique() != 1:
+        raise SystemExit("  the profile export holds more than one employer count")
     hires = one(flows, outcome="hires", young_band="22-25", term=TERM)
     seps = one(flows, outcome="seps", young_band="22-25", term=TERM)
     # Later minus interim on the same flow fits (the letter's A2 quotes
@@ -255,7 +261,7 @@ def main() -> int:
     tex += rows
     tex += [r"\bottomrule", r"\end{tabular}",
             r"\begin{minipage}{0.92\textwidth}\footnotesize\vspace{4pt}",
-            r"Poisson with the effects and calendar terms of Equation~(1) of the paper (Panel~E: Equation~(2)), exposure the employer's 2019 occupation mix, clustered by employer and, in the second column, by three-digit industry. Panels A, D and E report the step from April to November 2022 to January 2024 to June 2025, $\beta_L-\beta_R$, a different contrast from either comparison of Table~1 of the paper. The last two rows of Panel~D report $\beta_L-\beta_I$. The period coefficients are in Table~\ref{tab:window}. The drift is a linear monthly trend. Hires and separations are relative counts, not hazards. The within-track row is the difference between young women and young men, $\beta^W-\beta^M$, estimated within each broad field of the worker's own education and weighted by young women's track shares (Table~\ref{tab:gender_split}).",
+            r"Poisson with the effects and calendar terms of Equation~(1) of the paper (Panel~E: Equation~(2)), exposure the employer's 2019 occupation mix, clustered by employer and, in the second column, by three-digit industry. Panels A, D and E report the step from April to November 2022 to January 2024 to June 2025, $\beta_L-\beta_R$, a different contrast from either comparison of Table~1 of the paper. The last two rows of Panel~D report $\beta_L-\beta_I$. The period coefficients are in Table~\ref{tab:window}. Panel~C: the later period against April 2022 to December 2023, from one fit of six age bands on " + f"{n_profile:,}".replace(",", "{,}") + r" employers. The drift is a linear monthly trend. Hires and separations are relative counts, not hazards. The within-track row is the difference between young women and young men, $\beta^W-\beta^M$, estimated within each broad field of the worker's own education and weighted by young women's track shares (Table~\ref{tab:gender_split}).",
             r"\end{minipage}", r"\end{table}"]
     TABLES.mkdir(parents=True, exist_ok=True)
     out = TABLES / "tableA_headline_components.tex"

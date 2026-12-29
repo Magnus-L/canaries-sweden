@@ -33,6 +33,10 @@ generated table. Each row is checked twice:
      locator starts with @<path>@, which names another file in the package.
      A csv locator whose column is written sum:<col>, max:<col>, min:<col> or
      mean:<col> aggregates over every row the query selects.
+     A source under 3_register_mona/exports_round2/ is an export of the second
+     revision. Those are deposited with the package at publication, so the
+     path is read from config.EXPORTS_R2 (set CANARIES_EXPORTS_R2 to the
+     deposited folder).
 
   A number the paper writes as a word ("one per cent", "twelvefold" is not
   covered) is entered as the word; it is looked up in print as the word and
@@ -179,9 +183,22 @@ def read_locator(src: Path, locator: str):
 
 SAFE = {"exp": math.exp, "log": math.log, "abs": abs, "round": round, "sqrt": math.sqrt}
 
+R2_PREFIX = "3_register_mona/exports_round2/"
+
+
+def source_path(rel: str) -> Path:
+    """Where a source named in the manifest is on disk. Exports of the second
+    revision are not kept in the public repository: their folder is whatever
+    config.EXPORTS_R2 says (the deposited folder, or the default inside the
+    package)."""
+    rel = rel.strip()
+    if rel.startswith(R2_PREFIX):
+        return config.EXPORTS_R2 / rel[len(R2_PREFIX):]
+    return PACKAGE / rel
+
 
 def at_source(row: dict) -> tuple[str, str]:
-    src = PACKAGE / row["source"].strip()
+    src = source_path(row["source"])
     if not src.is_file():
         return "MISSING", f"source not in the package: {row['source']}"
     value = row["printed"].strip()
@@ -196,7 +213,7 @@ def at_source(row: dict) -> tuple[str, str]:
                 loc, part_src = loc.strip(), src
                 if loc.startswith("@"):  # a value read from a second file
                     other, _, loc = loc[1:].partition("@")
-                    part_src = PACKAGE / other
+                    part_src = source_path(other)
                 names[name.strip()] = read_locator(part_src, loc)
             x = eval(transform, {"__builtins__": {}}, {**SAFE, **names})
             ok = rounds_to(x, value)
